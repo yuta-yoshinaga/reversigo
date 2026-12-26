@@ -41,7 +41,8 @@ func NewReversiWeb(publicDir, sessionDir string) (*ReversiWeb, error) {
 	mux := http.NewServeMux()
 	c := controller.NewReversiWebController(newReversiSessionProvider(sessionDir))
 	mux.Handle("/", http.FileServer(http.Dir(publicDir)))
-	mux.HandleFunc("/FrontController", c.Exec)
+	// Commands change the game, so accept only POST requests from the page itself.
+	mux.Handle("POST /FrontController", http.NewCrossOriginProtection().Handler(http.HandlerFunc(c.Exec)))
 	return &ReversiWeb{handler: mux, sessionDir: sessionDir}, nil
 }
 

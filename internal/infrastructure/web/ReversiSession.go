@@ -32,7 +32,6 @@ func newReversiSessionProvider(path string) *reversiSessionProvider {
 	s := sessions.NewFilesystemStore(path, securecookie.GenerateRandomKey(64))
 	s.MaxLength(4 * 1024 * 1024)
 	s.Options.HttpOnly = true
-	// Other sites cannot send the cookie with a POST, so they cannot change a game.
 	s.Options.SameSite = http.SameSiteLaxMode
 	return &reversiSessionProvider{store: s, dir: path}
 }
