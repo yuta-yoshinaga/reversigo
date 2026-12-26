@@ -1,4 +1,4 @@
-package main
+package web
 
 import (
 	"encoding/json"
@@ -18,10 +18,7 @@ const illegalMoveMessage = "そのマスには置けません。"
 // newTestServer serves frontController over plain HTTP, storing sessions in a temporary directory.
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	original := store
-	store = newSessionStore(t.TempDir())
-	t.Cleanup(func() { store = original })
-	server := httptest.NewServer(newHandler())
+	server := httptest.NewServer(NewReversiWeb("../../../public", t.TempDir()).Handler())
 	t.Cleanup(server.Close)
 	return server
 }
@@ -103,4 +100,54 @@ func TestFrontControllerSeparatesSessions(t *testing.T) {
 	if play(t, second, "2,5") {
 		t.Error("second player's move at (2,5) was accepted, want rejected: sessions are shared")
 	}
+}
+
+func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
+	dir := t.TempDir()
+	firstHandler := NewReversiWeb("../../../public", dir).Handler()
+	setting := domain.NewReversiSetting()
+	setting.SetmMode(domain.DEF_MODE_TWO)
+	para, err := json.Marshal(setting)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstResponse := serveForm(t, firstHandler, nil, url.Values{"func": {"setSetting"}, "para": {string(para)}})
+	firstCookie := firstResponse.Result().Cookies()
+	if len(firstCookie) == 0 {
+		t.Fatal("first server did not issue a session cookie")
+	}
+	firstResponse = serveForm(t, firstHandler, firstCookie, url.Values{"func": {"reversiPlay"}, "y": {"2"}, "x": {"4"}})
+	if !strings.Contains(firstResponse.Body.String(), "[SUCCESS]") {
+		t.Fatalf("first server response body=%s, want [SUCCESS]", firstResponse.Body.String())
+	}
+	firstCookie = firstResponse.Result().Cookies()
+	if len(firstCookie) == 0 {
+		t.Fatal("first server did not issue a session cookie")
+	}
+
+	secondHandler := NewReversiWeb("../../../public", dir).Handler()
+	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"reset"}})
+	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") || strings.Contains(secondResponse.Body.String(), illegalMoveMessage) {
+		t.Fatalf("second server response status=%d body=%s, want 200 with [SUCCESS] and accepted move", secondResponse.Code, secondResponse.Body.String())
+	}
+	secondCookie := secondResponse.Result().Cookies()
+	if len(secondCookie) == 0 {
+		t.Fatal("second server did not issue a replacement session cookie")
+	}
+	thirdResponse := serveForm(t, secondHandler, secondCookie, url.Values{"func": {"reversiPlay"}, "y": {"2"}, "x": {"4"}})
+	if thirdResponse.Code != http.StatusOK || strings.Contains(thirdResponse.Body.String(), illegalMoveMessage) {
+		t.Fatalf("second server continuation status=%d body=%s, want accepted move without %q", thirdResponse.Code, thirdResponse.Body.String(), illegalMoveMessage)
+	}
+}
+
+func serveForm(t *testing.T, handler http.Handler, cookies []*http.Cookie, form url.Values) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/FrontController", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, cookie := range cookies {
+		req.AddCookie(cookie)
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	return w
 }

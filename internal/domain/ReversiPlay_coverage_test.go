@@ -1,79 +1,26 @@
 package domain
 
 import (
-	"fmt"
 	"reflect"
 	"testing"
 )
 
-type recordingPlayInterface struct {
-	calls []string
-}
-
-func (f *recordingPlayInterface) ViewMsgDlg(title, msg string) *FuncsJson {
-	f.calls = append(f.calls, fmt.Sprintf("dialog:%s:%s", title, msg))
-	return &FuncsJson{Function: "dialog", Param1: title, Param2: msg}
-}
-func (f *recordingPlayInterface) DrawSingle(y, x, sts, bk int, text string) *FuncsJson {
-	f.calls = append(f.calls, fmt.Sprintf("draw:%d:%d:%d:%d:%s", y, x, sts, bk, text))
-	return &FuncsJson{Function: "draw", Param1: fmt.Sprint(y), Param2: fmt.Sprint(x), Param3: fmt.Sprint(sts), Param4: fmt.Sprint(bk), Param5: text}
-}
-func (f *recordingPlayInterface) CurColMsg(text string) *FuncsJson {
-	f.calls = append(f.calls, "color:"+text)
-	return &FuncsJson{Function: "color", Param1: text}
-}
-func (f *recordingPlayInterface) CurStsMsg(text string) *FuncsJson {
-	f.calls = append(f.calls, "status:"+text)
-	return &FuncsJson{Function: "status", Param1: text}
-}
-func (f *recordingPlayInterface) Wait(ms int) *FuncsJson {
-	f.calls = append(f.calls, fmt.Sprintf("wait:%d", ms))
-	return &FuncsJson{Function: "wait", Param1: fmt.Sprint(ms)}
-}
-
-func TestReversiPlayCoverageDelegateAndInterface(t *testing.T) {
-	fake := &recordingPlayInterface{}
-	d := NewReversiPlayDelegate(fake)
-	got := []*FuncsJson{
-		d.ViewMsgDlg("title", "message"), d.DrawSingle(2, 3, 1, 4, "piece"),
-		d.CurColMsg("black"), d.CurStsMsg("score"), d.Wait(125),
-	}
-	wantCalls := []string{"dialog:title:message", "draw:2:3:1:4:piece", "color:black", "status:score", "wait:125"}
-	if !reflect.DeepEqual(fake.calls, wantCalls) {
-		t.Errorf("delegate calls got=%v want=%v", fake.calls, wantCalls)
-	}
-	if got[1].Param1 != "2" || got[1].Param2 != "3" || got[1].Param3 != "1" || got[1].Param4 != "4" || got[1].Param5 != "piece" {
-		t.Errorf("draw params got=%+v want y=2 x=3 sts=1 bk=4 text=piece", got[1])
-	}
-
-	impl := NewReversiPlayInterfaceImpl()
-	want := []*FuncsJson{
-		{Function: "ViewMsgDlg", Param1: "heading", Param2: "body"},
-		{Function: "DrawSingle", Param1: "7", Param2: "6", Param3: "1", Param4: "2", Param5: "x"},
-		{Function: "CurColMsg", Param1: "turn"}, {Function: "CurStsMsg", Param1: "count"}, {Function: "Wait", Param1: "90"},
-	}
-	actual := []*FuncsJson{impl.ViewMsgDlg("heading", "body"), impl.DrawSingle(7, 6, 1, 2, "x"), impl.CurColMsg("turn"), impl.CurStsMsg("count"), impl.Wait(90)}
-	if !reflect.DeepEqual(actual, want) {
-		t.Errorf("interface results got=%+v want=%+v", actual, want)
-	}
-}
-
-func TestReversiPlayCoverageLocalCallbacks(t *testing.T) {
+func TestReversiPlayEvents(t *testing.T) {
 	r := NewReversiPlay()
-	fake := &recordingPlayInterface{}
-	r.SetmDelegate(NewReversiPlayDelegate(fake))
-	r.SetmCallbacks(NewCallbacksJson())
-	r.ViewMsgDlgLocal("t", "m")
-	r.DrawSingleLocal(3, 4, 1, 0, "1")
+	if r.Events != nil {
+		t.Fatal("constructor events must be nil")
+	}
+	r.ViewMsgDlgLocal("title", "message")
+	r.DrawSingleLocal(2, 3, 1, 4, "piece")
 	r.CurColMsgLocal("black")
 	r.CurStsMsgLocal("score")
-	r.WaitLocal(0)
-	want := []string{"dialog:t:m", "draw:3:4:1:0:1", "color:black", "status:score", "wait:0"}
-	if !reflect.DeepEqual(fake.calls, want) {
-		t.Errorf("local calls got=%v want=%v", fake.calls, want)
+	r.WaitLocal(125)
+	want := []ReversiEvent{{Kind: ViewMsgDlg, Title: "title", Text: "message"}, {Kind: DrawSingle, Y: 2, X: 3, Sts: 1, Bk: 4, Text: "piece"}, {Kind: CurColMsg, Text: "black"}, {Kind: CurStsMsg, Text: "score"}, {Kind: Wait, WaitMs: 125}}
+	if !reflect.DeepEqual(r.TakeEvents(), want) {
+		t.Fatal("event values or order mismatch")
 	}
-	if got := len(r.Callbacks.GetFuncs()); got != 5 {
-		t.Errorf("callback count got=%d want=5", got)
+	if got := r.TakeEvents(); len(got) != 0 {
+		t.Fatalf("events not cleared: %v", got)
 	}
 }
 
@@ -131,38 +78,36 @@ func TestReversiPlayCoverageHistoryCopyAndEdges(t *testing.T) {
 
 func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 	r := NewReversiPlay()
-	fake := &recordingPlayInterface{}
-	r.SetmDelegate(NewReversiPlayDelegate(fake))
-	r.SetmCallbacks(NewCallbacksJson())
 	r.SetmCurColor(REVERSI_STS_BLACK)
 	r.Setting.SetmMode(DEF_MODE_TWO)
 	r.ReversiPlayPass(REVERSI_STS_BLACK)
-	if len(fake.calls) != 1 || fake.calls[0] != "dialog::プレイヤー1はパスです。" {
-		t.Errorf("two-player pass got=%v want player 1 pass dialog", fake.calls)
+	passEvents := r.TakeEvents()
+	wantPassEvents := []ReversiEvent{{Kind: ViewMsgDlg, Title: "", Text: "プレイヤー1はパスです。"}}
+	if !reflect.DeepEqual(passEvents, wantPassEvents) {
+		t.Fatalf("pass events got=%+v want=%+v", passEvents, wantPassEvents)
 	}
-
 	r.Setting.SetmEndAnim(DEF_END_ANIM_OFF)
 	r.ReversiPlayEnd()
-	wantEnd := "dialog:ゲーム終了:プレイヤー1 = 2 プレイヤー2 = 2引き分けです。"
-	if got := fake.calls[len(fake.calls)-1]; got != wantEnd {
-		t.Errorf("end message got=%q want=%q", got, wantEnd)
-	}
 	if r.GameEndSts != 1 {
-		t.Errorf("game end status got=%d want=1", r.GameEndSts)
+		t.Fatalf("end status got=%d want=%d", r.GameEndSts, 1)
 	}
-	endCallCount := len(fake.calls)
+	endEvents := r.TakeEvents()
+	wantEndEvents := []ReversiEvent{{Kind: Wait, WaitMs: 0}, {Kind: ViewMsgDlg, Title: "ゲーム終了", Text: "プレイヤー1 = 2 プレイヤー2 = 2引き分けです。"}}
+	if !reflect.DeepEqual(endEvents, wantEndEvents) {
+		t.Fatalf("end events got=%+v want=%+v", endEvents, wantEndEvents)
+	}
+	eventsBeforeRepeatedEnd := len(r.Events)
 	r.ReversiPlayEnd()
-	if got := len(fake.calls); got != endCallCount {
-		t.Errorf("repeated end call count got=%d want=%d", got, endCallCount)
+	if got := len(r.Events); got != eventsBeforeRepeatedEnd {
+		t.Fatalf("event count after repeated end got=%d want=%d", got, eventsBeforeRepeatedEnd)
 	}
-
 	r.SetmGameEndSts(1)
 	r.SetmPassEnaB(1)
 	r.SetmPassEnaW(1)
 	r.SetmPlayLock(1)
 	r.Reset()
 	if r.PassEnaB != 0 || r.PassEnaW != 0 || r.PlayLock != 0 || r.GameEndSts != 0 || r.CurColor != REVERSI_STS_BLACK {
-		t.Errorf("reset state got pass=(%d,%d) lock=%d end=%d color=%d want zeros and black", r.PassEnaB, r.PassEnaW, r.PlayLock, r.GameEndSts, r.CurColor)
+		t.Fatalf("reset state got pass=(%d,%d) lock=%d end=%d color=%d want pass=(0,0) lock=0 end=0 color=%d", r.PassEnaB, r.PassEnaW, r.PlayLock, r.GameEndSts, r.CurColor, REVERSI_STS_BLACK)
 	}
 }
 

@@ -1,0 +1,51 @@
+// Package usecase coordinates game commands and presentation.
+package usecase
+
+import (
+	"github.com/yuta-yoshinaga/reversigo/internal/domain"
+	"github.com/yuta-yoshinaga/reversigo/internal/domain/interfaces"
+	"github.com/yuta-yoshinaga/reversigo/internal/usecase/presenter"
+)
+
+// ReversiInteractorIF coordinates game commands and presentation.
+type ReversiInteractorIF interface {
+	// SetSetting applies settings and returns the formatted response.
+	SetSetting(s *domain.ReversiSetting) string
+	// Reset resets the game and returns the formatted response.
+	Reset() string
+	// Play makes a move and returns the formatted response.
+	Play(y, x int) string
+	// Unknown returns the formatted response for an unknown command.
+	Unknown() string
+}
+
+type reversiInteractor struct {
+	game      interfaces.ReversiGame
+	presenter presenter.ReversiPresenter
+}
+
+// NewReversiInteractor creates an interactor and panics when a dependency is nil.
+func NewReversiInteractor(game interfaces.ReversiGame, p presenter.ReversiPresenter) ReversiInteractorIF {
+	if game == nil || p == nil {
+		panic("nil interactor dependency")
+	}
+	return &reversiInteractor{game: game, presenter: p}
+}
+
+func (i *reversiInteractor) SetSetting(s *domain.ReversiSetting) string {
+	i.game.GetmSetting().Copy(s)
+	i.game.Reset()
+	return i.presenter.Output(i.game.TakeEvents())
+}
+
+func (i *reversiInteractor) Reset() string {
+	i.game.Reset()
+	return i.presenter.Output(i.game.TakeEvents())
+}
+
+func (i *reversiInteractor) Play(y, x int) string {
+	i.game.Play(y, x)
+	return i.presenter.Output(i.game.TakeEvents())
+}
+
+func (i *reversiInteractor) Unknown() string { return i.presenter.OutputUnknown() }

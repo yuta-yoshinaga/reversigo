@@ -172,40 +172,6 @@ func TestReversiPlay19(t *testing.T) {
 	}
 }
 
-// TestReversiPlay20 GetmDelegate()のテスト
-func TestReversiPlay20(t *testing.T) {
-	r := NewReversiPlay()
-	if r.GetmDelegate() != nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay21 SetmDelegate()のテスト
-func TestReversiPlay21(t *testing.T) {
-	r := NewReversiPlay()
-	r.SetmDelegate(NewReversiPlayDelegate(nil))
-	if r.GetmDelegate() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay22 GetmCallbacks()のテスト
-func TestReversiPlay22(t *testing.T) {
-	r := NewReversiPlay()
-	if r.GetmCallbacks() != nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay23 SetmCallbacks()のテスト
-func TestReversiPlay23(t *testing.T) {
-	r := NewReversiPlay()
-	r.SetmCallbacks(NewCallbacksJson())
-	if r.GetmCallbacks() == nil {
-		t.Errorf("NG")
-	}
-}
-
 // TestReversiPlay24 ReversiPlay()のテスト
 func TestReversiPlay24(t *testing.T) {
 	r := NewReversiPlay()

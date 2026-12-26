@@ -1,0 +1,16 @@
+// Package interfaces contains contracts implemented by the domain layer.
+package interfaces
+
+import "github.com/yuta-yoshinaga/reversigo/internal/domain"
+
+// ReversiGame exposes the operations needed by the game interactor.
+type ReversiGame interface {
+	// GetmSetting returns the mutable game setting.
+	GetmSetting() *domain.ReversiSetting
+	// Reset restores the game to its initial state.
+	Reset()
+	// Play makes a move at the given board coordinates.
+	Play(y, x int)
+	// TakeEvents returns and clears events produced by the game.
+	TakeEvents() []domain.ReversiEvent
+}

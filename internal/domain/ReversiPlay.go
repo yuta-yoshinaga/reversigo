@@ -14,7 +14,7 @@
 // /   当社は一切その責任を負いません。
 // /
 // //////////////////////////////////////////////////////////////////////////////
-// Package model リバーシに関する構造体をまとめるパッケージ。
+// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
 import (
@@ -28,17 +28,16 @@ import (
 // /
 // //////////////////////////////////////////////////////////////////////////////
 type ReversiPlay struct {
-	Reversi    *Reversi             //!< リバーシクラス
-	Setting    *ReversiSetting      //!< リバーシ設定クラス
-	CurColor   int                  //!< 現在の色
-	Cpu        []*ReversiPoint      //!< CPU用ワーク
-	Edge       []*ReversiPoint      //!< CPU用角マスワーク
-	PassEnaB   int                  //!< 黒のパス有効フラグ
-	PassEnaW   int                  //!< 白のパス有効フラグ
-	GameEndSts int                  //!< ゲーム終了ステータス
-	PlayLock   int                  //!< プレイロック
-	Delegate   *ReversiPlayDelegate //!< デリゲート
-	Callbacks  *CallbacksJson       //!< コールバック
+	Reversi    *Reversi        //!< リバーシクラス
+	Setting    *ReversiSetting //!< リバーシ設定クラス
+	CurColor   int             //!< 現在の色
+	Cpu        []*ReversiPoint //!< CPU用ワーク
+	Edge       []*ReversiPoint //!< CPU用角マスワーク
+	PassEnaB   int             //!< 黒のパス有効フラグ
+	PassEnaW   int             //!< 白のパス有効フラグ
+	GameEndSts int             //!< ゲーム終了ステータス
+	PlayLock   int             //!< プレイロック
+	Events     []ReversiEvent  //!< 描画イベント
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -64,9 +63,8 @@ func NewReversiPlay() *ReversiPlay {
 	r.PassEnaW = 0
 	r.GameEndSts = 0
 	r.PlayLock = 0
-	r.Delegate = nil
-	r.Callbacks = nil
 	r.Reset()
+	r.Events = nil
 	return r
 }
 
@@ -293,56 +291,6 @@ func (r ReversiPlay) GetmPlayLock() int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmPlayLock(mPlayLock int) {
 	r.PlayLock = mPlayLock
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmDelegate() *ReversiPlayDelegate
-// /	@return			mDelegate *ReversiPlayDelegate
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlay) GetmDelegate() *ReversiPlayDelegate {
-	return r.Delegate
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmDelegate(mDelegate *ReversiPlayDelegate)
-// /	@param[in]		mDelegate *ReversiPlayDelegate
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiPlay) SetmDelegate(mDelegate *ReversiPlayDelegate) {
-	r.Delegate = mDelegate
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmCallbacks() *CallbacksJson
-// /	@return			mCallbacks *CallbacksJson
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlay) GetmCallbacks() *CallbacksJson {
-	return r.Callbacks
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmCallbacks(mCallbacks *CallbacksJson)
-// /	@param[in]		mCallbacks *CallbacksJson
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiPlay) SetmCallbacks(mCallbacks *CallbacksJson) {
-	r.Callbacks = mCallbacks
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -1161,11 +1109,7 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ViewMsgDlgLocal(title string, msg string) {
-	if r.Delegate != nil {
-		funcs := r.Callbacks.GetFuncs()
-		funcs = append(funcs, r.Delegate.ViewMsgDlg(title, msg))
-		r.Callbacks.SetFuncs(funcs)
-	}
+	r.Events = append(r.Events, ReversiEvent{Kind: ViewMsgDlg, Title: title, Text: msg})
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -1182,11 +1126,7 @@ func (r *ReversiPlay) ViewMsgDlgLocal(title string, msg string) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) DrawSingleLocal(y int, x int, sts int, bk int, text string) {
-	if r.Delegate != nil {
-		funcs := r.Callbacks.GetFuncs()
-		funcs = append(funcs, r.Delegate.DrawSingle(y, x, sts, bk, text))
-		r.Callbacks.SetFuncs(funcs)
-	}
+	r.Events = append(r.Events, ReversiEvent{Kind: DrawSingle, Y: y, X: x, Sts: sts, Bk: bk, Text: text})
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -1199,11 +1139,7 @@ func (r *ReversiPlay) DrawSingleLocal(y int, x int, sts int, bk int, text string
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) CurColMsgLocal(text string) {
-	if r.Delegate != nil {
-		funcs := r.Callbacks.GetFuncs()
-		funcs = append(funcs, r.Delegate.CurColMsg(text))
-		r.Callbacks.SetFuncs(funcs)
-	}
+	r.Events = append(r.Events, ReversiEvent{Kind: CurColMsg, Text: text})
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -1216,11 +1152,7 @@ func (r *ReversiPlay) CurColMsgLocal(text string) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) CurStsMsgLocal(text string) {
-	if r.Delegate != nil {
-		funcs := r.Callbacks.GetFuncs()
-		funcs = append(funcs, r.Delegate.CurStsMsg(text))
-		r.Callbacks.SetFuncs(funcs)
-	}
+	r.Events = append(r.Events, ReversiEvent{Kind: CurStsMsg, Text: text})
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -1233,9 +1165,15 @@ func (r *ReversiPlay) CurStsMsgLocal(text string) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) WaitLocal(time int) {
-	if r.Delegate != nil {
-		funcs := r.Callbacks.GetFuncs()
-		funcs = append(funcs, r.Delegate.Wait(time))
-		r.Callbacks.SetFuncs(funcs)
-	}
+	r.Events = append(r.Events, ReversiEvent{Kind: Wait, WaitMs: time})
 }
+
+// TakeEvents returns the recorded events and clears the event list.
+func (r *ReversiPlay) TakeEvents() []ReversiEvent {
+	events := r.Events
+	r.Events = nil
+	return events
+}
+
+// Play executes a move using the game rules.
+func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
