@@ -650,22 +650,21 @@ func (r *Reversi) Reset() {
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			各コマの置ける場所等のステータス作成
-// /	@fn				makeMasuSts(color int) int
+// /	@fn				makeMasuSts(color int)
 // /	@param[in]		color int		ステータスを作成するコマ
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) makeMasuSts(color int) int {
+func (r *Reversi) makeMasuSts(color int) {
 	var flg int
-	var okflg int = 0
+	var okflg int
 	var cnt1 int
 	var cnt2 int
 	var count1 int
-	var count2 int = 0
-	var ret int = -1
-	var countMax int = 0
+	var count2 int
+	var countMax int
 	var loop int
 	for i := 0; i < r.MasuCnt; i++ {
 		// 初期化
@@ -703,7 +702,8 @@ func (r *Reversi) makeMasuSts(color int) int {
 		for j := 0; j < r.MasuCnt; j++ {
 			okflg = 0
 			count2 = 0
-			if r.MasuSts[i][j] == REVERSI_STS_NONE {
+			switch r.MasuSts[i][j] {
+			case REVERSI_STS_NONE:
 				// 何も置かれていないマスなら
 				cnt1 = i
 				count1 = 0
@@ -833,14 +833,13 @@ func (r *Reversi) makeMasuSts(color int) int {
 						r.MasuPointW[r.MasuPointCntW].SetX(j)
 						r.MasuPointCntW++
 					}
-					ret = 0
 					if countMax < count2 {
 						countMax = count2
 					}
 				}
-			} else if r.MasuSts[i][j] == REVERSI_STS_BLACK {
+			case REVERSI_STS_BLACK:
 				r.MasuBetCntB++
-			} else if r.MasuSts[i][j] == REVERSI_STS_WHITE {
+			case REVERSI_STS_WHITE:
 				r.MasuBetCntW++
 			}
 		}
@@ -860,7 +859,6 @@ func (r *Reversi) makeMasuSts(color int) int {
 			}
 		}
 	}
-	return ret
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -879,7 +877,7 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 	var cnt2 int
 	var rcnt1 int
 	var rcnt2 int
-	var flg int = 0
+	var flg int
 
 	// *** 左方向にある駒を調べる *** //
 	cnt1 = x
@@ -1064,18 +1062,17 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			パラメーター範囲チェック
-// /	@fn				checkPara(para int,min int,max int) int
+// /	@fn				checkPara(para int,max int) int
 // /	@param[in]		para int		チェックパラメーター
-// /	@param[in]		min int			パラメーター最小値
 // /	@param[in]		max int			パラメーター最大値
 // /	@return			0 : 成功 それ以外 : 失敗
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) checkPara(para int, min int, max int) int {
+func (r Reversi) checkPara(para int, max int) int {
 	ret := -1
-	if min <= para && para <= max {
+	if 0 <= para && para <= max {
 		ret = 0
 	}
 	return ret
@@ -1505,7 +1502,7 @@ func (r *Reversi) AnalysisReversi(bPassEna int, wPassEna int) {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetMasuSts(y int, x int) int {
 	ret := -1
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		ret = r.MasuSts[y][x]
 	}
 	return ret
@@ -1523,7 +1520,7 @@ func (r Reversi) GetMasuSts(y int, x int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetMasuStsOld(y int, x int) int {
 	ret := -1
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		ret = r.MasuStsOld[y][x]
 	}
 	return ret
@@ -1542,7 +1539,7 @@ func (r Reversi) GetMasuStsOld(y int, x int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetMasuStsEna(color int, y int, x int) int {
 	ret := 0
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		if color == REVERSI_STS_BLACK {
 			ret = r.MasuStsEnaB[y][x]
 		} else {
@@ -1565,7 +1562,7 @@ func (r Reversi) GetMasuStsEna(color int, y int, x int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetMasuStsCnt(color int, y int, x int) int {
 	ret := -1
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		if color == REVERSI_STS_BLACK {
 			ret = r.MasuStsCntB[y][x]
 		} else {
@@ -1681,7 +1678,7 @@ func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 func (r *Reversi) SetMasuCnt(cnt int) int {
 	ret := -1
 	chg := 0
-	if r.checkPara(cnt, 0, r.MasuCntMax) == 0 {
+	if r.checkPara(cnt, r.MasuCntMax) == 0 {
 		if r.MasuCnt != cnt {
 			chg = 1
 		}
@@ -1706,7 +1703,7 @@ func (r *Reversi) SetMasuCnt(cnt int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetPoint(color int, num int) *ReversiPoint {
 	var ret *ReversiPoint = nil
-	if r.checkPara(num, 0, (r.MasuCnt*r.MasuCnt)) == 0 {
+	if r.checkPara(num, (r.MasuCnt*r.MasuCnt)) == 0 {
 		if color == REVERSI_STS_BLACK {
 			ret = r.MasuPointB[num]
 		} else {
@@ -1770,7 +1767,7 @@ func (r Reversi) GetBetCnt(color int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetPassEna(color int, y int, x int) int {
 	ret := 0
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		if color == REVERSI_STS_BLACK {
 			ret = r.MasuStsPassB[y][x]
 		} else {
@@ -1791,7 +1788,7 @@ func (r Reversi) GetPassEna(color int, y int, x int) int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetHistory(num int) *ReversiHistory {
 	var ret *ReversiHistory = nil
-	if r.checkPara(num, 0, (r.MasuCnt*r.MasuCnt)) == 0 {
+	if r.checkPara(num, (r.MasuCnt*r.MasuCnt)) == 0 {
 		ret = r.MasuHist[num]
 	}
 	return ret
@@ -1822,7 +1819,7 @@ func (r Reversi) GetHistoryCnt() int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetPointAnz(color int, y int, x int) *ReversiAnz {
 	var ret *ReversiAnz = nil
-	if r.checkPara(y, 0, r.MasuCnt) == 0 && r.checkPara(x, 0, r.MasuCnt) == 0 {
+	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
 		if color == REVERSI_STS_BLACK {
 			ret = r.MasuStsAnzB[y][x]
 		} else {

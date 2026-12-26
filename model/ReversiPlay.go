@@ -20,7 +20,6 @@ package model
 import (
 	"math/rand"
 	"strconv"
-	"time"
 )
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -67,7 +66,6 @@ func NewReversiPlay() *ReversiPlay {
 	r.PlayLock = 0
 	r.Delegate = nil
 	r.Callbacks = nil
-	rand.Seed(time.Now().UnixNano())
 	r.Reset()
 	return r
 }
@@ -1065,26 +1063,27 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	var dMode int
 	var dBack int
 	var dCnt int
-	if what == LC_MSG_DRAW {
+	switch what {
+	case LC_MSG_DRAW:
 		// *** マス描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
-	} else if what == LC_MSG_ERASE {
+	case LC_MSG_ERASE:
 		// *** マス消去 *** //
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), 0, 0, "0")
-	} else if what == LC_MSG_DRAW_INFO {
+	case LC_MSG_DRAW_INFO:
 		// *** マス情報描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
-	} else if what == LC_MSG_ERASE_INFO {
+	case LC_MSG_ERASE_INFO:
 		// *** マス情報消去 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, 0, "0")
-	} else if what == LC_MSG_DRAW_ALL {
+	case LC_MSG_DRAW_ALL:
 		// *** 全マス描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1094,14 +1093,14 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, dBack, strconv.Itoa(dCnt))
 			}
 		}
-	} else if what == LC_MSG_ERASE_ALL {
+	case LC_MSG_ERASE_ALL:
 		// *** 全マス消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				r.DrawSingleLocal(i, j, 0, 0, "0")
 			}
 		}
-	} else if what == LC_MSG_DRAW_INFO_ALL {
+	case LC_MSG_DRAW_INFO_ALL:
 		// *** 全マス情報描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1111,7 +1110,7 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, dBack, strconv.Itoa(dCnt))
 			}
 		}
-	} else if what == LC_MSG_ERASE_INFO_ALL {
+	case LC_MSG_ERASE_INFO_ALL:
 		// *** 全マス情報消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1119,9 +1118,9 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, 0, "0")
 			}
 		}
-	} else if what == LC_MSG_DRAW_END {
+	case LC_MSG_DRAW_END:
 		r.PlayLock = 0
-	} else if what == LC_MSG_CUR_COL {
+	case LC_MSG_CUR_COL:
 		tmpStr := ""
 		if r.Setting.GetmMode() == DEF_MODE_ONE {
 			if r.CurColor == REVERSI_STS_BLACK {
@@ -1137,15 +1136,17 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 			}
 		}
 		r.CurColMsgLocal(tmpStr)
-	} else if what == LC_MSG_CUR_COL_ERASE {
+	case LC_MSG_CUR_COL_ERASE:
 		r.CurColMsgLocal("")
-	} else if what == LC_MSG_CUR_STS {
+	case LC_MSG_CUR_STS:
 		tmpStr := "プレイヤー1 = " + strconv.Itoa(r.Reversi.GetBetCnt(REVERSI_STS_BLACK)) + " プレイヤー2 = " + strconv.Itoa(r.Reversi.GetBetCnt(REVERSI_STS_WHITE))
 		r.CurStsMsgLocal(tmpStr)
-	} else if what == LC_MSG_CUR_STS_ERASE {
+	case LC_MSG_CUR_STS_ERASE:
 		r.CurStsMsgLocal("")
-	} else if what == LC_MSG_MSG_DLG {
-	} else if what == LC_MSG_DRAW_ALL_RESET {
+	case LC_MSG_MSG_DLG:
+		// Intentionally no action for message dialog notifications.
+	case LC_MSG_DRAW_ALL_RESET:
+		// Intentionally no action for full-board reset notifications.
 	}
 }
 

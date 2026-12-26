@@ -33,7 +33,7 @@ func main() {
 	if port == "" {
 		port = "80"
 	}
-	http.ListenAndServe(":"+port, nil)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 
 func frontController(w http.ResponseWriter, r *http.Request) {
@@ -44,11 +44,15 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 	session, err := store.Get(r, sessionName)
 	if err != nil {
 		// 不正なセッションだった場合は作り直す
-		session, err = store.New(r, sessionName)
+		var newErr error
+		session, newErr = store.New(r, sessionName)
+		if newErr != nil {
+			log.Printf("create session: %v", newErr)
+		}
 	}
 	rpi, ok := session.Values["reversiplay"].(model.ReversiPlay)
 	fmt.Println(ok)
-	if ok == false {
+	if !ok {
 		rpi = *model.NewReversiPlay()
 		session.Values["reversiplay"] = rpi
 		err = session.Save(r, w)
@@ -59,11 +63,14 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 	rpi.SetmCallbacks(model.NewCallbacksJson())
 	rpi.SetmDelegate(model.NewReversiPlayDelegate(model.NewReversiPlayInterfaceImpl()))
 
-	r.ParseForm()
+	if err := r.ParseForm(); err != nil {
+		log.Printf("parse form: %v", err)
+	}
 	fmt.Println(r.Form)
 	function := r.FormValue("func")
 	res := model.NewResJson()
-	if function == "setSetting" {
+	switch function {
+	case "setSetting":
 		s := model.NewReversiSetting()
 		jsonText := r.FormValue("para")
 		if err := json.Unmarshal([]byte(jsonText), &s); err != nil {
@@ -72,10 +79,10 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 		rpi.GetmSetting().Copy(s)
 		rpi.Reset()
 		res.SetAuth("[SUCCESS]")
-	} else if function == "reset" {
+	case "reset":
 		rpi.Reset()
 		res.SetAuth("[SUCCESS]")
-	} else if function == "reversiPlay" {
+	case "reversiPlay":
 		y, _ := strconv.Atoi(r.FormValue("y"))
 		x, _ := strconv.Atoi(r.FormValue("x"))
 		rpi.ReversiPlay(y, x)
@@ -94,5 +101,7 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 	// jsonデータを出力
-	w.Write(outputJSONgo)
+	if _, err := w.Write(outputJSONgo); err != nil {
+		log.Printf("write response: %v", err)
+	}
 }

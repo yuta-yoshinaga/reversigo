@@ -376,7 +376,7 @@ func TestReversi44(t *testing.T) {
 // TestReversi45 checkPara()のテスト
 func TestReversi45(t *testing.T) {
 	r := NewReversi(8, 8)
-	if r.checkPara(0, 0, 8) != 0 || r.checkPara(-1, 0, 8) != -1 || r.checkPara(1, 0, 8) != 0 || r.checkPara(8, 0, 8) != 0 || r.checkPara(9, 0, 8) != -1 {
+	if r.checkPara(0, 8) != 0 || r.checkPara(-1, 8) != -1 || r.checkPara(1, 8) != 0 || r.checkPara(8, 8) != 0 || r.checkPara(9, 8) != -1 {
 		t.Errorf("NG")
 	}
 }
