@@ -42,7 +42,7 @@ func TestControllerCommandsAndSaveBeforeWrite(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay()}
 			c := NewReversiWebController(testProvider{s})
-			form := url.Values{"func": {tc.command}, "y": {"2"}, "x": {"4"}, "para": {`{"Mode":2}`}}
+			form := url.Values{"func": {tc.command}, "y": {"2"}, "x": {"4"}, "para": {`{"Mode":1}`}}
 			r := httptest.NewRequest("POST", "/FrontController", strings.NewReader(form.Encode()))
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()
@@ -64,6 +64,7 @@ func TestControllerCommandsAndSaveBeforeWrite(t *testing.T) {
 func TestControllerInvalidSettingsReturnBadRequestAndSaveBeforeWrite(t *testing.T) {
 	for _, tc := range []struct{ name, para string }{
 		{"broken JSON", "{"}, {"empty", ""}, {"wrong type", `{"MasuCnt":"8"}`}, {"zero", `{"MasuCnt":0}`}, {"too large", `{"MasuCnt":21}`},
+		{"black player out of range", `{"Player":0}`}, {"player too large", `{"Player":3}`}, {"mode out of range", `{"Mode":2}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay()}

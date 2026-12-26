@@ -95,7 +95,7 @@ func TestFrontControllerInvalidSettingsKeepGameAcrossRequests(t *testing.T) {
 	if !play(t, client, "2,4") {
 		t.Fatal("black's opening move at (2,4) was rejected")
 	}
-	for _, para := range []string{"{", `{"Mode":2,"MasuCnt":21}`} {
+	for _, para := range []string{"{", `{"Mode":1,"MasuCnt":21}`, `{"Mode":1,"Player":0,"MasuCnt":8}`} {
 		res, err := client.PostForm(client.url, url.Values{"func": {"setSetting"}, "para": {para}})
 		if err != nil {
 			t.Fatal(err)
