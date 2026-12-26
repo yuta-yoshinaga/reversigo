@@ -16,9 +16,13 @@ import (
 )
 
 var (
-	store       *sessions.FilesystemStore = sessions.NewFilesystemStore("", securecookie.GenerateRandomKey(64))
+	store       *sessions.FilesystemStore = newSessionStore("")
 	sessionName                           = "cookie-name"
 )
+
+func newSessionStore(path string) *sessions.FilesystemStore {
+	return sessions.NewFilesystemStore(path, securecookie.GenerateRandomKey(64))
+}
 
 func main() {
 	// ディレクトリを指定する
@@ -88,6 +92,11 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 		rpi.ReversiPlay(y, x)
 		res.SetAuth("[SUCCESS]")
 	}
+	// rpi はコピーなので、手番などの変更を書き戻す。リクエストごとに作り直すものは保存しない
+	saved := rpi
+	saved.SetmCallbacks(nil)
+	saved.SetmDelegate(nil)
+	session.Values["reversiplay"] = saved
 	err = session.Save(r, w)
 	if err != nil {
 		panic(err)
