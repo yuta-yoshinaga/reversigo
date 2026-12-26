@@ -21,7 +21,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	original := store
 	store = newSessionStore(t.TempDir())
 	t.Cleanup(func() { store = original })
-	server := httptest.NewServer(http.HandlerFunc(frontController))
+	server := httptest.NewServer(newHandler())
 	t.Cleanup(server.Close)
 	return server
 }

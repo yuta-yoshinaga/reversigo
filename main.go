@@ -24,20 +24,23 @@ func newSessionStore(path string) *sessions.FilesystemStore {
 	return sessions.NewFilesystemStore(path, securecookie.GenerateRandomKey(64))
 }
 
+// newHandler はルーティングを設定する。"/" は static ディレクトリのコンテンツを返す
+func newHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.Dir("static")))
+	mux.HandleFunc("/FrontController", frontController)
+	return mux
+}
+
 func main() {
-	// ディレクトリを指定する
-	fs := http.FileServer(http.Dir("static"))
-	// ルーティング設定。"/"というアクセスがきたらstaticディレクトリのコンテンツを表示させる
-	http.Handle("/", fs)
-	// アクセスのルーティングを設定します。
-	http.HandleFunc("/FrontController", frontController)
+	handler := newHandler()
 	log.Println("Listening...")
 	// サーバーを立ち上げる
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "80"
 	}
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Fatal(http.ListenAndServe(":"+port, handler))
 }
 
 func frontController(w http.ResponseWriter, r *http.Request) {
