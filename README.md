@@ -7,6 +7,9 @@
 マスの状況はセッションに保存されており、フロントエンドのGUI設定などはWeb Storageに保存されて、ゲーム開始時にフロントエンドからサーバーへ通知されます。
 
 ## Usage
+
+Run locally with `PORT=8080 go run ./cmd/server`, or build the Docker image with `docker build -t reversigo .` and run it with `docker run --rm -p 8080:8080 reversigo`. The application follows Clean Architecture: domain rules are wrapped by use cases and web adapters, while infrastructure provides HTTP, static asset serving, and session persistence; see [docs/architecture.md](docs/architecture.md).
+
 ### Install
 ```sh
 git clone https://github.com/yuta-yoshinaga/reversigo.git

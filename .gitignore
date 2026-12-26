@@ -1,0 +1,9 @@
+*.test
+*.out
+coverage.html
+/reversigo
+/app
+/server
+.idea/
+__pycache__/
+.claude/settings.local.json
