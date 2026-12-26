@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -63,5 +64,31 @@ func TestReversiSessionSaveReturnsDirectoryRecreationError(t *testing.T) {
 	}
 	if err := s.Save(); err == nil {
 		t.Fatal("Save() error=nil when session directory cannot be created")
+	}
+}
+
+func TestReversiSessionCookieAttributes(t *testing.T) {
+	provider := newReversiSessionProvider(t.TempDir())
+	recorder := httptest.NewRecorder()
+	session, err := provider.Open(recorder, httptest.NewRequest("GET", "/", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	cookies := recorder.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want 1", len(cookies))
+	}
+	cookie := cookies[0]
+	if !cookie.HttpOnly {
+		t.Error("cookie is readable from scripts, want HttpOnly")
+	}
+	if cookie.SameSite != http.SameSiteLaxMode {
+		t.Errorf("SameSite = %v, want Lax", cookie.SameSite)
+	}
+	if cookie.Path != "/" || cookie.MaxAge != 30*24*60*60 {
+		t.Errorf("path = %q, max age = %d, want / and 30 days", cookie.Path, cookie.MaxAge)
 	}
 }

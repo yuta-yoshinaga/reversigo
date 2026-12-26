@@ -31,6 +31,8 @@ type reversiSession struct {
 func newReversiSessionProvider(path string) *reversiSessionProvider {
 	s := sessions.NewFilesystemStore(path, securecookie.GenerateRandomKey(64))
 	s.MaxLength(4 * 1024 * 1024)
+	s.Options.HttpOnly = true
+	s.Options.SameSite = http.SameSiteLaxMode
 	return &reversiSessionProvider{store: s, dir: path}
 }
 func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (controller.ReversiSession, error) {
@@ -50,7 +52,6 @@ func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (c
 		return nil, err
 	}
 	game, ok := s.Values["reversiplay"].(domain.ReversiPlay)
-	fmt.Println(ok)
 	if !ok {
 		game = *domain.NewReversiPlay()
 	}
