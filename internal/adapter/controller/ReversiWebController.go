@@ -3,7 +3,6 @@ package controller
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -51,7 +50,6 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		log.Printf("parse form: %v", err)
 	}
-	fmt.Println(r.Form)
 	interactor := usecase.NewReversiInteractor(game, c.presenter)
 	var response string
 	status := http.StatusOK
