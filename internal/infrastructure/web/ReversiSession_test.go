@@ -2,6 +2,8 @@ package web
 
 import (
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -45,5 +47,21 @@ func TestReversiSessionRoundTrip(t *testing.T) {
 	got := s2.Game()
 	if !reflect.DeepEqual(*got, *g) {
 		t.Fatal("saved game fields differ after restore")
+	}
+}
+
+func TestReversiSessionSaveReturnsDirectoryRecreationError(t *testing.T) {
+	root := t.TempDir()
+	blockedPath := filepath.Join(root, "not-a-directory")
+	if err := os.WriteFile(blockedPath, []byte("file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := newReversiSessionProvider(blockedPath)
+	s, err := p.Open(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(); err == nil {
+		t.Fatal("Save() error=nil when session directory cannot be created")
 	}
 }

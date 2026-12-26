@@ -66,6 +66,31 @@ func TestReversiSettingValidatePlayer(t *testing.T) {
 	}
 }
 
+func TestReversiSettingValidateColorLength(t *testing.T) {
+	fields := []struct {
+		name string
+		set  func(*ReversiSetting, string)
+	}{{"PlayerColor1", func(s *ReversiSetting, v string) { s.PlayerColor1 = v }}, {"PlayerColor2", func(s *ReversiSetting, v string) { s.PlayerColor2 = v }}, {"BackGroundColor", func(s *ReversiSetting, v string) { s.BackGroundColor = v }}, {"BorderColor", func(s *ReversiSetting, v string) { s.BorderColor = v }}}
+	for _, field := range fields {
+		t.Run(field.name, func(t *testing.T) {
+			for _, length := range []int{0, 64} {
+				s := NewReversiSetting()
+				field.set(s, strings.Repeat("x", length))
+				if err := s.Validate(); err != nil {
+					t.Fatalf("length %d: Validate() error=%v", length, err)
+				}
+			}
+			secret := strings.Repeat("s", 65)
+			s := NewReversiSetting()
+			field.set(s, secret)
+			err := s.Validate()
+			if err == nil || !strings.Contains(err.Error(), field.name) || !strings.Contains(err.Error(), "65") || !strings.Contains(err.Error(), "64") || strings.Contains(err.Error(), secret) {
+				t.Fatalf("Validate() error=%v, want field and lengths without value", err)
+			}
+		})
+	}
+}
+
 // TestReversiSetting1 コンストラクタのテスト
 func TestReversiSetting1(t *testing.T) {
 	r := NewReversiSetting()
