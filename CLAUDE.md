@@ -6,7 +6,7 @@ Reversigo is a small Go web application that implements Reversi. The Go module i
 
 ## Required tools
 
-- Go 1.20 as declared by `go.mod`; CI uses Go 1.26.
+- Go 1.26 or later for development and CI (the pinned tools need it). `go.mod` declares Go 1.20 as the language version.
 - golangci-lint v2.15.0, goimports, jq, and python3 for the repository hooks.
 
 ## Commands
