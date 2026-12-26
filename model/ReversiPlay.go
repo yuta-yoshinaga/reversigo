@@ -1,33 +1,32 @@
-////////////////////////////////////////////////////////////////////////////////
-///	@file			ReversiPlay.go
-///	@brief			リバーシプレイクラス実装ファイル
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///	$Version:		$
-///	$Revision:		$
-///
-/// Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
-///
-/// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-///   著作権侵害にあたりますので、これを禁止します。
-/// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-///   当社は一切その責任を負いません。
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@file			ReversiPlay.go
+// /	@brief			リバーシプレイクラス実装ファイル
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /	$Version:		$
+// /	$Revision:		$
+// /
+// / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
+// /
+// / - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
+// /   著作権侵害にあたりますので、これを禁止します。
+// / - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
+// /   当社は一切その責任を負いません。
+// /
+// //////////////////////////////////////////////////////////////////////////////
 // Package model リバーシに関する構造体をまとめるパッケージ。
 package model
 
 import (
 	"math/rand"
 	"strconv"
-	"time"
 )
 
-////////////////////////////////////////////////////////////////////////////////
-///	@class		ReversiPlay
-///	@brief		リバーシプレイクラス
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@class		ReversiPlay
+// /	@brief		リバーシプレイクラス
+// /
+// //////////////////////////////////////////////////////////////////////////////
 type ReversiPlay struct {
 	Reversi    *Reversi             //!< リバーシクラス
 	Setting    *ReversiSetting      //!< リバーシ設定クラス
@@ -42,14 +41,14 @@ type ReversiPlay struct {
 	Callbacks  *CallbacksJson       //!< コールバック
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			コンストラクタ
-///	@fn				NewReversiPlay() *ReversiPlay
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			コンストラクタ
+// /	@fn				NewReversiPlay() *ReversiPlay
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func NewReversiPlay() *ReversiPlay {
 	r := new(ReversiPlay)
 	r.Reversi = NewReversi(DEF_MASU_CNT_MAX_VAL, DEF_MASU_CNT_MAX_VAL)
@@ -67,296 +66,295 @@ func NewReversiPlay() *ReversiPlay {
 	r.PlayLock = 0
 	r.Delegate = nil
 	r.Callbacks = nil
-	rand.Seed(time.Now().UnixNano())
 	r.Reset()
 	return r
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmReversi() *Reversi
-///	@return			mReversi *Reversi
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmReversi() *Reversi
+// /	@return			mReversi *Reversi
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmReversi() *Reversi {
 	return r.Reversi
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmReversi(mReversi *Reversi)
-///	@param[in]		mReversi *Reversi
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmReversi(mReversi *Reversi)
+// /	@param[in]		mReversi *Reversi
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmReversi(mReversi *Reversi) {
 	r.Reversi = mReversi
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmSetting() *ReversiSetting
-///	@return			mSetting *ReversiSetting
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmSetting() *ReversiSetting
+// /	@return			mSetting *ReversiSetting
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmSetting() *ReversiSetting {
 	return r.Setting
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmSetting(mSetting *ReversiSetting)
-///	@param[in]		mSetting *ReversiSetting
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmSetting(mSetting *ReversiSetting)
+// /	@param[in]		mSetting *ReversiSetting
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmSetting(mSetting *ReversiSetting) {
 	r.Setting = mSetting
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmCurColor() int
-///	@return			mCurColor int
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmCurColor() int
+// /	@return			mCurColor int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmCurColor() int {
 	return r.CurColor
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmCurColor(mCurColor int)
-///	@param[in]		mCurColor int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmCurColor(mCurColor int)
+// /	@param[in]		mCurColor int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmCurColor(mCurColor int) {
 	r.CurColor = mCurColor
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmCpu() []*ReversiPoint
-///	@return			mCpu []*ReversiPoint
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmCpu() []*ReversiPoint
+// /	@return			mCpu []*ReversiPoint
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmCpu() []*ReversiPoint {
 	return r.Cpu
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmCpu(mCpu []*ReversiPoint)
-///	@param[in]		mCpu []*ReversiPoint
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmCpu(mCpu []*ReversiPoint)
+// /	@param[in]		mCpu []*ReversiPoint
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmCpu(mCpu []*ReversiPoint) {
 	r.Cpu = mCpu
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmEdge() []*ReversiPoint
-///	@return			mEdge []*ReversiPoint
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmEdge() []*ReversiPoint
+// /	@return			mEdge []*ReversiPoint
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmEdge() []*ReversiPoint {
 	return r.Edge
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmEdge(mEdge []*ReversiPoint)
-///	@param[in]		mEdge []*ReversiPoint
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmEdge(mEdge []*ReversiPoint)
+// /	@param[in]		mEdge []*ReversiPoint
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmEdge(mEdge []*ReversiPoint) {
 	r.Edge = mEdge
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmPassEnaB() int
-///	@return			mPassEnaB int
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmPassEnaB() int
+// /	@return			mPassEnaB int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmPassEnaB() int {
 	return r.PassEnaB
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmPassEnaB(mPassEnaB int)
-///	@param[in]		mPassEnaB int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmPassEnaB(mPassEnaB int)
+// /	@param[in]		mPassEnaB int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmPassEnaB(mPassEnaB int) {
 	r.PassEnaB = mPassEnaB
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmPassEnaW() int
-///	@return			mPassEnaW int
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmPassEnaW() int
+// /	@return			mPassEnaW int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmPassEnaW() int {
 	return r.PassEnaW
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmPassEnaW(mPassEnaW int)
-///	@param[in]		mPassEnaW int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmPassEnaW(mPassEnaW int)
+// /	@param[in]		mPassEnaW int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmPassEnaW(mPassEnaW int) {
 	r.PassEnaW = mPassEnaW
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmGameEndSts() int
-///	@return			mGameEndSts int
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmGameEndSts() int
+// /	@return			mGameEndSts int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmGameEndSts() int {
 	return r.GameEndSts
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmGameEndSts(mGameEndSts int)
-///	@param[in]		mGameEndSts int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmGameEndSts(mGameEndSts int)
+// /	@param[in]		mGameEndSts int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmGameEndSts(mGameEndSts int) {
 	r.GameEndSts = mGameEndSts
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmPlayLock() int
-///	@return			mPlayLock int
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmPlayLock() int
+// /	@return			mPlayLock int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmPlayLock() int {
 	return r.PlayLock
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmPlayLock(mPlayLock int)
-///	@param[in]		mPlayLock int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmPlayLock(mPlayLock int)
+// /	@param[in]		mPlayLock int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmPlayLock(mPlayLock int) {
 	r.PlayLock = mPlayLock
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmDelegate() *ReversiPlayDelegate
-///	@return			mDelegate *ReversiPlayDelegate
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmDelegate() *ReversiPlayDelegate
+// /	@return			mDelegate *ReversiPlayDelegate
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmDelegate() *ReversiPlayDelegate {
 	return r.Delegate
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmDelegate(mDelegate *ReversiPlayDelegate)
-///	@param[in]		mDelegate *ReversiPlayDelegate
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmDelegate(mDelegate *ReversiPlayDelegate)
+// /	@param[in]		mDelegate *ReversiPlayDelegate
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmDelegate(mDelegate *ReversiPlayDelegate) {
 	r.Delegate = mDelegate
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲッター
-///	@fn				GetmCallbacks() *CallbacksJson
-///	@return			mCallbacks *CallbacksJson
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetmCallbacks() *CallbacksJson
+// /	@return			mCallbacks *CallbacksJson
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r ReversiPlay) GetmCallbacks() *CallbacksJson {
 	return r.Callbacks
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			セッター
-///	@fn				SetmCallbacks(mCallbacks *CallbacksJson)
-///	@param[in]		mCallbacks *CallbacksJson
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetmCallbacks(mCallbacks *CallbacksJson)
+// /	@param[in]		mCallbacks *CallbacksJson
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmCallbacks(mCallbacks *CallbacksJson) {
 	r.Callbacks = mCallbacks
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リバーシプレイ
-///	@fn				ReversiPlay(y int, x int)
-///	@param[in]		y int			Y座標
-///	@param[in]		x int			X座標
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リバーシプレイ
+// /	@fn				ReversiPlay(y int, x int)
+// /	@param[in]		y int			Y座標
+// /	@param[in]		x int			X座標
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	update := 0
 	cpuEna := 0
@@ -457,16 +455,16 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リバーシプレイサブ
-///	@fn				ReversiPlaySub(cpuEna int, tmpCol int)
-///	@param[in]		cpuEna int
-///	@param[in]		tmpCol int
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リバーシプレイサブ
+// /	@fn				ReversiPlaySub(cpuEna int, tmpCol int)
+// /	@param[in]		cpuEna int
+// /	@param[in]		tmpCol int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 	for {
 		ret := r.ReversiPlayCpu(tmpCol, cpuEna)
@@ -489,14 +487,14 @@ func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リバーシプレイ終了
-///	@fn				ReversiPlayEnd()
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リバーシプレイ終了
+// /	@fn				ReversiPlayEnd()
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlayEnd() {
 	if r.GameEndSts == 0 {
 		r.GameEndSts = 1
@@ -549,15 +547,15 @@ func (r *ReversiPlay) ReversiPlayEnd() {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リバーシプレイパス
-///	@fn				ReversiPlayPass(color int)
-///	@param[in]		color int		パス色
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リバーシプレイパス
+// /	@fn				ReversiPlayPass(color int)
+// /	@param[in]		color int		パス色
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlayPass(color int) {
 	// *** パスメッセージ *** //
 	if r.Setting.GetmMode() == DEF_MODE_ONE {
@@ -575,16 +573,16 @@ func (r *ReversiPlay) ReversiPlayPass(color int) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リバーシプレイコンピューター
-///	@fn				ReversiPlayCpu(color int, cpuEna int) int
-///	@param[in]		color int		CPU色
-///	@param[in]		cpuEna int		CPU有効フラグ
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リバーシプレイコンピューター
+// /	@fn				ReversiPlayCpu(color int, cpuEna int) int
+// /	@param[in]		color int		CPU色
+// /	@param[in]		cpuEna int		CPU有効フラグ
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 	update := 0
 	var setY int
@@ -849,15 +847,15 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 	return update
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			マス描画更新
-///	@fn				DrawUpdate(assist int)
-///	@param[in]		assist int	アシスト設定
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			マス描画更新
+// /	@fn				DrawUpdate(assist int)
+// /	@param[in]		assist int	アシスト設定
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) DrawUpdate(assist int) {
 	if assist == DEF_ASSIST_ON {
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
@@ -881,15 +879,15 @@ func (r *ReversiPlay) DrawUpdate(assist int) {
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			マス描画強制更新
-///	@fn				DrawUpdateForcibly(assist int)
-///	@param[in]		assist int	アシスト設定
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			マス描画強制更新
+// /	@fn				DrawUpdateForcibly(assist int)
+// /	@param[in]		assist int	アシスト設定
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW_ALL, nil)
@@ -906,14 +904,14 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			リセット処理
-///	@fn				Reset()
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リセット処理
+// /	@fn				Reset()
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) Reset() {
 	r.PassEnaB = 0
 	r.PassEnaW = 0
@@ -953,14 +951,14 @@ func (r *ReversiPlay) Reset() {
 	r.ExecMessage(LC_MSG_DRAW_END, nil)
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ゲーム終了アニメーション
-///	@fn				GameEndAnimExec() int
-///	@return			ウェイト時間
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲーム終了アニメーション
+// /	@fn				GameEndAnimExec() int
+// /	@return			ウェイト時間
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) GameEndAnimExec() int {
 	var bCnt int
 	var wCnt int
@@ -1015,16 +1013,16 @@ func (r *ReversiPlay) GameEndAnimExec() int {
 	return ret
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			描画メッセージ送信
-///	@fn				SendDrawMsg(y int, x int)
-///	@param[in]		y int			Y座標
-///	@param[in]		x int			X座標
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			描画メッセージ送信
+// /	@fn				SendDrawMsg(y int, x int)
+// /	@param[in]		y int			Y座標
+// /	@param[in]		x int			X座標
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
@@ -1033,16 +1031,16 @@ func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	r.ExecMessage(LC_MSG_DRAW, mTmpPoint)
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			情報描画メッセージ送信
-///	@fn				SendDrawInfoMsg(y int, x int)
-///	@param[in]		y int			Y座標
-///	@param[in]		x int			X座標
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			情報描画メッセージ送信
+// /	@fn				SendDrawInfoMsg(y int, x int)
+// /	@param[in]		y int			Y座標
+// /	@param[in]		x int			X座標
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
@@ -1051,40 +1049,41 @@ func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 	r.ExecMessage(LC_MSG_DRAW_INFO, mTmpPoint)
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			メッセージ
-///	@fn				ExecMessage(what int, msgPoint *ReversiPoint)
-///	@param[in]		what int
-///	@param[in]		msgPoint *ReversiPoint
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			メッセージ
+// /	@fn				ExecMessage(what int, msgPoint *ReversiPoint)
+// /	@param[in]		what int
+// /	@param[in]		msgPoint *ReversiPoint
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	var dMode int
 	var dBack int
 	var dCnt int
-	if what == LC_MSG_DRAW {
+	switch what {
+	case LC_MSG_DRAW:
 		// *** マス描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
-	} else if what == LC_MSG_ERASE {
+	case LC_MSG_ERASE:
 		// *** マス消去 *** //
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), 0, 0, "0")
-	} else if what == LC_MSG_DRAW_INFO {
+	case LC_MSG_DRAW_INFO:
 		// *** マス情報描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
-	} else if what == LC_MSG_ERASE_INFO {
+	case LC_MSG_ERASE_INFO:
 		// *** マス情報消去 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, 0, "0")
-	} else if what == LC_MSG_DRAW_ALL {
+	case LC_MSG_DRAW_ALL:
 		// *** 全マス描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1094,14 +1093,14 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, dBack, strconv.Itoa(dCnt))
 			}
 		}
-	} else if what == LC_MSG_ERASE_ALL {
+	case LC_MSG_ERASE_ALL:
 		// *** 全マス消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				r.DrawSingleLocal(i, j, 0, 0, "0")
 			}
 		}
-	} else if what == LC_MSG_DRAW_INFO_ALL {
+	case LC_MSG_DRAW_INFO_ALL:
 		// *** 全マス情報描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1111,7 +1110,7 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, dBack, strconv.Itoa(dCnt))
 			}
 		}
-	} else if what == LC_MSG_ERASE_INFO_ALL {
+	case LC_MSG_ERASE_INFO_ALL:
 		// *** 全マス情報消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
@@ -1119,9 +1118,9 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 				r.DrawSingleLocal(i, j, dMode, 0, "0")
 			}
 		}
-	} else if what == LC_MSG_DRAW_END {
+	case LC_MSG_DRAW_END:
 		r.PlayLock = 0
-	} else if what == LC_MSG_CUR_COL {
+	case LC_MSG_CUR_COL:
 		tmpStr := ""
 		if r.Setting.GetmMode() == DEF_MODE_ONE {
 			if r.CurColor == REVERSI_STS_BLACK {
@@ -1137,28 +1136,30 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 			}
 		}
 		r.CurColMsgLocal(tmpStr)
-	} else if what == LC_MSG_CUR_COL_ERASE {
+	case LC_MSG_CUR_COL_ERASE:
 		r.CurColMsgLocal("")
-	} else if what == LC_MSG_CUR_STS {
+	case LC_MSG_CUR_STS:
 		tmpStr := "プレイヤー1 = " + strconv.Itoa(r.Reversi.GetBetCnt(REVERSI_STS_BLACK)) + " プレイヤー2 = " + strconv.Itoa(r.Reversi.GetBetCnt(REVERSI_STS_WHITE))
 		r.CurStsMsgLocal(tmpStr)
-	} else if what == LC_MSG_CUR_STS_ERASE {
+	case LC_MSG_CUR_STS_ERASE:
 		r.CurStsMsgLocal("")
-	} else if what == LC_MSG_MSG_DLG {
-	} else if what == LC_MSG_DRAW_ALL_RESET {
+	case LC_MSG_MSG_DLG:
+		// Intentionally no action for message dialog notifications.
+	case LC_MSG_DRAW_ALL_RESET:
+		// Intentionally no action for full-board reset notifications.
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			メッセージダイアログ
-///	@fn				ViewMsgDlgLocal(title string, msg string)
-///	@param[in]		title string	タイトル
-///	@param[in]		msg string		メッセージ
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			メッセージダイアログ
+// /	@fn				ViewMsgDlgLocal(title string, msg string)
+// /	@param[in]		title string	タイトル
+// /	@param[in]		msg string		メッセージ
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ViewMsgDlgLocal(title string, msg string) {
 	if r.Delegate != nil {
 		funcs := r.Callbacks.GetFuncs()
@@ -1167,19 +1168,19 @@ func (r *ReversiPlay) ViewMsgDlgLocal(title string, msg string) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			1マス描画
-///	@fn				void DrawSingleLocal(int y, int x, int sts, int bk, String text)
-///	@param[in]		y int		Y座標
-///	@param[in]		x int		X座標
-///	@param[in]		sts int 	ステータス
-///	@param[in]		bk int		背景
-///	@param[in]		text string	テキスト
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			1マス描画
+// /	@fn				void DrawSingleLocal(int y, int x, int sts, int bk, String text)
+// /	@param[in]		y int		Y座標
+// /	@param[in]		x int		X座標
+// /	@param[in]		sts int 	ステータス
+// /	@param[in]		bk int		背景
+// /	@param[in]		text string	テキスト
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) DrawSingleLocal(y int, x int, sts int, bk int, text string) {
 	if r.Delegate != nil {
 		funcs := r.Callbacks.GetFuncs()
@@ -1188,15 +1189,15 @@ func (r *ReversiPlay) DrawSingleLocal(y int, x int, sts int, bk int, text string
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			現在の色メッセージ
-///	@fn				CurColMsgLocal(text string)
-///	@param[in]		text string	テキスト
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			現在の色メッセージ
+// /	@fn				CurColMsgLocal(text string)
+// /	@param[in]		text string	テキスト
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) CurColMsgLocal(text string) {
 	if r.Delegate != nil {
 		funcs := r.Callbacks.GetFuncs()
@@ -1205,15 +1206,15 @@ func (r *ReversiPlay) CurColMsgLocal(text string) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			現在のステータスメッセージ
-///	@fn				CurStsMsgLocal(text string)
-///	@param[in]		text string	テキスト
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			現在のステータスメッセージ
+// /	@fn				CurStsMsgLocal(text string)
+// /	@param[in]		text string	テキスト
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) CurStsMsgLocal(text string) {
 	if r.Delegate != nil {
 		funcs := r.Callbacks.GetFuncs()
@@ -1222,15 +1223,15 @@ func (r *ReversiPlay) CurStsMsgLocal(text string) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-///	@brief			ウェイト
-///	@fn				WaitLocal(time int)
-///	@param[in]		time int	ウェイト時間(msec)
-///	@return			ありません
-///	@author			Yuta Yoshinaga
-///	@date			2020.07.06
-///
-////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ウェイト
+// /	@fn				WaitLocal(time int)
+// /	@param[in]		time int	ウェイト時間(msec)
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) WaitLocal(time int) {
 	if r.Delegate != nil {
 		funcs := r.Callbacks.GetFuncs()

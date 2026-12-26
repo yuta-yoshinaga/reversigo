@@ -298,10 +298,7 @@ func TestReversiSetting34(t *testing.T) {
 
 // CheckFields Reset()の結果確認
 func CheckFieldsReversiSetting(r *ReversiSetting) bool {
-	ret := true
-	if r.GetmMode() != DEF_MODE_ONE {
-		ret = false
-	}
+	ret := r.GetmMode() == DEF_MODE_ONE
 	if r.GetmType() != DEF_TYPE_HARD {
 		ret = false
 	}

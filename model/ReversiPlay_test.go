@@ -49,11 +49,15 @@ func TestReversiPlay5(t *testing.T) {
 	}
 }
 
-// TestReversiPlay6 GetmSetting()のテスト
+// TestReversiPlay6 GetmCurColor()のテスト
 func TestReversiPlay6(t *testing.T) {
 	r := NewReversiPlay()
-	if r.GetmCurColor() != 0 {
-		t.Errorf("NG")
+	expected := NewReversiSetting().GetmPlayer()
+	if expected != REVERSI_STS_BLACK {
+		t.Fatalf("default player color = %d, want %d", expected, REVERSI_STS_BLACK)
+	}
+	if got := r.GetmCurColor(); got != expected {
+		t.Errorf("current color = %d, want %d", got, expected)
 	}
 }
 

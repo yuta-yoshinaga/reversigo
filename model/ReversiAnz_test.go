@@ -366,10 +366,7 @@ func TestReversiAnz42(t *testing.T) {
 
 // CheckFields Reset()の結果確認
 func CheckFieldsReversiAnz(r *ReversiAnz) bool {
-	ret := true
-	if r.GetMin() != 0 {
-		ret = false
-	}
+	ret := r.GetMin() == 0
 	if r.GetMax() != 0 {
 		ret = false
 	}
