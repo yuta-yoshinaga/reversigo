@@ -2,6 +2,8 @@
 package usecase
 
 import (
+	"fmt"
+
 	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 	"github.com/yuta-yoshinaga/reversigo/internal/domain/interfaces"
 	"github.com/yuta-yoshinaga/reversigo/internal/usecase/presenter"
@@ -10,7 +12,7 @@ import (
 // ReversiInteractorIF coordinates game commands and presentation.
 type ReversiInteractorIF interface {
 	// SetSetting applies settings and returns the formatted response.
-	SetSetting(s *domain.ReversiSetting) string
+	SetSetting(s *domain.ReversiSetting) (string, error)
 	// Reset resets the game and returns the formatted response.
 	Reset() string
 	// Play makes a move and returns the formatted response.
@@ -32,10 +34,13 @@ func NewReversiInteractor(game interfaces.ReversiGame, p presenter.ReversiPresen
 	return &reversiInteractor{game: game, presenter: p}
 }
 
-func (i *reversiInteractor) SetSetting(s *domain.ReversiSetting) string {
+func (i *reversiInteractor) SetSetting(s *domain.ReversiSetting) (string, error) {
+	if err := s.Validate(); err != nil {
+		return "", fmt.Errorf("invalid setting: %w", err)
+	}
 	i.game.GetmSetting().Copy(s)
 	i.game.Reset()
-	return i.presenter.Output(i.game.TakeEvents())
+	return i.presenter.Output(i.game.TakeEvents()), nil
 }
 
 func (i *reversiInteractor) Reset() string {

@@ -54,13 +54,23 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 	fmt.Println(r.Form)
 	interactor := usecase.NewReversiInteractor(game, c.presenter)
 	var response string
+	status := http.StatusOK
 	switch r.FormValue("func") {
 	case "setSetting":
 		s := domain.NewReversiSetting()
 		if err := json.Unmarshal([]byte(r.FormValue("para")), s); err != nil {
-			log.Fatal(err)
+			log.Printf("parse setting: %v", err)
+			response = interactor.Unknown()
+			status = http.StatusBadRequest
+			break
 		}
-		response = interactor.SetSetting(s)
+		var err error
+		response, err = interactor.SetSetting(s)
+		if err != nil {
+			log.Printf("set setting: %v", err)
+			response = interactor.Unknown()
+			status = http.StatusBadRequest
+		}
 	case "reset":
 		response = interactor.Reset()
 	case "reversiPlay":
@@ -74,6 +84,7 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
 	if _, err := w.Write([]byte(response)); err != nil {
 		log.Printf("write response: %v", err)
 	}

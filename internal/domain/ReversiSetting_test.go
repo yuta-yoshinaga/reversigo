@@ -4,8 +4,67 @@ package domain
 // Copyright Yuta Yoshinaga.
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 )
+
+func TestReversiSettingValidateMasuCnt(t *testing.T) {
+	for _, tc := range []struct {
+		count int
+		valid bool
+	}{{5, false}, {6, true}, {20, true}, {21, false}, {-1, false}, {0, false}, {1, false}, {7, true}} {
+		t.Run(fmt.Sprint(tc.count), func(t *testing.T) {
+			s := NewReversiSetting()
+			s.MasuCnt = tc.count
+			err := s.Validate()
+			if (err == nil) != tc.valid {
+				t.Fatalf("Validate() error=%v, valid=%v", err, tc.valid)
+			}
+			if !tc.valid && (!strings.Contains(err.Error(), "MasuCnt") || !strings.Contains(err.Error(), "6") || !strings.Contains(err.Error(), "20") || !strings.Contains(err.Error(), fmt.Sprint(tc.count))) {
+				t.Fatalf("error %q must include value and bounds", err)
+			}
+		})
+	}
+}
+
+func TestReversiSettingValidateMode(t *testing.T) {
+	for _, tc := range []struct {
+		mode  int
+		valid bool
+	}{{-1, false}, {0, true}, {1, true}, {2, false}} {
+		t.Run(fmt.Sprint(tc.mode), func(t *testing.T) {
+			s := NewReversiSetting()
+			s.Mode = tc.mode
+			err := s.Validate()
+			if (err == nil) != tc.valid {
+				t.Fatalf("Validate() error=%v, valid=%v", err, tc.valid)
+			}
+			if !tc.valid && (!strings.Contains(err.Error(), "Mode") || !strings.Contains(err.Error(), fmt.Sprint(tc.mode))) {
+				t.Fatalf("error %q must include field and value", err)
+			}
+		})
+	}
+}
+
+func TestReversiSettingValidatePlayer(t *testing.T) {
+	for _, tc := range []struct {
+		player int
+		valid  bool
+	}{{0, false}, {1, true}, {2, true}, {3, false}} {
+		t.Run(fmt.Sprint(tc.player), func(t *testing.T) {
+			s := NewReversiSetting()
+			s.Player = tc.player
+			err := s.Validate()
+			if (err == nil) != tc.valid {
+				t.Fatalf("Validate() error=%v, valid=%v", err, tc.valid)
+			}
+			if !tc.valid && (!strings.Contains(err.Error(), "Player") || !strings.Contains(err.Error(), fmt.Sprint(tc.player))) {
+				t.Fatalf("error %q must include field and value", err)
+			}
+		})
+	}
+}
 
 // TestReversiSetting1 コンストラクタのテスト
 func TestReversiSetting1(t *testing.T) {

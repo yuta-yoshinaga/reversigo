@@ -17,6 +17,8 @@
 // Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
+import "fmt"
+
 // //////////////////////////////////////////////////////////////////////////////
 // /	@class		ReversiSetting
 // /	@brief		アプリ設定クラス
@@ -53,6 +55,27 @@ func NewReversiSetting() *ReversiSetting {
 	r := new(ReversiSetting)
 	r.Reset()
 	return r
+}
+
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			設定値を検証する
+// /	@fn			Validate() error
+// /	@return			Mode、Player、MasuCntのいずれかが無効な場合はエラー
+// /	@author			Yuta Yoshinaga
+// /	@date			2026.12.26
+// /
+// //////////////////////////////////////////////////////////////////////////////
+func (r ReversiSetting) Validate() error {
+	if r.Mode != DEF_MODE_ONE && r.Mode != DEF_MODE_TWO {
+		return fmt.Errorf("invalid Mode value %d", r.Mode)
+	}
+	if r.Player != REVERSI_STS_BLACK && r.Player != REVERSI_STS_WHITE {
+		return fmt.Errorf("invalid Player value %d", r.Player)
+	}
+	if r.MasuCnt < DEF_MASU_CNT_6_VAL || r.MasuCnt > DEF_MASU_CNT_MAX_VAL {
+		return fmt.Errorf("MasuCnt %d is outside the allowed range %d-%d", r.MasuCnt, DEF_MASU_CNT_6_VAL, DEF_MASU_CNT_MAX_VAL)
+	}
+	return nil
 }
 
 // //////////////////////////////////////////////////////////////////////////////

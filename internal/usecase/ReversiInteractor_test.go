@@ -56,7 +56,7 @@ func TestInteractorOrderAndSettingCopy(t *testing.T) {
 	g.events = settingEvents
 	s := domain.NewReversiSetting()
 	s.SetmMode(domain.DEF_MODE_TWO)
-	if i.SetSetting(s) != "ok" {
+	if response, err := i.SetSetting(s); err != nil || response != "ok" {
 		t.Fatal("response")
 	}
 	if g.setting.Mode != domain.DEF_MODE_TWO {
@@ -83,6 +83,22 @@ func TestInteractorOrderAndSettingCopy(t *testing.T) {
 	}
 	if i.Unknown() != "unknown" {
 		t.Fatal("unknown response")
+	}
+}
+
+func TestInteractorInvalidSettingDoesNotTouchGame(t *testing.T) {
+	g := &fakeGame{setting: domain.NewReversiSetting()}
+	original := *g.setting
+	p := &fakePresenter{}
+	i := NewReversiInteractor(g, p)
+	s := domain.NewReversiSetting()
+	s.MasuCnt = 21
+	response, err := i.SetSetting(s)
+	if err == nil || response != "" {
+		t.Fatalf("SetSetting()=(%q,%v), want empty response and error", response, err)
+	}
+	if len(g.calls) != 0 || *g.setting != original || len(p.calls) != 0 {
+		t.Fatalf("invalid setting touched dependencies: game calls=%v presenter calls=%v", g.calls, p.calls)
 	}
 }
 
