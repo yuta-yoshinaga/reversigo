@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/securecookie"
 	"github.com/gorilla/sessions"
@@ -15,18 +16,22 @@ import (
 
 const sessionName = "cookie-name"
 
-type reversiSessionProvider struct{ store *sessions.FilesystemStore }
+type reversiSessionProvider struct {
+	store *sessions.FilesystemStore
+	dir   string
+}
 type reversiSession struct {
-	w       http.ResponseWriter
-	r       *http.Request
-	session *sessions.Session
-	game    *domain.ReversiPlay
+	w        http.ResponseWriter
+	r        *http.Request
+	session  *sessions.Session
+	game     *domain.ReversiPlay
+	provider *reversiSessionProvider
 }
 
 func newReversiSessionProvider(path string) *reversiSessionProvider {
 	s := sessions.NewFilesystemStore(path, securecookie.GenerateRandomKey(64))
 	s.MaxLength(4 * 1024 * 1024)
-	return &reversiSessionProvider{store: s}
+	return &reversiSessionProvider{store: s, dir: path}
 }
 func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (controller.ReversiSession, error) {
 	gob.Register(domain.ReversiPlay{})
@@ -50,13 +55,16 @@ func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (c
 		game = *domain.NewReversiPlay()
 	}
 	g := game
-	return &reversiSession{w: w, r: r, session: s, game: &g}, nil
+	return &reversiSession{w: w, r: r, session: s, game: &g, provider: p}, nil
 }
 
 // Game returns the game stored in this session. It never returns nil.
 func (s *reversiSession) Game() *domain.ReversiPlay { return s.game }
 
 func (s *reversiSession) Save() error {
+	if err := os.MkdirAll(s.provider.dir, 0o700); err != nil {
+		return err
+	}
 	s.session.Values["reversiplay"] = *s.game
 	return s.session.Save(s.r, s.w)
 }

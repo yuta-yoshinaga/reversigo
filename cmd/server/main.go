@@ -7,4 +7,10 @@ import (
 	"github.com/yuta-yoshinaga/reversigo/internal/infrastructure/web"
 )
 
-func main() { log.Fatal(web.NewReversiWeb("public", "").Exec()) }
+func main() {
+	app, err := web.NewReversiWeb("public", "")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Fatal(app.Exec())
+}

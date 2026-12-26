@@ -7,8 +7,10 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 )
@@ -18,7 +20,11 @@ const illegalMoveMessage = "そのマスには置けません。"
 // newTestServer serves frontController over plain HTTP, storing sessions in a temporary directory.
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	server := httptest.NewServer(NewReversiWeb("../../../public", t.TempDir()).Handler())
+	app, err := NewReversiWeb("../../../public", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(app.Handler())
 	t.Cleanup(server.Close)
 	return server
 }
@@ -88,6 +94,66 @@ func TestFrontControllerKeepsGameAcrossRequests(t *testing.T) {
 	}
 }
 
+func TestFrontControllerKeepsSessionThroughCleanup(t *testing.T) {
+	dir := t.TempDir()
+	app, err := NewReversiWeb("../../../public", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(app.Handler())
+	defer server.Close()
+	client := newPlayer(t, server)
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") {
+		t.Fatal("black's opening move was rejected")
+	}
+	if removed, err := removeExpiredSessions(dir, time.Now(), sessionTTL); err != nil || removed != 0 {
+		t.Fatalf("cleanup removed=%d error=%v, want no recent session removed", removed, err)
+	}
+	if !play(t, client, "2,5") {
+		t.Fatal("white's reply was rejected after cleanup")
+	}
+}
+
+func TestFrontControllerRecreatesDeletedSession(t *testing.T) {
+	dir := t.TempDir()
+	app, err := NewReversiWeb("../../../public", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(app.Handler())
+	defer server.Close()
+	client := newPlayer(t, server)
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") {
+		t.Fatal("black's opening move was rejected")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("read session directory: entries=%d error=%v", len(entries), err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	res, err := client.Get(server.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET / status=%d, want 200 after session directory deletion", res.StatusCode)
+	}
+	// (2,4) is already taken in the lost game, so accepting it proves that a new game started.
+	if !play(t, client, "2,4") {
+		t.Fatal("new session did not accept a legal opening move")
+	}
+	// The new game is against the CPU, whose replies are random, so check persistence in a two-player game.
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") || !play(t, client, "2,5") {
+		t.Fatal("recreated session did not persist moves")
+	}
+}
+
 func TestFrontControllerInvalidSettingsKeepGameAcrossRequests(t *testing.T) {
 	server := newTestServer(t)
 	client := newPlayer(t, server)
@@ -130,7 +196,11 @@ func TestFrontControllerSeparatesSessions(t *testing.T) {
 
 func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 	dir := t.TempDir()
-	firstHandler := NewReversiWeb("../../../public", dir).Handler()
+	firstApp, err := NewReversiWeb("../../../public", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstHandler := firstApp.Handler()
 	setting := domain.NewReversiSetting()
 	setting.SetmMode(domain.DEF_MODE_TWO)
 	para, err := json.Marshal(setting)
@@ -151,7 +221,11 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 		t.Fatal("first server did not issue a session cookie")
 	}
 
-	secondHandler := NewReversiWeb("../../../public", dir).Handler()
+	secondApp, err := NewReversiWeb("../../../public", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondHandler := secondApp.Handler()
 	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"reset"}})
 	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") || strings.Contains(secondResponse.Body.String(), illegalMoveMessage) {
 		t.Fatalf("second server response status=%d body=%s, want 200 with [SUCCESS] and accepted move", secondResponse.Code, secondResponse.Body.String())

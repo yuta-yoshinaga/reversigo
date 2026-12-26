@@ -66,6 +66,14 @@ func NewReversiSetting() *ReversiSetting {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r ReversiSetting) Validate() error {
+	for _, color := range []struct {
+		name  string
+		value string
+	}{{"PlayerColor1", r.PlayerColor1}, {"PlayerColor2", r.PlayerColor2}, {"BackGroundColor", r.BackGroundColor}, {"BorderColor", r.BorderColor}} {
+		if len(color.value) > 64 {
+			return fmt.Errorf("%s length %d exceeds maximum 64 bytes", color.name, len(color.value))
+		}
+	}
 	if r.Mode != DEF_MODE_ONE && r.Mode != DEF_MODE_TWO {
 		return fmt.Errorf("invalid Mode value %d", r.Mode)
 	}

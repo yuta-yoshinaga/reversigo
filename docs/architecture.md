@@ -45,7 +45,7 @@ For a browser asset request, the web server serves the corresponding file from `
 
 ## Session and static files
 
-`infrastructure/web` implements `ReversiSessionProvider` and `ReversiSession` using Gorilla filesystem sessions and gob. It stores the game and writes session data to a temporary directory. The session is server-side; the browser keeps only its session cookie. The web mux serves `public/` from the repository working directory. Run the built binary from the repository root so this relative asset directory resolves.
+`infrastructure/web` implements `ReversiSessionProvider` and `ReversiSession` using Gorilla filesystem sessions and gob. It stores session files in a dedicated directory (by default `reversigo-sessions` under the operating system temporary directory). Sessions idle for 24 hours are removed by a cleanup pass every hour; a later request with an expired session cookie starts a new game. The session is server-side; the browser keeps only its session cookie. The web mux serves `public/` from the repository working directory. Run the built binary from the repository root so this relative asset directory resolves.
 
 ## Known differences from the reference project
 
