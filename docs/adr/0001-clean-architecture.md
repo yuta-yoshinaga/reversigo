@@ -36,5 +36,5 @@ The alternative of retaining root `main.go` was rejected. It would avoid changin
 - Existing `/`, `/js/...`, and `/FrontController` URLs and response shapes remain stable.
 - Domain behavior and event generation can be tested without HTTP or session infrastructure.
 - Coverage applies to `internal/` packages except `internal/infrastructure/`; packages without executable statements have no numeric coverage target.
-- Render's build command must be `go build -tags netgo -ldflags '-s -w' -o app ./cmd/server`; the start command remains `./app`. Both Render services deploy automatically when changes merge to `develop`.
+- Render's build command must be `go build -tags netgo -ldflags '-s -w' -o app ./cmd/server`; the start command remains `./app`. See the Git workflow section of `CLAUDE.md` for the branch each service deploys.
 - The server must run from the repository root because `public/` is read relative to the working directory.
