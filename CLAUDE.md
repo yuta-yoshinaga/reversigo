@@ -2,12 +2,12 @@
 
 ## Overview
 
-Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.23. The server serves files from `public/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
+Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.27. The server serves files from `public/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
 
 ## Required tools
 
-- Go 1.26 or later for development and CI (the pinned tools need it). `go.mod` declares Go 1.23 as the language version.
-- golangci-lint v2.15.0, goimports, jq, and python3 for the repository hooks.
+- Go 1.27.5 or later. Go 1.21 or later downloads the version on the `toolchain` line in `go.mod` automatically. CI uses the latest 1.27 patch; Dependabot does not update either one.
+- golangci-lint v2.16.0, goimports, jq, and python3 for the repository hooks.
 
 ## Commands
 
