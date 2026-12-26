@@ -2,12 +2,12 @@
 
 ## Overview
 
-Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.23. The server serves files from `public/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
+Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.27. The server serves files from `public/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
 
 ## Required tools
 
-- Go 1.26 or later for development and CI (the pinned tools need it). `go.mod` declares Go 1.23 as the language version.
-- golangci-lint v2.15.0, goimports, jq, and python3 for the repository hooks.
+- Go 1.27.5 or later. Go 1.21 or later downloads the version on the `toolchain` line in `go.mod` automatically. CI uses the latest stable Go because Render always builds with it.
+- golangci-lint v2.16.0, goimports, jq, and python3 for the repository hooks.
 
 ## Commands
 
@@ -45,9 +45,9 @@ Run `go test ./...`. Tests must be deterministic: directly arrange board states 
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
-- Both Render services, `reversigo` and `reversigo-dev`, deploy automatically when changes merge to `develop`; merging to `develop` reflects changes in production.
-- A push to `master` creates a tag and GitHub Release.
-- PR merge and push require an explicit instruction from the user in that session. Merging to `master` creates a Release, so confirm that separately.
+- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress.
+- A push to `master` deploys production and creates a tag and GitHub Release.
+- PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
 
 ## Commit message format
 

@@ -38,6 +38,7 @@ For a browser asset request, the web server serves the corresponding file from `
 ## One play request
 
 1. The browser posts a command and its fields to `/FrontController`.
+   The web server answers other methods with 404 and requests sent from other sites with 403, before a session is opened.
 2. The controller calls `ReversiSessionProvider.Open` and obtains the game through the returned `ReversiSession`.
 3. The controller calls `ParseForm`, parses the command fields, and invokes the matching interactor operation.
 4. The domain advances the game and records rendering events; the presenter maps those events to the current JSON response.
