@@ -16,8 +16,8 @@ For every test in scope: **if I broke the behavior this test claims to cover, wo
 Default to changed Go tests:
 
 ```bash
-git diff --name-only develop...HEAD | grep -E '^model/.*_test\.go$'
-git diff develop...HEAD -- 'model/*_test.go'
+git diff --name-only develop...HEAD | grep -E '^internal/.*_test\.go$'
+git diff develop...HEAD -- ':(glob)internal/**/*_test.go'
 ```
 
 If the caller names files or a package, use that instead. Read the implementation beside each test and follow the actual execution path.
@@ -26,7 +26,7 @@ If the caller names files or a package, use that instead. Read the implementatio
 
 ### 1. Failure messages without expected values
 
-Some `model/*_test.go` tests only call `t.Errorf("NG")` when a condition is wrong. This does fail, but the generic message hides the actual and expected values and makes regressions harder to diagnose. Recommend an assertion that includes both values; do not call it vacuous unless a concrete broken implementation can pass the condition.
+Some `internal/domain/*_test.go` tests only call `t.Errorf("NG")` when a condition is wrong. This does fail, but the generic message hides the actual and expected values and makes regressions harder to diagnose. Recommend an assertion that includes both values; do not call it vacuous unless a concrete broken implementation can pass the condition.
 
 ### 2. Nil-only getters
 

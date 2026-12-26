@@ -1,0 +1,52 @@
+# Architecture
+
+The application uses Clean Architecture. Dependencies point inward: `infrastructure` -> `adapter` -> `usecase` -> `domain`.
+
+```text
+cmd/server/                         # Process entrypoint
+internal/
+  domain/                           # Reversi rules, settings, play state, events
+    interfaces/ReversiGame.go      # Game contract used by the interactor
+  usecase/                          # Reversi interactor
+    presenter/ReversiPresenter.go  # Output contract
+  adapter/
+    controller/                     # HTTP form parsing and command routing
+    presenter/                      # Event-to-JSON conversion
+  infrastructure/
+    web/                            # HTTP mux, static files, session storage
+public/                             # Browser assets served at /
+```
+
+The package dependency rule is checked by `internal/architecture_test.go`.
+
+## Data flow
+
+The adapter controller handles `/FrontController`: it opens the session through `ReversiSessionProvider`, gets the game through `ReversiSession`, parses the form, and dispatches `setSetting`, `reset`, `reversiPlay`, or an unknown command to the interactor. The interactor applies the operation to the domain game and asks the presenter to transform recorded domain events into the existing JSON response. The controller then saves through `ReversiSession` and writes the response. `infrastructure/web` implements the session interfaces with Gorilla filesystem sessions and gob.
+
+For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` and their response formats stay unchanged.
+
+## Layer responsibilities
+
+- **Domain** owns the board, settings, turn progression, and game rules. `ReversiPlay` records rendering instructions as events; it does not serialize the HTTP response.
+- **Use case** coordinates `SetSetting`, `Reset`, `Play`, and `Unknown` operations through `ReversiInteractorIF`. Its methods return strings as in the reference implementation. The game contract lives in `internal/domain/interfaces`; the presenter contract lives in this layer.
+- **Adapter** translates web form fields into use case commands and translates domain events into the current JSON shape.
+- **Infrastructure** wires the mux, serves `public/`, chooses the port, and stores sessions using Gorilla filesystem sessions and gob.
+- **Entry point** in `cmd/server/main.go` starts the server.
+
+## One play request
+
+1. The browser posts a command and its fields to `/FrontController`.
+2. The controller calls `ReversiSessionProvider.Open` and obtains the game through the returned `ReversiSession`.
+3. The controller calls `ParseForm`, parses the command fields, and invokes the matching interactor operation.
+4. The domain advances the game and records rendering events; the presenter maps those events to the current JSON response.
+5. The controller calls `ReversiSession.Save`, sets the response content type, and writes the JSON response.
+
+## Session and static files
+
+`infrastructure/web` implements `ReversiSessionProvider` and `ReversiSession` using Gorilla filesystem sessions and gob. It stores the game and writes session data to a temporary directory. The session is server-side; the browser keeps only its session cookie. The web mux serves `public/` from the repository working directory. Run the built binary from the repository root so this relative asset directory resolves.
+
+## Known differences from the reference project
+
+- Display text remains in the domain.
+- The presenter returns the rendering event sequence, not a snapshot of the final state.
+- This project does not add CUI, React, Workers, OpenAPI, i18n, a registry, testify mocks, or a `test` build tag.
