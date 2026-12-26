@@ -86,3 +86,31 @@ func TestIndexPageAssetsExist(t *testing.T) {
 		fetch("/css/theme/" + theme[1] + "/bootstrap.min.css")
 	}
 }
+
+// TestSettingStorageKey checks that the client saves its settings under the
+// key it reads at startup, in the source and in the minified file the page loads.
+func TestSettingStorageKey(t *testing.T) {
+	server := newTestServer(t)
+	call := regexp.MustCompile(`storage\.(getItem|setItem)\(['"]([^'"]+)['"]`)
+	for _, path := range []string{"/js/func.js", "/js/func.min.js"} {
+		response, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		body, err := io.ReadAll(response.Body)
+		_ = response.Body.Close()
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		counts := map[string]int{}
+		for _, match := range call.FindAllStringSubmatch(string(body), -1) {
+			counts[match[1]]++
+			if match[2] != "appSetting-go" {
+				t.Errorf("%s: %s uses key %q, want %q", path, match[1], match[2], "appSetting-go")
+			}
+		}
+		if counts["getItem"] != 1 || counts["setItem"] != 2 {
+			t.Errorf("%s: storage calls = %v, want 1 getItem and 2 setItem", path, counts)
+		}
+	}
+}
