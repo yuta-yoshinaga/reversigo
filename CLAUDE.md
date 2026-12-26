@@ -6,7 +6,7 @@ Reversigo is a small Go web application that implements Reversi. The Go module i
 
 ## Required tools
 
-- Go 1.27.5, pinned by the `toolchain` line in `go.mod`. Any Go 1.21 or later downloads it automatically, and CI reads the version from the same file.
+- Go 1.27.5 or later. Go 1.21 or later downloads the version on the `toolchain` line in `go.mod` automatically. CI uses the latest 1.27 patch; Dependabot does not update either one.
 - golangci-lint v2.16.0, goimports, jq, and python3 for the repository hooks.
 
 ## Commands
