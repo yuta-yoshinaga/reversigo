@@ -61,6 +61,49 @@ func TestControllerCommandsAndSaveBeforeWrite(t *testing.T) {
 	}
 }
 
+func TestControllerInvalidSettingsReturnBadRequestAndSaveBeforeWrite(t *testing.T) {
+	for _, tc := range []struct{ name, para string }{
+		{"broken JSON", "{"}, {"empty", ""}, {"wrong type", `{"MasuCnt":"8"}`}, {"zero", `{"MasuCnt":0}`}, {"too large", `{"MasuCnt":21}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &testSession{game: domain.NewReversiPlay()}
+			before := *s.game.GetmSetting()
+			c := NewReversiWebController(testProvider{s})
+			form := url.Values{"func": {"setSetting"}, "para": {tc.para}}
+			r := httptest.NewRequest("POST", "/FrontController", strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			rec := httptest.NewRecorder()
+			w := &orderedWriter{ResponseRecorder: rec, saved: &s.saves}
+			c.Exec(w, r)
+			if rec.Code != http.StatusBadRequest || rec.Body.String() != `{"Auth":"","Callbacks":{"Funcs":[]}}` {
+				t.Fatalf("status=%d body=%q", rec.Code, rec.Body.String())
+			}
+			if rec.Header().Get("Content-Type") != "application/json" || s.saves != 1 || !w.wroteAfterSave {
+				t.Fatalf("content-type=%q saves=%d writeAfterSave=%v", rec.Header().Get("Content-Type"), s.saves, w.wroteAfterSave)
+			}
+			if *s.game.GetmSetting() != before {
+				t.Fatal("invalid setting changed game")
+			}
+		})
+	}
+}
+
+func TestControllerNullSettingResetsToDefaults(t *testing.T) {
+	s := &testSession{game: domain.NewReversiPlay()}
+	c := NewReversiWebController(testProvider{s})
+	form := url.Values{"func": {"setSetting"}, "para": {"null"}}
+	r := httptest.NewRequest("POST", "/FrontController", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	c.Exec(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "[SUCCESS]") {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+	if s.game.GetmSetting().MasuCnt != domain.DEF_MASU_CNT_8_VAL {
+		t.Fatalf("MasuCnt=%d, want default %d", s.game.GetmSetting().MasuCnt, domain.DEF_MASU_CNT_8_VAL)
+	}
+}
+
 type failingProvider struct{ err error }
 
 func (p failingProvider) Open(http.ResponseWriter, *http.Request) (ReversiSession, error) {

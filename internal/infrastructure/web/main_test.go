@@ -88,6 +88,32 @@ func TestFrontControllerKeepsGameAcrossRequests(t *testing.T) {
 	}
 }
 
+func TestFrontControllerInvalidSettingsKeepGameAcrossRequests(t *testing.T) {
+	server := newTestServer(t)
+	client := newPlayer(t, server)
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") {
+		t.Fatal("black's opening move at (2,4) was rejected")
+	}
+	for _, para := range []string{"{", `{"Mode":2,"MasuCnt":21}`} {
+		res, err := client.PostForm(client.url, url.Values{"func": {"setSetting"}, "para": {para}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, readErr := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if res.StatusCode != http.StatusBadRequest || string(body) != `{"Auth":"","Callbacks":{"Funcs":[]}}` {
+			t.Fatalf("invalid setting status=%d body=%q", res.StatusCode, body)
+		}
+	}
+	if !play(t, client, "2,5") {
+		t.Fatal("white's reply at (2,5) was rejected after invalid settings")
+	}
+}
+
 // TestFrontControllerSeparatesSessions is the control: the same reply is illegal in another player's new game.
 func TestFrontControllerSeparatesSessions(t *testing.T) {
 	server := newTestServer(t)

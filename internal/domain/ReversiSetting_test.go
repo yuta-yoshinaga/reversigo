@@ -4,8 +4,29 @@ package domain
 // Copyright Yuta Yoshinaga.
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 )
+
+func TestReversiSettingValidateMasuCnt(t *testing.T) {
+	for _, tc := range []struct {
+		count int
+		valid bool
+	}{{5, false}, {6, true}, {20, true}, {21, false}, {-1, false}, {0, false}, {1, false}, {7, true}} {
+		t.Run(fmt.Sprint(tc.count), func(t *testing.T) {
+			s := NewReversiSetting()
+			s.MasuCnt = tc.count
+			err := s.Validate()
+			if (err == nil) != tc.valid {
+				t.Fatalf("Validate() error=%v, valid=%v", err, tc.valid)
+			}
+			if !tc.valid && (!strings.Contains(err.Error(), "MasuCnt") || !strings.Contains(err.Error(), "6") || !strings.Contains(err.Error(), "20") || !strings.Contains(err.Error(), fmt.Sprint(tc.count))) {
+				t.Fatalf("error %q must include value and bounds", err)
+			}
+		})
+	}
+}
 
 // TestReversiSetting1 コンストラクタのテスト
 func TestReversiSetting1(t *testing.T) {

@@ -23,6 +23,8 @@ The package dependency rule is checked by `internal/architecture_test.go`.
 
 The adapter controller handles `/FrontController`: it opens the session through `ReversiSessionProvider`, gets the game through `ReversiSession`, parses the form, and dispatches `setSetting`, `reset`, `reversiPlay`, or an unknown command to the interactor. The interactor applies the operation to the domain game and asks the presenter to transform recorded domain events into the existing JSON response. The controller then saves through `ReversiSession` and writes the response. `infrastructure/web` implements the session interfaces with Gorilla filesystem sessions and gob.
 
+Setting input is validated in the domain before it is applied. Invalid setting input returns HTTP 400 and leaves the current game unchanged.
+
 For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` and their response formats stay unchanged.
 
 ## Layer responsibilities
