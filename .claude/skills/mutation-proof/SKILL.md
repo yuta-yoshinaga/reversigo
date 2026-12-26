@@ -10,7 +10,7 @@ argument-hint: "<file> <old-literal> <new-literal> -- <test command...>"
 Use this after adding a test that claims to cover a branch:
 
 ```bash
-bash .claude/skills/mutation-proof/scripts/mutate.sh model/ReversiPlay.go 'return true' 'return false' -- go test ./model -run TestExample
+bash .claude/skills/mutation-proof/scripts/mutate.sh internal/domain/ReversiPlay.go 'return true' 'return false' -- go test ./internal/domain -run TestExample
 ```
 
 Choose a mutation that breaks the behavior asserted by the test. The literal must match exactly once; zero or multiple matches abort. The script restores the original file before the second run and on interruption.

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.23. The server serves files from `static/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
+Reversigo is a small Go web application that implements Reversi. The Go module is `github.com/yuta-yoshinaga/reversigo` and declares Go 1.23. The server serves files from `public/` at `/` and handles game commands at `/FrontController`. Game state is stored in a server-side session. The default port is 80; set `PORT` to choose another port.
 
 ## Required tools
 
@@ -14,35 +14,38 @@ Reversigo is a small Go web application that implements Reversi. The Go module i
 ```sh
 go build ./...
 go test ./...
-go test ./model -run '^TestReversi1$'
+go test ./internal/domain -run '^TestReversi1$'
 golangci-lint run ./...
 goimports -local github.com/yuta-yoshinaga/reversigo -w <file.go>
 for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/
-PORT=8080 go run .
+PORT=8080 go run ./cmd/server
 ```
 
 ## Architecture
 
-- `main.go` registers `/` with an `http.FileServer` rooted at `static/` and `/FrontController` with `frontController`.
-- `frontController` loads or creates a Gorilla filesystem session, restores or initializes `model.ReversiPlay`, installs JSON callbacks and a play delegate, then handles `setSetting`, `reset`, and `reversiPlay` form commands. It saves the session and returns JSON.
-- `model/` contains the Reversi rules, play flow, settings, callbacks, delegates, and model tests.
-- `static/` contains the HTML, CSS, and JavaScript client.
+- Dependencies point inward: `internal/infrastructure` -> `internal/adapter` -> `internal/usecase` -> `internal/domain`. `internal/architecture_test.go` checks this rule.
+- `internal/domain/` contains Reversi rules, settings, turn progression, and rendering events.
+- `internal/usecase/` coordinates game commands; `internal/usecase/presenter/` defines its output contract.
+- `internal/adapter/controller/` parses form commands and `internal/adapter/presenter/` converts events to the existing JSON response.
+- `internal/infrastructure/web/` wires the mux, serves `public/`, and persists Gorilla filesystem sessions with gob. `cmd/server/main.go` starts the server.
+- See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md) for the full layout, request flow, and decision record. Check the ADRs and get the plan approved before changing the architecture.
 
 ## Testing
 
-Run `go test ./...`. Tests must be deterministic: directly arrange board states with confirmed helpers such as `SetMasuStsForcibly` rather than relying on random outcomes. Model coverage should be at least 80% statement coverage; Go coverage measures statements, not branch coverage.
+Run `go test ./...`. Tests must be deterministic: directly arrange board states with confirmed helpers such as `SetMasuStsForcibly` rather than relying on random outcomes. Coverage must be at least 80% statement coverage for all packages under `internal/` except `internal/infrastructure/`; Go coverage measures statements, not branch coverage.
 
 ## Self-review checklist
 
 1. Run `go build ./...` and `go test ./...`.
 2. Run `golangci-lint run ./...`.
 3. Format changed Go files with repository-local `goimports`.
-4. Check model package statement coverage against the 80% target.
+4. Check in-scope `internal/` package statement coverage against the 80% target.
 5. Review the diff for dead code and confirm new exported symbols have useful GoDoc comments.
 
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
+- Both Render services, `reversigo` and `reversigo-dev`, deploy automatically when changes merge to `develop`; merging to `develop` reflects changes in production.
 - A push to `master` creates a tag and GitHub Release.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` creates a Release, so confirm that separately.
 

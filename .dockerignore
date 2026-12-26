@@ -1,0 +1,6 @@
+.git
+.claude
+.agents
+docs
+**/testdata
+**/*_test.go

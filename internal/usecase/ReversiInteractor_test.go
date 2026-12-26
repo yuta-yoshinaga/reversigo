@@ -1,0 +1,115 @@
+package usecase
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/yuta-yoshinaga/reversigo/internal/domain"
+)
+
+type fakeGame struct {
+	setting *domain.ReversiSetting
+	calls   []string
+	events  []domain.ReversiEvent
+	plays   [][2]int
+}
+
+func (g *fakeGame) GetmSetting() *domain.ReversiSetting {
+	g.calls = append(g.calls, "setting")
+	return g.setting
+}
+
+func (g *fakeGame) Reset() { g.calls = append(g.calls, "reset") }
+
+func (g *fakeGame) Play(y, x int) {
+	g.calls = append(g.calls, "play")
+	g.plays = append(g.plays, [2]int{y, x})
+}
+
+func (g *fakeGame) TakeEvents() []domain.ReversiEvent {
+	g.calls = append(g.calls, "take")
+	e := g.events
+	g.events = nil
+	return e
+}
+
+type fakePresenter struct {
+	calls  []string
+	events [][]domain.ReversiEvent
+}
+
+func (p *fakePresenter) Output(events []domain.ReversiEvent) string {
+	p.calls = append(p.calls, "output")
+	p.events = append(p.events, events)
+	return "ok"
+}
+
+func (p *fakePresenter) OutputUnknown() string {
+	p.calls = append(p.calls, "unknown")
+	return "unknown"
+}
+func TestInteractorOrderAndSettingCopy(t *testing.T) {
+	g := &fakeGame{setting: domain.NewReversiSetting()}
+	p := &fakePresenter{}
+	i := NewReversiInteractor(g, p)
+	settingEvents := []domain.ReversiEvent{{Kind: domain.CurColMsg, Text: "setting"}}
+	g.events = settingEvents
+	s := domain.NewReversiSetting()
+	s.SetmMode(domain.DEF_MODE_TWO)
+	if i.SetSetting(s) != "ok" {
+		t.Fatal("response")
+	}
+	if g.setting.Mode != domain.DEF_MODE_TWO {
+		t.Fatal("setting not copied")
+	}
+	if !reflect.DeepEqual(p.events[0], settingEvents) {
+		t.Fatalf("setting events got %v want %v", p.events[0], settingEvents)
+	}
+	want := []string{"setting", "reset", "take"}
+	if !reflect.DeepEqual(g.calls, want) {
+		t.Fatalf("calls %v want %v", g.calls, want)
+	}
+	playEvents := []domain.ReversiEvent{{Kind: domain.DrawSingle, Y: 2, X: 4}}
+	g.events = playEvents
+	i.Play(2, 4)
+	if got, want := g.plays[0], [2]int{2, 4}; got != want {
+		t.Fatalf("Play coordinates got y=%d x=%d want y=%d x=%d", got[0], got[1], want[0], want[1])
+	}
+	if !reflect.DeepEqual(p.events[1], playEvents) {
+		t.Fatalf("play events got %v want %v", p.events[1], playEvents)
+	}
+	if !reflect.DeepEqual(g.calls, []string{"setting", "reset", "take", "play", "take"}) {
+		t.Fatalf("play calls %v", g.calls)
+	}
+	if i.Unknown() != "unknown" {
+		t.Fatal("unknown response")
+	}
+}
+
+func TestInteractorResetAndNilDependencies(t *testing.T) {
+	g := &fakeGame{setting: domain.NewReversiSetting()}
+	p := &fakePresenter{}
+	i := NewReversiInteractor(g, p)
+	resetEvents := []domain.ReversiEvent{{Kind: domain.Wait, WaitMs: 7}}
+	g.events = resetEvents
+	if i.Reset() != "ok" {
+		t.Fatal("reset response")
+	}
+	if !reflect.DeepEqual(p.events[0], resetEvents) {
+		t.Fatalf("reset events got %v want %v", p.events[0], resetEvents)
+	}
+	if !reflect.DeepEqual(g.calls, []string{"reset", "take"}) {
+		t.Fatalf("reset order %v", g.calls)
+	}
+	checkPanic := func(fn func()) {
+		t.Helper()
+		defer func() {
+			if recover() == nil {
+				t.Error("expected nil dependency panic")
+			}
+		}()
+		fn()
+	}
+	checkPanic(func() { NewReversiInteractor(nil, p) })
+	checkPanic(func() { NewReversiInteractor(g, nil) })
+}
