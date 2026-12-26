@@ -199,7 +199,7 @@ $(document).ready(function() {
         reversiSetting.BackGroundColor = $('#mBackGroundColor input').val();
         reversiSetting.BorderColor = $('#mBorderColor input').val();
 
-        storage.setItem('appSetting', JSON.stringify(reversiSetting));
+        storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
         appInit();
         setSetting(reversiSetting);
         // reset();
