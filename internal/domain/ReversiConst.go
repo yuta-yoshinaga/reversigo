@@ -15,7 +15,7 @@
 // /
 // //////////////////////////////////////////////////////////////////////////////
 // Package model リバーシに関する構造体をまとめるパッケージ。
-package model
+package domain
 
 var DEF_MODE_ONE int = 0 //!< 一人対戦
 var DEF_MODE_TWO int = 1 //!< 二人対戦

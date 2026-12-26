@@ -1,5 +1,5 @@
 // Package model リバーシに関する構造体をまとめるパッケージ。
-package model
+package domain
 
 // Copyright Yuta Yoshinaga.
 

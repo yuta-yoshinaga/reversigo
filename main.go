@@ -9,7 +9,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/yuta-yoshinaga/reversigo/model"
+	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 
 	"github.com/gorilla/securecookie"
 	"github.com/gorilla/sessions"
@@ -45,9 +45,9 @@ func main() {
 
 func frontController(w http.ResponseWriter, r *http.Request) {
 	store.MaxLength(4 * 1024 * 1024)
-	gob.Register(model.ReversiPlay{})
-	gob.Register(model.ReversiSetting{})
-	gob.Register(model.ReversiPlayInterfaceImpl{})
+	gob.Register(domain.ReversiPlay{})
+	gob.Register(domain.ReversiSetting{})
+	gob.Register(domain.ReversiPlayInterfaceImpl{})
 	session, err := store.Get(r, sessionName)
 	if err != nil {
 		// 不正なセッションだった場合は作り直す
@@ -57,28 +57,28 @@ func frontController(w http.ResponseWriter, r *http.Request) {
 			log.Printf("create session: %v", newErr)
 		}
 	}
-	rpi, ok := session.Values["reversiplay"].(model.ReversiPlay)
+	rpi, ok := session.Values["reversiplay"].(domain.ReversiPlay)
 	fmt.Println(ok)
 	if !ok {
-		rpi = *model.NewReversiPlay()
+		rpi = *domain.NewReversiPlay()
 		session.Values["reversiplay"] = rpi
 		err = session.Save(r, w)
 		if err != nil {
 			panic(err)
 		}
 	}
-	rpi.SetmCallbacks(model.NewCallbacksJson())
-	rpi.SetmDelegate(model.NewReversiPlayDelegate(model.NewReversiPlayInterfaceImpl()))
+	rpi.SetmCallbacks(domain.NewCallbacksJson())
+	rpi.SetmDelegate(domain.NewReversiPlayDelegate(domain.NewReversiPlayInterfaceImpl()))
 
 	if err := r.ParseForm(); err != nil {
 		log.Printf("parse form: %v", err)
 	}
 	fmt.Println(r.Form)
 	function := r.FormValue("func")
-	res := model.NewResJson()
+	res := domain.NewResJson()
 	switch function {
 	case "setSetting":
-		s := model.NewReversiSetting()
+		s := domain.NewReversiSetting()
 		jsonText := r.FormValue("para")
 		if err := json.Unmarshal([]byte(jsonText), &s); err != nil {
 			log.Fatal(err)

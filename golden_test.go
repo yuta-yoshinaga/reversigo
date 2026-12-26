@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yuta-yoshinaga/reversigo/model"
+	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -56,8 +56,8 @@ func send(t *testing.T, client *player, form url.Values) string {
 
 func twoPlayerSetting(t *testing.T, size int) url.Values {
 	t.Helper()
-	setting := model.NewReversiSetting()
-	setting.SetmMode(model.DEF_MODE_TWO)
+	setting := domain.NewReversiSetting()
+	setting.SetmMode(domain.DEF_MODE_TWO)
 	setting.SetmMasuCnt(size)
 	para, err := json.Marshal(setting)
 	if err != nil {

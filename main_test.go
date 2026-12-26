@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yuta-yoshinaga/reversigo/model"
+	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 )
 
 const illegalMoveMessage = "そのマスには置けません。"
@@ -60,8 +60,8 @@ func post(t *testing.T, client *player, form url.Values) string {
 
 func startTwoPlayerGame(t *testing.T, client *player) {
 	t.Helper()
-	setting := model.NewReversiSetting()
-	setting.SetmMode(model.DEF_MODE_TWO)
+	setting := domain.NewReversiSetting()
+	setting.SetmMode(domain.DEF_MODE_TWO)
 	para, err := json.Marshal(setting)
 	if err != nil {
 		t.Fatalf("encode setting: %v", err)

@@ -1,561 +1,458 @@
 // //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiAnz.go
-// /	@brief			リバーシ解析クラス実装ファイル
+// /	@file			ReversiSetting.go
+// /	@brief			アプリ設定クラス
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /	$Version:		$
 // /	$Revision:		$
 // /
-// / (c) 2020 Yuta Yoshinaga.
+// / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
 // /
 // / - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
 // /   著作権侵害にあたりますので、これを禁止します。
 // / - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-// /   当方は一切その責任を負いません。
+// /   当社は一切その責任を負いません。
 // /
 // //////////////////////////////////////////////////////////////////////////////
-package model
+// Package model リバーシに関する構造体をまとめるパッケージ。
+package domain
 
 // //////////////////////////////////////////////////////////////////////////////
-// /	@class		ReversiAnz
-// /	@brief		リバーシ解析クラス
+// /	@class		ReversiSetting
+// /	@brief		アプリ設定クラス
 // /
 // //////////////////////////////////////////////////////////////////////////////
-type ReversiAnz struct {
-	Min                 int     //!< 最小値
-	Max                 int     //!< 最大値
-	Avg                 float64 //!< 平均
-	PointCnt            int     //!< 置けるポイント数
-	EdgeCnt             int     //!< 角を取れるポイント数
-	EdgeSideOneCnt      int     //!< 角一つ前を取れるポイント数
-	EdgeSideTwoCnt      int     //!< 角二つ前を取れるポイント数
-	EdgeSideThreeCnt    int     //!< 角三つ前を取れるポイント数
-	EdgeSideOtherCnt    int     //!< それ以外を取れるポイント数
-	OwnMin              int     //!< 最小値
-	OwnMax              int     //!< 最大値
-	OwnAvg              float64 //!< 平均
-	OwnPointCnt         int     //!< 置けるポイント数
-	OwnEdgeCnt          int     //!< 角を取れるポイント数
-	OwnEdgeSideOneCnt   int     //!< 角一つ前を取れるポイント数
-	OwnEdgeSideTwoCnt   int     //!< 角二つ前を取れるポイント数
-	OwnEdgeSideThreeCnt int     //!< 角三つ前を取れるポイント数
-	OwnEdgeSideOtherCnt int     //!< それ以外を取れるポイント数
-	BadPoint            int     //!< 悪手ポイント
-	GoodPoint           int     //!< 良手ポイント
+type ReversiSetting struct {
+	Mode             int    //!< 現在のモード
+	Type             int    //!< 現在のタイプ
+	Player           int    //!< プレイヤーの色
+	Assist           int    //!< アシスト
+	GameSpd          int    //!< ゲームスピード
+	EndAnim          int    //!< ゲーム終了アニメーション
+	MasuCntMenu      int    //!< マスの数
+	MasuCnt          int    //!< マスの数
+	PlayCpuInterVal  int    //!< CPU対戦時のインターバル(msec)
+	PlayDrawInterVal int    //!< 描画のインターバル(msec)
+	EndDrawInterVal  int    //!< 終了アニメーション描画のインターバル(msec)
+	EndInterVal      int    //!< 終了アニメーションのインターバル(msec)
+	PlayerColor1     string //!< プレイヤー1の色
+	PlayerColor2     string //!< プレイヤー2の色
+	BackGroundColor  string //!< 背景の色
+	BorderColor      string //!< 枠線の色
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			コンストラクタ
-// /	@fn				NewReversiAnz() *ReversiAnz
+// /	@fn				NewReversiSetting() *ReversiSetting
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func NewReversiAnz() *ReversiAnz {
-	r := new(ReversiAnz)
+func NewReversiSetting() *ReversiSetting {
+	r := new(ReversiSetting)
 	r.Reset()
 	return r
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetMin() int
-// /	@return			min int
+// /	@fn				GetmMode() int
+// /	@return			mMode int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetMin() int {
-	return r.Min
+func (r ReversiSetting) GetmMode() int {
+	return r.Mode
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetMin(min int)
-// /	@param[in]		min int
+// /	@fn				SetmMode(mMode int)
+// /	@param[in]		mMode int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetMin(min int) {
-	r.Min = min
+func (r *ReversiSetting) SetmMode(mMode int) {
+	r.Mode = mMode
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetMax() int
-// /	@return			max int
+// /	@fn				GetmType() int
+// /	@return			mType
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetMax() int {
-	return r.Max
+func (r ReversiSetting) GetmType() int {
+	return r.Type
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetMax(max int)
-// /	@param[in]		max int
+// /	@fn				SetmType(mType int)
+// /	@param[in]		mType int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetMax(max int) {
-	r.Max = max
+func (r *ReversiSetting) SetmType(mType int) {
+	r.Type = mType
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetAvg() float64
-// /	@return			avg float64
+// /	@fn				GetmPlayer() int
+// /	@return			mPlayer int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetAvg() float64 {
-	return r.Avg
+func (r ReversiSetting) GetmPlayer() int {
+	return r.Player
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetAvg(avg float64)
-// /	@param[in]		avg float64
+// /	@fn				SetmPlayer(mPlayer int)
+// /	@param[in]		mPlayer int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetAvg(avg float64) {
-	r.Avg = avg
+func (r *ReversiSetting) SetmPlayer(mPlayer int) {
+	r.Player = mPlayer
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetPointCnt() int
-// /	@return			pointCnt int
+// /	@fn				GetmAssist() int
+// /	@return			mAssist int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetPointCnt() int {
-	return r.PointCnt
+func (r ReversiSetting) GetmAssist() int {
+	return r.Assist
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetPointCnt(pointCnt int)
-// /	@param[in]		pointCnt int
+// /	@fn				SetmAssist(mAssist int)
+// /	@param[in]		mAssist int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetPointCnt(pointCnt int) {
-	r.PointCnt = pointCnt
+func (r *ReversiSetting) SetmAssist(mAssist int) {
+	r.Assist = mAssist
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetEdgeCnt() int
-// /	@return			edgeCnt int
+// /	@fn				GetmGameSpd() int
+// /	@return			mGameSpd int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetEdgeCnt() int {
-	return r.EdgeCnt
+func (r ReversiSetting) GetmGameSpd() int {
+	return r.GameSpd
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetEdgeCnt(edgeCnt int)
-// /	@param[in]		edgeCnt int
+// /	@fn				SetmGameSpd(mGameSpd int)
+// /	@param[in]		mGameSpd
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetEdgeCnt(edgeCnt int) {
-	r.EdgeCnt = edgeCnt
+func (r *ReversiSetting) SetmGameSpd(mGameSpd int) {
+	r.GameSpd = mGameSpd
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetEdgeSideOneCnt() int
-// /	@return			edgeSideOneCnt int
+// /	@fn				GetmEndAnim() int
+// /	@return			mEndAnim int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetEdgeSideOneCnt() int {
-	return r.EdgeSideOneCnt
+func (r ReversiSetting) GetmEndAnim() int {
+	return r.EndAnim
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetEdgeSideOneCnt(edgeSideOneCnt int)
-// /	@param[in]		edgeSideOneCnt int
+// /	@fn				SetmEndAnim(mEndAnim int)
+// /	@param[in]		mEndAnim int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetEdgeSideOneCnt(edgeSideOneCnt int) {
-	r.EdgeSideOneCnt = edgeSideOneCnt
+func (r *ReversiSetting) SetmEndAnim(mEndAnim int) {
+	r.EndAnim = mEndAnim
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetEdgeSideTwoCnt() int
-// /	@return			edgeSideTwoCnt int
+// /	@fn				GetmMasuCntMenu() int
+// /	@return			mMasuCntMenu int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetEdgeSideTwoCnt() int {
-	return r.EdgeSideTwoCnt
+func (r ReversiSetting) GetmMasuCntMenu() int {
+	return r.MasuCntMenu
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetEdgeSideTwoCnt(edgeSideTwoCnt int)
-// /	@param[in]		edgeSideTwoCnt int
+// /	@fn				SetmMasuCntMenu(mMasuCntMenu int)
+// /	@param[in]		mMasuCntMenu int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetEdgeSideTwoCnt(edgeSideTwoCnt int) {
-	r.EdgeSideTwoCnt = edgeSideTwoCnt
+func (r *ReversiSetting) SetmMasuCntMenu(mMasuCntMenu int) {
+	r.MasuCntMenu = mMasuCntMenu
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetEdgeSideThreeCnt() int
-// /	@return			edgeSideThreeCnt int
+// /	@fn				GetmMasuCnt() int
+// /	@return			mMasuCnt int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetEdgeSideThreeCnt() int {
-	return r.EdgeSideThreeCnt
+func (r ReversiSetting) GetmMasuCnt() int {
+	return r.MasuCnt
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetEdgeSideThreeCnt(edgeSideThreeCnt int)
-// /	@param[in]		edgeSideThreeCnt int
+// /	@fn				SetmMasuCnt(mMasuCnt int)
+// /	@param[in]		mMasuCnt int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetEdgeSideThreeCnt(edgeSideThreeCnt int) {
-	r.EdgeSideThreeCnt = edgeSideThreeCnt
+func (r *ReversiSetting) SetmMasuCnt(mMasuCnt int) {
+	r.MasuCnt = mMasuCnt
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetEdgeSideOtherCnt() int
-// /	@return			edgeSideOtherCnt int
+// /	@fn				GetmPlayCpuInterVal() int
+// /	@return			mPlayCpuInterVal int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetEdgeSideOtherCnt() int {
-	return r.EdgeSideOtherCnt
+func (r ReversiSetting) GetmPlayCpuInterVal() int {
+	return r.PlayCpuInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetEdgeSideOtherCnt(edgeSideOtherCnt int)
-// /	@param[in]		edgeSideOtherCnt int
+// /	@fn				SetmPlayCpuInterVal(mPlayCpuInterVal int)
+// /	@param[in]		mPlayCpuInterVal int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetEdgeSideOtherCnt(edgeSideOtherCnt int) {
-	r.EdgeSideOtherCnt = edgeSideOtherCnt
+func (r *ReversiSetting) SetmPlayCpuInterVal(mPlayCpuInterVal int) {
+	r.PlayCpuInterVal = mPlayCpuInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnMin() int
-// /	@return			ownMin int
+// /	@fn				GetmPlayDrawInterVal() int
+// /	@return			mPlayDrawInterVal int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnMin() int {
-	return r.OwnMin
+func (r ReversiSetting) GetmPlayDrawInterVal() int {
+	return r.PlayDrawInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnMin(ownMin int)
-// /	@param[in]		ownMin int
+// /	@fn				SetmPlayDrawInterVal(mPlayDrawInterVal int)
+// /	@param[in]		mPlayDrawInterVal int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnMin(ownMin int) {
-	r.OwnMin = ownMin
+func (r *ReversiSetting) SetmPlayDrawInterVal(mPlayDrawInterVal int) {
+	r.PlayDrawInterVal = mPlayDrawInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnMax() int
-// /	@return			ownMax int
+// /	@fn				GetmEndDrawInterVal() int
+// /	@return			mEndDrawInterVal int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnMax() int {
-	return r.OwnMax
+func (r ReversiSetting) GetmEndDrawInterVal() int {
+	return r.EndDrawInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnMax(ownMax int)
-// /	@param[in]		ownMax int
+// /	@fn				SetmEndDrawInterVal(mEndDrawInterVal int)
+// /	@param[in]		mEndDrawInterVal int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnMax(ownMax int) {
-	r.OwnMax = ownMax
+func (r *ReversiSetting) SetmEndDrawInterVal(mEndDrawInterVal int) {
+	r.EndDrawInterVal = mEndDrawInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnAvg() float64
-// /	@return			ownAvg float64
+// /	@fn				GetmEndInterVal() int
+// /	@return			mEndInterVal int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnAvg() float64 {
-	return r.OwnAvg
+func (r ReversiSetting) GetmEndInterVal() int {
+	return r.EndInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnAvg(ownAvg float64)
-// /	@param[in]		ownAvg float64
+// /	@fn				SetmEndInterVal(mEndInterVal int)
+// /	@param[in]		mEndInterVal int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnAvg(ownAvg float64) {
-	r.OwnAvg = ownAvg
+func (r *ReversiSetting) SetmEndInterVal(mEndInterVal int) {
+	r.EndInterVal = mEndInterVal
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnPointCnt() int
-// /	@return			ownPointCnt int
+// /	@fn				GetmPlayerColor1() string
+// /	@return			mPlayerColor1 string
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnPointCnt() int {
-	return r.OwnPointCnt
+func (r ReversiSetting) GetmPlayerColor1() string {
+	return r.PlayerColor1
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnPointCnt(ownPointCnt int)
-// /	@param[in]		ownPointCnt int
+// /	@fn				SetmPlayerColor1(mPlayerColor1 string)
+// /	@param[in]		mPlayerColor1 string
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnPointCnt(ownPointCnt int) {
-	r.OwnPointCnt = ownPointCnt
+func (r *ReversiSetting) SetmPlayerColor1(mPlayerColor1 string) {
+	r.PlayerColor1 = mPlayerColor1
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnEdgeCnt() int
-// /	@return			ownEdgeCnt int
+// /	@fn				GetmPlayerColor2() string
+// /	@return			mPlayerColor2 string
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnEdgeCnt() int {
-	return r.OwnEdgeCnt
+func (r ReversiSetting) GetmPlayerColor2() string {
+	return r.PlayerColor2
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnEdgeCnt(ownEdgeCnt int)
-// /	@param[in]		ownEdgeCnt int
+// /	@fn				SetmPlayerColor2(mPlayerColor2 string)
+// /	@param[in]		mPlayerColor2 string
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnEdgeCnt(ownEdgeCnt int) {
-	r.OwnEdgeCnt = ownEdgeCnt
+func (r *ReversiSetting) SetmPlayerColor2(mPlayerColor2 string) {
+	r.PlayerColor2 = mPlayerColor2
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnEdgeSideOneCnt() int
-// /	@return			ownEdgeSideOneCnt int
+// /	@fn				GetmBackGroundColor() string
+// /	@return			mBackGroundColor string
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnEdgeSideOneCnt() int {
-	return r.OwnEdgeSideOneCnt
+func (r ReversiSetting) GetmBackGroundColor() string {
+	return r.BackGroundColor
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnEdgeSideOneCnt(ownEdgeSideOneCnt int)
-// /	@param[in]		ownEdgeSideOneCnt int
+// /	@fn				SetmBackGroundColor(mBackGroundColor string)
+// /	@param[in]		mBackGroundColor string
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnEdgeSideOneCnt(ownEdgeSideOneCnt int) {
-	r.OwnEdgeSideOneCnt = ownEdgeSideOneCnt
+func (r *ReversiSetting) SetmBackGroundColor(mBackGroundColor string) {
+	r.BackGroundColor = mBackGroundColor
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetOwnEdgeSideTwoCnt() int
-// /	@return			ownEdgeSideTwoCnt int
+// /	@fn				GetmBorderColor() string
+// /	@return			mBorderColor string
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnEdgeSideTwoCnt() int {
-	return r.OwnEdgeSideTwoCnt
+func (r ReversiSetting) GetmBorderColor() string {
+	return r.BorderColor
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetOwnEdgeSideTwoCnt(ownEdgeSideTwoCnt int)
-// /	@param[in]		ownEdgeSideTwoCnt int
+// /	@fn				SetmBorderColor(mBorderColor string)
+// /	@param[in]		mBorderColor string
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnEdgeSideTwoCnt(ownEdgeSideTwoCnt int) {
-	r.OwnEdgeSideTwoCnt = ownEdgeSideTwoCnt
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetOwnEdgeSideThreeCnt() int
-// /	@return			ownEdgeSideThreeCnt int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnEdgeSideThreeCnt() int {
-	return r.OwnEdgeSideThreeCnt
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetOwnEdgeSideThreeCnt(ownEdgeSideThreeCnt int)
-// /	@param[in]		ownEdgeSideThreeCnt int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnEdgeSideThreeCnt(ownEdgeSideThreeCnt int) {
-	r.OwnEdgeSideThreeCnt = ownEdgeSideThreeCnt
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetOwnEdgeSideOtherCnt() int
-// /	@return			ownEdgeSideOtherCnt int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetOwnEdgeSideOtherCnt() int {
-	return r.OwnEdgeSideOtherCnt
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetOwnEdgeSideOtherCnt(ownEdgeSideOtherCnt int)
-// /	@param[in]		ownEdgeSideOtherCnt int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetOwnEdgeSideOtherCnt(ownEdgeSideOtherCnt int) {
-	r.OwnEdgeSideOtherCnt = ownEdgeSideOtherCnt
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetBadPoint() int
-// /	@return			badPoint int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetBadPoint() int {
-	return r.BadPoint
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetBadPoint(badPoint int)
-// /	@param[in]		badPoint int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetBadPoint(badPoint int) {
-	r.BadPoint = badPoint
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetGoodPoint() int
-// /	@return			goodPoint int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiAnz) GetGoodPoint() int {
-	return r.GoodPoint
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetGoodPoint(goodPoint int)
-// /	@param[in]		goodPoint int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) SetGoodPoint(goodPoint int) {
-	r.GoodPoint = goodPoint
+func (r *ReversiSetting) SetmBorderColor(mBorderColor string) {
+	r.BorderColor = mBorderColor
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -566,25 +463,48 @@ func (r *ReversiAnz) SetGoodPoint(goodPoint int) {
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiAnz) Reset() {
-	r.Min = 0
-	r.Max = 0
-	r.Avg = 0.0
-	r.PointCnt = 0
-	r.EdgeCnt = 0
-	r.EdgeSideOneCnt = 0
-	r.EdgeSideTwoCnt = 0
-	r.EdgeSideThreeCnt = 0
-	r.EdgeSideOtherCnt = 0
-	r.OwnMin = 0
-	r.OwnMax = 0
-	r.OwnAvg = 0.0
-	r.OwnPointCnt = 0
-	r.OwnEdgeCnt = 0
-	r.OwnEdgeSideOneCnt = 0
-	r.OwnEdgeSideTwoCnt = 0
-	r.OwnEdgeSideThreeCnt = 0
-	r.OwnEdgeSideOtherCnt = 0
-	r.BadPoint = 0
-	r.GoodPoint = 0
+func (r *ReversiSetting) Reset() {
+	r.Mode = DEF_MODE_ONE                     // 現在のモード
+	r.Type = DEF_TYPE_HARD                    // 現在のタイプ
+	r.Player = REVERSI_STS_BLACK              // プレイヤーの色
+	r.Assist = DEF_ASSIST_ON                  // アシスト
+	r.GameSpd = DEF_GAME_SPD_MID              // ゲームスピード
+	r.EndAnim = DEF_END_ANIM_ON               // ゲーム終了アニメーション
+	r.MasuCntMenu = DEF_MASU_CNT_8            // マスの数
+	r.MasuCnt = DEF_MASU_CNT_8_VAL            // マスの数
+	r.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2 // CPU対戦時のインターバル(msec)
+	r.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL // 描画のインターバル(msec)
+	r.EndDrawInterVal = 100                   // 終了アニメーション描画のインターバル(msec)
+	r.EndInterVal = 500                       // 終了アニメーションのインターバル(msec)
+	r.PlayerColor1 = "#000000"                // プレイヤー1の色
+	r.PlayerColor2 = "#FFFFFF"                // プレイヤー2の色
+	r.BackGroundColor = "#00FF00"             // 背景の色
+	r.BorderColor = "#000000"                 // 枠線の色
+}
+
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			リセット
+// /	@fn				Reset()
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
+func (r *ReversiSetting) Copy(s *ReversiSetting) {
+	r.Mode = s.Mode                         // 現在のモード
+	r.Type = s.Type                         // 現在のタイプ
+	r.Player = s.Player                     // プレイヤーの色
+	r.Assist = s.Assist                     // アシスト
+	r.GameSpd = s.GameSpd                   // ゲームスピード
+	r.EndAnim = s.EndAnim                   // ゲーム終了アニメーション
+	r.MasuCntMenu = s.MasuCntMenu           // マスの数
+	r.MasuCnt = s.MasuCnt                   // マスの数
+	r.PlayCpuInterVal = s.PlayCpuInterVal   // CPU対戦時のインターバル(msec)
+	r.PlayDrawInterVal = s.PlayDrawInterVal // 描画のインターバル(msec)
+	r.EndDrawInterVal = s.EndDrawInterVal   // 終了アニメーション描画のインターバル(msec)
+	r.EndInterVal = s.EndInterVal           // 終了アニメーションのインターバル(msec)
+	r.PlayerColor1 = s.PlayerColor1         // プレイヤー1の色
+	r.PlayerColor2 = s.PlayerColor2         // プレイヤー2の色
+	r.BackGroundColor = s.BackGroundColor   // 背景の色
+	r.BorderColor = s.BorderColor           // 枠線の色
 }

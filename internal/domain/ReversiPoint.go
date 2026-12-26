@@ -1,6 +1,6 @@
 // //////////////////////////////////////////////////////////////////////////////
-// /	@file			CallbacksJson.go
-// /	@brief			コールバックJSONクラス実装ファイル
+// /	@file			ReversiPoint.go
+// /	@brief			リバーシポイントクラス実装ファイル
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /	$Version:		$
@@ -15,52 +15,79 @@
 // /
 // //////////////////////////////////////////////////////////////////////////////
 // Package model リバーシに関する構造体をまとめるパッケージ。
-package model
+package domain
 
 // //////////////////////////////////////////////////////////////////////////////
-// /	@class		CallbacksJson
-// /	@brief		コールバックJSONクラス
+// /	@class		ReversiPoint
+// /	@brief		リバーシポイントクラス
 // /
 // //////////////////////////////////////////////////////////////////////////////
-type CallbacksJson struct {
-	Funcs []*FuncsJson //!< ファンクションズ
+type ReversiPoint struct {
+	X int //!< X座標
+	Y int //!< Y座標
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			コンストラクタ
-// /	@fn				NewCallbacksJson() *CallbacksJson
-// /	@return			ありません
+// /	@fn				NewReversiPoint() *ReversiPoint
+// /	@return			*ReversiPoint
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func NewCallbacksJson() *CallbacksJson {
-	c := new(CallbacksJson)
-	c.Funcs = make([]*FuncsJson, 0)
-	return c
+func NewReversiPoint() *ReversiPoint {
+	r := new(ReversiPoint)
+	r.X = 0
+	r.Y = 0
+	return r
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			ゲッター
-// /	@fn				GetFuncs() []*FuncsJson
-// /	@return			funcs []*FuncsJson
+// /	@fn				GetX() int
+// /	@return			x int
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (c CallbacksJson) GetFuncs() []*FuncsJson {
-	return c.Funcs
+func (r ReversiPoint) GetX() int {
+	return r.X
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			セッター
-// /	@fn				SetFuncs(funcs []*FuncsJson)
-// /	@param[in]		funcs []*FuncsJson
+// /	@fn			 	SetX(x int)
+// /	@param[in]		x int
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (c *CallbacksJson) SetFuncs(funcs []*FuncsJson) {
-	c.Funcs = funcs
+func (r *ReversiPoint) SetX(x int) {
+	r.X = x
+}
+
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			ゲッター
+// /	@fn				GetY() int
+// /	@return			y int
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
+func (r ReversiPoint) GetY() int {
+	return r.Y
+}
+
+// //////////////////////////////////////////////////////////////////////////////
+// /	@brief			セッター
+// /	@fn				SetY(y int)
+// /	@param[in]		y int
+// /	@return			ありません
+// /	@author			Yuta Yoshinaga
+// /	@date			2020.07.06
+// /
+// //////////////////////////////////////////////////////////////////////////////
+func (r *ReversiPoint) SetY(y int) {
+	r.Y = y
 }

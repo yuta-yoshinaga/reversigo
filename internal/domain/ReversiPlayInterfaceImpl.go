@@ -1,6 +1,6 @@
 // //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiPlayDelegate.go
-// /	@brief			リバーシデリゲートファイル
+// /	@file			ReversiPlayInterfaceImpl.go
+// /	@brief			リバーシプレイインタフェース実装ファイル
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /	$Version:		$
@@ -15,29 +15,28 @@
 // /
 // //////////////////////////////////////////////////////////////////////////////
 // Package model リバーシに関する構造体をまとめるパッケージ。
-package model
+package domain
+
+import "strconv"
 
 // //////////////////////////////////////////////////////////////////////////////
-// /	@interface	ReversiPlayDelegate
+// /	@interface	ReversiPlayInterfaceImpl
 // /	@brief		リバーシプレイデリゲート
 // /
 // //////////////////////////////////////////////////////////////////////////////
-type ReversiPlayDelegate struct {
-	Impl ReversiPlayInterface //!< デリゲート
+type ReversiPlayInterfaceImpl struct {
 }
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			コンストラクタ
-// /	@fn				NewReversiPlayDelegate(impl *ReversiPlayInterface) *ReversiPlayDelegate
-// /	@param[in]		impl *ReversiPlayInterface
+// /	@fn				NewReversiPlayInterfaceImpl() *ReversiPlayInterfaceImpl
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func NewReversiPlayDelegate(impl ReversiPlayInterface) *ReversiPlayDelegate {
-	r := new(ReversiPlayDelegate)
-	r.Impl = impl
+func NewReversiPlayInterfaceImpl() *ReversiPlayInterfaceImpl {
+	r := new(ReversiPlayInterfaceImpl)
 	return r
 }
 
@@ -51,8 +50,12 @@ func NewReversiPlayDelegate(impl ReversiPlayInterface) *ReversiPlayDelegate {
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlayDelegate) ViewMsgDlg(title string, msg string) *FuncsJson {
-	return r.Impl.ViewMsgDlg(title, msg)
+func (r ReversiPlayInterfaceImpl) ViewMsgDlg(title string, msg string) *FuncsJson {
+	funcs := NewFuncsJson()
+	funcs.SetFunction("ViewMsgDlg")
+	funcs.SetParam1(title)
+	funcs.SetParam2(msg)
+	return funcs
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -68,8 +71,15 @@ func (r ReversiPlayDelegate) ViewMsgDlg(title string, msg string) *FuncsJson {
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlayDelegate) DrawSingle(y int, x int, sts int, bk int, text string) *FuncsJson {
-	return r.Impl.DrawSingle(y, x, sts, bk, text)
+func (r ReversiPlayInterfaceImpl) DrawSingle(y int, x int, sts int, bk int, text string) *FuncsJson {
+	funcs := NewFuncsJson()
+	funcs.SetFunction("DrawSingle")
+	funcs.SetParam1(strconv.Itoa(y))
+	funcs.SetParam2(strconv.Itoa(x))
+	funcs.SetParam3(strconv.Itoa(sts))
+	funcs.SetParam4(strconv.Itoa(bk))
+	funcs.SetParam5(text)
+	return funcs
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -81,8 +91,11 @@ func (r ReversiPlayDelegate) DrawSingle(y int, x int, sts int, bk int, text stri
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlayDelegate) CurColMsg(text string) *FuncsJson {
-	return r.Impl.CurColMsg(text)
+func (r ReversiPlayInterfaceImpl) CurColMsg(text string) *FuncsJson {
+	funcs := NewFuncsJson()
+	funcs.SetFunction("CurColMsg")
+	funcs.SetParam1(text)
+	return funcs
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -94,8 +107,11 @@ func (r ReversiPlayDelegate) CurColMsg(text string) *FuncsJson {
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlayDelegate) CurStsMsg(text string) *FuncsJson {
-	return r.Impl.CurStsMsg(text)
+func (r ReversiPlayInterfaceImpl) CurStsMsg(text string) *FuncsJson {
+	funcs := NewFuncsJson()
+	funcs.SetFunction("CurStsMsg")
+	funcs.SetParam1(text)
+	return funcs
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -107,6 +123,9 @@ func (r ReversiPlayDelegate) CurStsMsg(text string) *FuncsJson {
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlayDelegate) Wait(time int) *FuncsJson {
-	return r.Impl.Wait(time)
+func (r ReversiPlayInterfaceImpl) Wait(time int) *FuncsJson {
+	funcs := NewFuncsJson()
+	funcs.SetFunction("Wait")
+	funcs.SetParam1(strconv.Itoa(time))
+	return funcs
 }
