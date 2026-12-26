@@ -376,8 +376,61 @@ func TestReversi44(t *testing.T) {
 // TestReversi45 checkPara()のテスト
 func TestReversi45(t *testing.T) {
 	r := NewReversi(8, 8)
-	if r.checkPara(0, 8) != 0 || r.checkPara(-1, 8) != -1 || r.checkPara(1, 8) != 0 || r.checkPara(8, 8) != 0 || r.checkPara(9, 8) != -1 {
+	if r.checkPara(0, 8) != 0 || r.checkPara(-1, 8) != -1 || r.checkPara(1, 8) != 0 || r.checkPara(7, 8) != 0 || r.checkPara(8, 8) != -1 {
 		t.Errorf("NG")
+	}
+}
+
+// TestReversiBounds verifies indexed getters reject coordinates outside the board.
+func TestReversiBounds(t *testing.T) {
+	r := NewReversi(8, 8)
+	tests := []struct {
+		name        string
+		get         func(y, x int) any
+		validY      int
+		validX      int
+		upperY      int
+		validWant   any
+		invalidWant any
+	}{
+		{"GetMasuSts", func(y, x int) any { return r.GetMasuSts(y, x) }, 7, 7, 8, REVERSI_STS_NONE, -1},
+		{"GetMasuStsOld", func(y, x int) any { return r.GetMasuStsOld(y, x) }, 7, 7, 8, REVERSI_STS_NONE, -1},
+		{"GetMasuStsEna", func(y, x int) any { return r.GetMasuStsEna(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsEnaB[7][7], 0},
+		{"GetMasuStsCnt", func(y, x int) any { return r.GetMasuStsCnt(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsCntB[7][7], -1},
+		{"GetPassEna", func(y, x int) any { return r.GetPassEna(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsPassB[7][7], 0},
+		{"GetPointAnz", func(y, x int) any { return r.GetPointAnz(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsAnzB[7][7], (*ReversiAnz)(nil)},
+		{"GetPoint", func(y, x int) any { return r.GetPoint(REVERSI_STS_BLACK, y) }, 63, 0, 64, r.MasuPointB[63], (*ReversiPoint)(nil)},
+		{"GetHistory", func(y, x int) any { return r.GetHistory(y) }, 63, 0, 64, r.MasuHist[63], (*ReversiHistory)(nil)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.get(tt.validY, tt.validX); got != tt.validWant {
+				t.Errorf("valid last index got=%v want=%v", got, tt.validWant)
+			}
+			type point struct {
+				name string
+				y, x int
+			}
+			invalid := []point{{"upper bound", tt.upperY, 0}, {"negative", -1, 0}}
+			if tt.validX != 0 { // GetPoint and GetHistory take a single index.
+				invalid = append(invalid, point{"x upper bound", 0, 8}, point{"x negative", 0, -1})
+			}
+			for _, tc := range invalid {
+				if got := tt.get(tc.y, tc.x); got != tt.invalidWant {
+					t.Errorf("%s got=%v want=%v", tc.name, got, tt.invalidWant)
+				}
+			}
+		})
+	}
+}
+
+func TestSetMasuCntBounds(t *testing.T) {
+	r := NewReversi(8, 8)
+	if got := r.SetMasuCnt(r.MasuCntMax); got != 0 {
+		t.Errorf("MasuCntMax got=%d want=0", got)
+	}
+	if got := r.SetMasuCnt(r.MasuCntMax + 1); got != -1 {
+		t.Errorf("MasuCntMax+1 got=%d want=-1", got)
 	}
 }
 

@@ -1064,7 +1064,7 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 // /	@brief			パラメーター範囲チェック
 // /	@fn				checkPara(para int,max int) int
 // /	@param[in]		para int		チェックパラメーター
-// /	@param[in]		max int			パラメーター最大値
+// /	@param[in]		max int			パラメーター上限 (含まない)
 // /	@return			0 : 成功 それ以外 : 失敗
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
@@ -1072,7 +1072,7 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) checkPara(para int, max int) int {
 	ret := -1
-	if 0 <= para && para <= max {
+	if 0 <= para && para < max {
 		ret = 0
 	}
 	return ret
@@ -1678,7 +1678,8 @@ func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 func (r *Reversi) SetMasuCnt(cnt int) int {
 	ret := -1
 	chg := 0
-	if r.checkPara(cnt, r.MasuCntMax) == 0 {
+	// cnt is a count, so MasuCntMax itself is a valid value.
+	if r.checkPara(cnt, r.MasuCntMax+1) == 0 {
 		if r.MasuCnt != cnt {
 			chg = 1
 		}
