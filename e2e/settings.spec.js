@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, COMMANDS } = require('./fixtures');
 
 test('applied settings survive a reload', async ({ game, page }) => {
   await game.open();
@@ -91,6 +91,41 @@ test.describe('changing how the game is played', () => {
     await game.expectScore(2, 2);
     expect(game.commands).toEqual(['resume', 'setSetting']);
     expect((await saved(page)).Assist).toBe(0);
+  });
+
+  test('a double click on a small phone does not answer the question', async ({ game, page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await page.locator('#appMenuModal .apply').dblclick();
+    await expect(page.getByRole('button', { name: '新しく始める' })).toBeEnabled();
+    await expect(page.locator('#appMenuModal')).toBeVisible();
+    expect(game.commands).toEqual([]);
+    await game.expectScore(4, 1);
+  });
+
+  test('asks first while it is not known whether a game goes on', async ({ game, page }) => {
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await page.route(COMMANDS, (route) => route.abort());
+    await page.reload();
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await page.locator('#appMenuModal .apply').click();
+    await page.getByRole('button', { name: '設定に戻る' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#appMenuModal')).toBeHidden();
+    await page.locator('.reset').click();
+    await page.getByRole('button', { name: '対局を続ける' }).click();
+    expect(game.commands).toEqual([]);
+    await game.play(0, 0); // Connects again.
+    await game.expectScore(4, 1);
   });
 
   test('asks first during a game', async ({ game, page }) => {

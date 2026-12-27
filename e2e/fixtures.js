@@ -141,8 +141,9 @@ class Game {
   async openSettings() {
     await this.page.locator('.setting').click();
     await expect(this.page.locator('#appMenuModal')).toHaveClass(/\bin\b/);
-    // Bootstrap ignores a close request until the dialog has faded in.
-    await expect(this.page.locator('#appMenuModal .modal-dialog')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    // Bootstrap ignores a close request until the dialog has faded in. Then it
+    // moves the focus. The position is no proof: WebKit without a screen may not draw the last step.
+    await expect(this.page.locator('#appMenuModal')).toBeFocused();
   }
 
   choose(group, value) {

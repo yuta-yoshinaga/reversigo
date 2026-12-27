@@ -167,7 +167,9 @@ $(document).ready(function() {
     startGame();
     // *** 対局の途中か。最初の 4 個より石が多ければ、手が進んでいる *** //
     function playing() {
-        return gameReady && !resultCounted && $('.stone_black, .stone_white').length > 4;
+        // 最初の応答が来るまでは、続きの対局があるかもしれない
+        if (!gameReady) return startCommand == "resume";
+        return !resultCounted && $('.stone_black, .stone_white').length > 4;
     }
     // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
@@ -248,6 +250,9 @@ $(document).ready(function() {
         if (playing() && playSettings(setting) !== playSettings(reversiSetting)) {
             // *** まだ保存しない。保存すると、再読み込みで今の対局を続けられなくなる *** //
             $('#appMenuModal').addClass('asking').find('.back').focus();
+            // *** 「適用」を続けて 2 回押しても、確認に答えたことにしない *** //
+            var start = $('#appMenuModal .start').prop('disabled', true);
+            setTimeout(function() { start.prop('disabled', false); }, 700);
         } else {
             applySetting(setting);
         }
@@ -379,7 +384,7 @@ function setColors(setting, colors, fallback) {
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + theme + '/bootstrap.min.css').appendTo('head');
+    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
