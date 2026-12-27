@@ -378,14 +378,9 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 			r.ReversiPlayEnd()
 		}
 	}
-	if pass == 1 {
-		if r.Setting.GetmMode() == DEF_MODE_ONE {
-			// CPU対戦
-			if r.Setting.GetmAssist() == DEF_ASSIST_ON {
-				// *** メッセージ送信 *** //
-				r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
-			}
-		}
+	if pass == 1 && r.Setting.GetmAssist() == DEF_ASSIST_ON {
+		// 同じプレイヤーが続けて置くので、置ける場所を描き直す
+		r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
 	}
 	if update == 1 {
 		waitTime := 0
