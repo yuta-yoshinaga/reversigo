@@ -1,9 +1,6 @@
 package domain
 
-import (
-	"math/rand"
-	"slices"
-)
+import "slices"
 
 // searchBudget limits the squares that the strong CPU looks at for one move. It
 // counts work instead of time, so that the CPU plays alike on every machine.
@@ -86,10 +83,15 @@ func (s *reversiSearch) square(y, x, size int) searchSquare {
 	return square
 }
 
-// best returns one of the moves that lead to the best position for color, as an
-// index into moves. It searches one move deeper each time and keeps the result
-// of the last search that the budget allowed to finish.
-func (s *reversiSearch) best(moves []int, color int) int {
+// cpuBudget returns the budget for a move of the CPU in one reply, counted from
+// 0. The CPU moves again while the player has to pass, so the budgets shrink to
+// keep the whole reply quick.
+func cpuBudget(move int) int { return searchBudget >> min(move, 62) }
+
+// best returns the moves that lead to the best position for color, as indexes
+// into moves. It searches one move deeper each time and keeps the result of the
+// last search that the budget allowed to finish.
+func (s *reversiSearch) best(moves []int, color int) []int {
 	empty := 0
 	for _, stone := range s.board {
 		if stone == REVERSI_STS_NONE {
@@ -112,7 +114,7 @@ func (s *reversiSearch) best(moves []int, color int) int {
 			s.undo(moves[i], color, mark)
 			// The shallowest search always finishes.
 			if s.exhausted && depth > 0 {
-				return best[rand.Intn(len(best))]
+				return best
 			}
 			if v > value {
 				value, equal = v, equal[:0]
@@ -129,7 +131,7 @@ func (s *reversiSearch) best(moves []int, color int) int {
 			break
 		}
 	}
-	return best[rand.Intn(len(best))]
+	return best
 }
 
 // search returns the value of the board for color, who moves next.

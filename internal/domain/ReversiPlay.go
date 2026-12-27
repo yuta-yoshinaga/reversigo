@@ -349,9 +349,8 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
-	// The CPU moves again while the player has to pass. Halving the budget keeps the whole reply quick.
-	for budget := searchBudget; ; budget /= 2 {
-		ret := r.ReversiPlayCpu(tmpCol, cpuEna, budget)
+	for move := 0; ; move++ {
+		ret := r.ReversiPlayCpu(tmpCol, cpuEna, cpuBudget(move))
 		cpuEna = 0
 		if ret == 1 {
 			if r.Reversi.GetGameEndSts() == 0 {
@@ -482,7 +481,9 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 				setY = pInfo.GetY()
 				setX = pInfo.GetX()
 				if r.Setting.GetmType() == DEF_TYPE_HARD {
-					setY, setX = r.searchMove(color, budget)
+					moves := r.searchMoves(color, budget)
+					move := moves[rand.Intn(len(moves))]
+					setY, setX = move.GetY(), move.GetX()
 				} else if r.Setting.GetmType() == DEF_TYPE_NOR {
 					cpuflg0 := 0
 					cpuflg1 := 0
@@ -607,9 +608,9 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	return update
 }
 
-// searchMove returns the move of the strong CPU, which looks ahead. It picks
-// from the moves that the rules above allow, so that the move is always legal.
-func (r *ReversiPlay) searchMove(color int, budget int) (y int, x int) {
+// searchMoves returns the equally good moves of the strong CPU, which looks
+// ahead. They come from the moves the rules allow, so they are always legal.
+func (r *ReversiPlay) searchMoves(color int, budget int) []*ReversiPoint {
 	size := r.Setting.GetmMasuCnt()
 	search := newReversiSearch(r.Board(), size, budget)
 	moves := make([]int, r.Reversi.GetPointCnt(color))
@@ -617,8 +618,11 @@ func (r *ReversiPlay) searchMove(color int, budget int) (y int, x int) {
 		point := r.Reversi.GetPoint(color, i)
 		moves[i] = search.at(point.GetY(), point.GetX(), size)
 	}
-	point := r.Reversi.GetPoint(color, search.best(moves, color))
-	return point.GetY(), point.GetX()
+	var points []*ReversiPoint
+	for _, i := range search.best(moves, color) {
+		points = append(points, r.Reversi.GetPoint(color, i))
+	}
+	return points
 }
 
 // //////////////////////////////////////////////////////////////////////////////

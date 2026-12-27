@@ -111,9 +111,10 @@ func TestSearchPlaysTheEndPerfectly(t *testing.T) {
 			if worst < want {
 				choices++
 			}
-			y, x := game.searchMove(color, searchBudget)
-			if got := value(y, x); got != want {
-				t.Errorf("size %d, %d empty squares: move %d,%d ends with %d stones, want %d", size, empty, y, x, got, want)
+			for _, move := range game.searchMoves(color, searchBudget) {
+				if got := value(move.GetY(), move.GetX()); got != want {
+					t.Errorf("size %d, %d empty squares: move %d,%d ends with %d stones, want %d", size, empty, move.GetY(), move.GetX(), got, want)
+				}
 			}
 		})
 	}
@@ -137,8 +138,22 @@ func TestSearchTakesTheCorner(t *testing.T) {
 			game.Reversi.SetMasuStsForcibly(REVERSI_STS_WHITE, line[1][0], line[1][1])
 			game.Reversi.setBoard(game.Board()) // Find the legal moves again.
 			// The shallowest search is enough, and the budget must not prevent it.
-			if y, x := game.searchMove(REVERSI_STS_WHITE, 1); [2]int{y, x} != corner {
-				t.Errorf("size %d: move %d,%d, want the corner %v", size, y, x, corner)
+			moves := game.searchMoves(REVERSI_STS_WHITE, 1)
+			if len(moves) != 1 || [2]int{moves[0].GetY(), moves[0].GetX()} != corner {
+				t.Errorf("size %d: %d moves from %v, want only the corner %v", size, len(moves), *moves[0], corner)
+			}
+			// The strong CPU must play it, too.
+			game.Setting.SetmType(DEF_TYPE_HARD)
+			if n := game.Reversi.GetPointCnt(REVERSI_STS_WHITE); n < 4 {
+				t.Fatalf("size %d: only %d legal moves", size, n)
+			}
+			for range 10 {
+				saved := game.Board()
+				game.ReversiPlayCpu(REVERSI_STS_WHITE, 1, 1)
+				if game.Reversi.GetMasuSts(corner[0], corner[1]) != REVERSI_STS_WHITE {
+					t.Errorf("size %d: the strong CPU did not take the corner %v", size, corner)
+				}
+				game.Reversi.setBoard(saved)
 			}
 		}
 	}
@@ -157,8 +172,8 @@ func TestSearchKeepsToTheBudget(t *testing.T) {
 			moves = append(moves, search.at(point.GetY(), point.GetX(), size))
 		}
 		before := slices.Clone(search.board)
-		if best := search.best(moves, color); best < 0 || best >= len(moves) {
-			t.Fatalf("best = %d of %d moves", best, len(moves))
+		if best := search.best(moves, color); len(best) == 0 {
+			t.Fatalf("none of %d moves is best", len(moves))
 		}
 		if !slices.Equal(search.board, before) {
 			t.Fatal("the search left another board")
@@ -167,4 +182,60 @@ func TestSearchKeepsToTheBudget(t *testing.T) {
 			t.Fatalf("%d squares over the budget, want at most one board (%d)", -search.budget, board)
 		}
 	})
+}
+
+func TestCPUBudgetLimitsTheReply(t *testing.T) {
+	total := 0
+	for move := range DEF_MASU_CNT_MAX_VAL * DEF_MASU_CNT_MAX_VAL {
+		total += cpuBudget(move)
+	}
+	if first := cpuBudget(0); first != searchBudget || total > 2*searchBudget {
+		t.Errorf("first move %d, all moves %d; want %d and at most twice that", first, total, searchBudget)
+	}
+}
+
+// TestSearchFindsEqualMoves uses the opening, whose four moves mirror each other.
+func TestSearchFindsEqualMoves(t *testing.T) {
+	game := NewReversiPlay()
+	if got := len(game.searchMoves(REVERSI_STS_BLACK, 100_000)); got != 4 {
+		t.Errorf("%d equal moves, want 4", got)
+	}
+}
+
+func TestEstimate(t *testing.T) {
+	const size = 8
+	type stones map[[2]int]int
+	const black, white = 1, 2
+	estimate := func(stones stones) int {
+		t.Helper()
+		board := make([]int, size*size)
+		for square, stone := range stones {
+			board[square[0]*size+square[1]] = stone
+		}
+		search := newReversiSearch(board, size, searchBudget)
+		value := search.estimate(black)
+		if other := search.estimate(white); other != -value {
+			t.Errorf("%v: %d for black and %d for white", stones, value, other)
+		}
+		return value
+	}
+	// Both boards of a pair have the same number of stones of each color.
+	for name, test := range map[string]struct{ better, worse stones }{
+		"more moves to choose from": {
+			better: stones{{3, 2}: white, {3, 3}: black, {3, 4}: white, {5, 5}: black},
+			worse:  stones{{3, 2}: black, {3, 3}: white, {3, 4}: black, {5, 5}: white},
+		},
+		"away from an empty corner": {
+			better: stones{{2, 5}: black, {4, 3}: black, {4, 4}: white},
+			worse:  stones{{1, 1}: black, {4, 3}: black, {4, 4}: white},
+		},
+		"beside a taken corner": {
+			better: stones{{0, 0}: white, {1, 1}: black, {4, 3}: black, {4, 4}: white},
+			worse:  stones{{0, 0}: white, {1, 6}: black, {4, 3}: black, {4, 4}: white},
+		},
+	} {
+		if better, worse := estimate(test.better), estimate(test.worse); better <= worse {
+			t.Errorf("%s: %d, want more than %d", name, better, worse)
+		}
+	}
 }
