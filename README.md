@@ -18,6 +18,7 @@
 - 直前に置かれた石の印と、CPU の強さごとの戦績（最後まで打った対局だけを数えます）
 - 待った（1 手戻す。CPU との対局では自分の番まで戻ります。使った対局は戦績に数えません）
 - 棋譜の表示
+- ゲームの速さの変更と、終了アニメーションの切り替え
 - キーボードでの操作。盤の上では矢印キーで動き、Enter で石を置きます
 - 石、盤、枠線の色と、17 種類のテーマの変更
 - 対局の再開。ページを再読み込みしても、サーバーが再起動しても、同じブラウザなら続きから遊べます
@@ -60,9 +61,18 @@ docker run --rm -p 8080:8080 reversigo
 | `internal/infrastructure/` | HTTP サーバーとセッション |
 | `public/` | 画面（HTML、CSS、jQuery） |
 
-詳しくは [docs/architecture.md](docs/architecture.md) と [設計の記録](docs/adr/README.md)、画面とサーバーのやり取りは [docs/page-server-contract.md](docs/page-server-contract.md) を見てください。
+詳しい説明は次の場所にあります。
 
-コードの説明 (godoc) は https://yuta-yoshinaga.github.io/reversigo/ で読めます。`develop` にマージするたびに更新されます。
+| 資料 | 内容 |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | 構成と処理の流れ |
+| [docs/page-server-contract.md](docs/page-server-contract.md) | 画面とサーバーのやり取り |
+| [docs/adr/](docs/adr/README.md) | 設計の判断とその理由 |
+| [godoc](https://yuta-yoshinaga.github.io/reversigo/) | Go のコードの説明。`develop` にマージするたびに更新されます |
+
+### ほかの言語の版
+
+同じリバーシを [PHP](https://github.com/yuta-yoshinaga/reversiphp)、[Ruby](https://github.com/yuta-yoshinaga/reversiruby)、[Python](https://github.com/yuta-yoshinaga/ReversiPython) でも作っています。今はそれぞれが自分の画面を持っていますが、このリポジトリの画面は、ほかの版のサーバーでも使えるように作ってあります。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 
@@ -73,7 +83,7 @@ docker run --rm -p 8080:8080 reversigo
 | `golangci-lint run ./...` | 静的解析（[golangci-lint](https://golangci-lint.run/) v2.16.0） |
 | `go build -o app ./cmd/server` | ビルド |
 
-変更は `develop` 向けの Pull Request で送ってください。CI のチェックに通るとマージできます。
+変更は `develop` 向けの Pull Request で送ってください。CI のチェックに通るとマージできます。公開する名前には、godoc 用のコメントを英語で付けてください。ないと静的解析で失敗します。
 
 | ブランチ | 反映先 |
 |---|---|
