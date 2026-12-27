@@ -122,7 +122,7 @@ func TestFrontControllerFullGameGolden(t *testing.T) {
 // TestStaticFiles checks that the page and its script are served next to the API.
 func TestStaticFiles(t *testing.T) {
 	server := newTestServer(t)
-	for path, want := range map[string]string{"/": "func.min.js", "/js/func.min.js": "FrontController"} {
+	for path, want := range map[string]string{"/": "func.js", "/js/func.js": "FrontController"} {
 		res, err := http.Get(server.URL + path)
 		if err != nil {
 			t.Fatalf("get %s: %v", path, err)

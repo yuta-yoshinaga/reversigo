@@ -15,6 +15,8 @@ type ReversiInteractorIF interface {
 	SetSetting(s *domain.ReversiSetting) (string, error)
 	// Reset resets the game and returns the formatted response.
 	Reset() string
+	// Redraw returns a formatted response that draws the current game.
+	Redraw() string
 	// Play makes a move and returns the formatted response.
 	Play(y, x int) string
 	// Unknown returns the formatted response for an unknown command.
@@ -45,6 +47,11 @@ func (i *reversiInteractor) SetSetting(s *domain.ReversiSetting) (string, error)
 
 func (i *reversiInteractor) Reset() string {
 	i.game.Reset()
+	return i.presenter.Output(i.game.TakeEvents())
+}
+
+func (i *reversiInteractor) Redraw() string {
+	i.game.Redraw()
 	return i.presenter.Output(i.game.TakeEvents())
 }
 
