@@ -199,7 +199,7 @@ func TestReversiPlay27(t *testing.T) {
 // TestReversiPlay28 ReversiPlayCpu()のテスト
 func TestReversiPlay28(t *testing.T) {
 	r := NewReversiPlay()
-	r.ReversiPlayCpu(REVERSI_STS_WHITE, 1)
+	r.ReversiPlayCpu(REVERSI_STS_WHITE, 1, searchBudget)
 }
 
 // TestReversiPlay29 DrawUpdate()のテスト

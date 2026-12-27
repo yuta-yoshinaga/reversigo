@@ -311,9 +311,6 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	r.PlayLock = 1
 	if r.Reversi.GetColorEna(r.CurColor) == 0 {
 		if r.Reversi.SetMasuSts(r.CurColor, y, x) == 0 {
-			if r.Setting.GetmType() == DEF_TYPE_HARD {
-				r.Reversi.AnalysisReversi(r.PassEnaB, r.PassEnaW)
-			}
 			if r.Setting.GetmAssist() == DEF_ASSIST_ON {
 				// *** メッセージ送信 *** //
 				r.ExecMessage(LC_MSG_ERASE_INFO_ALL, nil)
@@ -406,8 +403,9 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
-	for {
-		ret := r.ReversiPlayCpu(tmpCol, cpuEna)
+	// The CPU moves again while the player has to pass. Halving the budget keeps the whole reply quick.
+	for budget := searchBudget; ; budget /= 2 {
+		ret := r.ReversiPlayCpu(tmpCol, cpuEna, budget)
 		cpuEna = 0
 		if ret == 1 {
 			if r.Reversi.GetGameEndSts() == 0 {
@@ -515,15 +513,16 @@ func (r *ReversiPlay) ReversiPlayPass(color int) {
 
 // //////////////////////////////////////////////////////////////////////////////
 // /	@brief			リバーシプレイコンピューター
-// /	@fn				ReversiPlayCpu(color int, cpuEna int) int
+// /	@fn				ReversiPlayCpu(color int, cpuEna int, budget int) int
 // /	@param[in]		color int		CPU色
 // /	@param[in]		cpuEna int		CPU有効フラグ
+// /	@param[in]		budget int		「強い」CPUが読む量の上限
 // /	@return			ありません
 // /	@author			Yuta Yoshinaga
 // /	@date			2020.07.06
 // /
 // //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
+func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	update := 0
 	var setY int
 	var setX int
@@ -536,37 +535,23 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 			if pInfo != nil {
 				setY = pInfo.GetY()
 				setX = pInfo.GetX()
-				if r.Setting.GetmType() != DEF_TYPE_EASY {
-					// 強いコンピューター
+				if r.Setting.GetmType() == DEF_TYPE_HARD {
+					setY, setX = r.searchMove(color, budget)
+				} else if r.Setting.GetmType() == DEF_TYPE_NOR {
 					cpuflg0 := 0
 					cpuflg1 := 0
 					cpuflg2 := 0
 					cpuflg3 := 0
 					mem := -1
-					mem2 := -1
-					mem3 := -1
-					mem4 := -1
 					rcnt1 := 0
 					rcnt2 := 0
 					kadocnt := 0
 					loop := r.Setting.GetmMasuCnt() * r.Setting.GetmMasuCnt()
 					pcnt := 0
 					passCnt := 0
-					othColor := 0
-					if color == REVERSI_STS_BLACK {
-						othColor = REVERSI_STS_WHITE
-					} else {
-						othColor = REVERSI_STS_BLACK
-					}
+					othColor := opponent(color)
 					// 対戦相手のコマ数
 					othBet := r.Reversi.GetBetCnt(othColor)
-					// 自分のコマ数
-					ownBet := r.Reversi.GetBetCnt(color)
-					endZone := 0
-					if (loop - (othBet + ownBet)) <= 16 {
-						// ゲーム終盤フラグON
-						endZone = 1
-					}
 					for i := 0; i < loop; i++ {
 						r.Cpu[i].SetX(0)
 						r.Cpu[i].SetY(0)
@@ -587,25 +572,23 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 									r.Cpu[rcnt1].SetY(i)
 									rcnt1++
 								}
-								if r.Setting.GetmType() == DEF_TYPE_NOR {
-									// *** 角に置けるなら優先的にとらせるため場所を記憶させる *** //
-									if r.Reversi.GetEdgeSideZero(i, j) == 0 {
-										cpuflg1 = 1
+								// *** 角に置けるなら優先的にとらせるため場所を記憶させる *** //
+								if r.Reversi.GetEdgeSideZero(i, j) == 0 {
+									cpuflg1 = 1
+									rcnt2 = (rcnt1 - 1)
+								}
+								// *** 角の二つ手前も優先的にとらせるため場所を記憶させる *** //
+								if cpuflg1 == 0 {
+									if r.Reversi.GetEdgeSideTwo(i, j) == 0 {
+										cpuflg2 = 1
 										rcnt2 = (rcnt1 - 1)
 									}
-									// *** 角の二つ手前も優先的にとらせるため場所を記憶させる *** //
-									if cpuflg1 == 0 {
-										if r.Reversi.GetEdgeSideTwo(i, j) == 0 {
-											cpuflg2 = 1
-											rcnt2 = (rcnt1 - 1)
-										}
-									}
-									// *** 角の三つ手前も優先的にとらせるため場所を記憶させる *** //
-									if cpuflg1 == 0 && cpuflg2 == 0 {
-										if r.Reversi.GetEdgeSideThree(i, j) == 0 {
-											cpuflg0 = 1
-											rcnt2 = (rcnt1 - 1)
-										}
+								}
+								// *** 角の三つ手前も優先的にとらせるため場所を記憶させる *** //
+								if cpuflg1 == 0 && cpuflg2 == 0 {
+									if r.Reversi.GetEdgeSideThree(i, j) == 0 {
+										cpuflg0 = 1
+										rcnt2 = (rcnt1 - 1)
 									}
 								}
 								// *** パーフェクトゲームなら *** //
@@ -627,117 +610,20 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 					}
 
 					if pcnt == 0 && passCnt == 0 {
-						badPoint := -1
-						goodPoint := -1
-						pointCnt := -1
-						ownPointCnt := -1
-						var tmpAnz *ReversiAnz
 						if rcnt1 != 0 {
 							for i := 0; i < rcnt1; i++ {
-								if r.Setting.GetmType() == DEF_TYPE_HARD {
-									tmpAnz = r.Reversi.GetPointAnz(color, r.Cpu[i].GetY(), r.Cpu[i].GetX())
-									if tmpAnz != nil {
-										if badPoint == -1 {
-											badPoint = tmpAnz.GetBadPoint()
-											goodPoint = tmpAnz.GetGoodPoint()
-											pointCnt = tmpAnz.GetPointCnt()
-											ownPointCnt = tmpAnz.GetOwnPointCnt()
-											mem2 = i
-											mem3 = i
-											mem4 = i
-										} else {
-											if tmpAnz.GetBadPoint() < badPoint {
-												badPoint = tmpAnz.GetBadPoint()
-												mem2 = i
-											}
-											if goodPoint < tmpAnz.GetGoodPoint() {
-												goodPoint = tmpAnz.GetGoodPoint()
-												mem3 = i
-											}
-											if tmpAnz.GetPointCnt() < pointCnt {
-												pointCnt = tmpAnz.GetPointCnt()
-												ownPointCnt = tmpAnz.GetOwnPointCnt()
-												mem4 = i
-											} else if tmpAnz.GetPointCnt() == pointCnt {
-												if ownPointCnt < tmpAnz.GetOwnPointCnt() {
-													ownPointCnt = tmpAnz.GetOwnPointCnt()
-													mem4 = i
-												}
-											}
-										}
-									}
-								}
 								if r.Reversi.GetMasuStsEna(color, r.Cpu[i].GetY(), r.Cpu[i].GetX()) == 2 {
 									mem = i
 								}
-							}
-							if mem2 != -1 {
-								if endZone != 0 {
-									// 終盤なら枚数重視
-									if mem3 != -1 {
-										mem2 = mem3
-									}
-								} else {
-									if mem4 != -1 {
-										mem2 = mem4
-									}
-								}
-								mem = mem2
 							}
 							if mem == -1 {
 								mem = rand.Intn(rcnt1)
 							}
 						} else if kadocnt != 0 {
 							for i := 0; i < kadocnt; i++ {
-								if r.Setting.GetmType() == DEF_TYPE_HARD {
-									tmpAnz = r.Reversi.GetPointAnz(color, r.Edge[i].GetY(), r.Edge[i].GetX())
-									if tmpAnz != nil {
-										if badPoint == -1 {
-											badPoint = tmpAnz.GetBadPoint()
-											goodPoint = tmpAnz.GetGoodPoint()
-											pointCnt = tmpAnz.GetPointCnt()
-											ownPointCnt = tmpAnz.GetOwnPointCnt()
-											mem2 = i
-											mem3 = i
-											mem4 = i
-										} else {
-											if tmpAnz.GetBadPoint() < badPoint {
-												badPoint = tmpAnz.GetBadPoint()
-												mem2 = i
-											}
-											if goodPoint < tmpAnz.GetGoodPoint() {
-												goodPoint = tmpAnz.GetGoodPoint()
-												mem3 = i
-											}
-											if tmpAnz.GetPointCnt() < pointCnt {
-												pointCnt = tmpAnz.GetPointCnt()
-												ownPointCnt = tmpAnz.GetOwnPointCnt()
-												mem4 = i
-											} else if tmpAnz.GetPointCnt() == pointCnt {
-												if ownPointCnt < tmpAnz.GetOwnPointCnt() {
-													ownPointCnt = tmpAnz.GetOwnPointCnt()
-													mem4 = i
-												}
-											}
-										}
-									}
-								}
 								if r.Reversi.GetMasuStsEna(color, r.Edge[i].GetY(), r.Edge[i].GetX()) == 2 {
 									mem = i
 								}
-							}
-							if mem2 != -1 {
-								if endZone != 0 {
-									// 終盤なら枚数重視
-									if mem3 != -1 {
-										mem2 = mem3
-									}
-								} else {
-									if mem4 != -1 {
-										mem2 = mem4
-									}
-								}
-								mem = mem2
 							}
 							if mem == -1 {
 								mem = rand.Intn(kadocnt)
@@ -765,9 +651,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 					}
 				}
 				if r.Reversi.SetMasuSts(color, setY, setX) == 0 {
-					if r.Setting.GetmType() == DEF_TYPE_HARD {
-						r.Reversi.AnalysisReversi(r.PassEnaB, r.PassEnaW)
-					}
 					// 描画
 					r.SendDrawMsg(setY, setX)
 					update = 1
@@ -785,6 +668,20 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int) int {
 		}
 	}
 	return update
+}
+
+// searchMove returns the move of the strong CPU, which looks ahead. It picks
+// from the moves that the rules above allow, so that the move is always legal.
+func (r *ReversiPlay) searchMove(color int, budget int) (y int, x int) {
+	size := r.Setting.GetmMasuCnt()
+	search := newReversiSearch(r.Board(), size, budget)
+	moves := make([]int, r.Reversi.GetPointCnt(color))
+	for i := range moves {
+		point := r.Reversi.GetPoint(color, i)
+		moves[i] = search.at(point.GetY(), point.GetX(), size)
+	}
+	point := r.Reversi.GetPoint(color, search.best(moves, color))
+	return point.GetY(), point.GetX()
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -868,9 +765,6 @@ func (r *ReversiPlay) Reset() {
 			pInfo := r.Reversi.GetPoint(REVERSI_STS_BLACK, rand.Intn(pCnt))
 			if pInfo != nil {
 				r.Reversi.SetMasuSts(REVERSI_STS_BLACK, pInfo.GetY(), pInfo.GetX())
-				if r.Setting.GetmType() == DEF_TYPE_HARD {
-					r.Reversi.AnalysisReversi(r.PassEnaB, r.PassEnaW)
-				}
 			}
 		}
 	}

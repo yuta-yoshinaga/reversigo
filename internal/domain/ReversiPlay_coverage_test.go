@@ -132,7 +132,7 @@ func TestReversiPlayCoverageMovesAndCpu(t *testing.T) {
 
 	cpu := NewReversiPlay()
 	cpu.Setting.SetmType(DEF_TYPE_EASY)
-	if got := cpu.ReversiPlayCpu(REVERSI_STS_WHITE, 0); got != 0 {
+	if got := cpu.ReversiPlayCpu(REVERSI_STS_WHITE, 0, searchBudget); got != 0 {
 		t.Errorf("disabled CPU result got=%d want=0", got)
 	}
 	for y := 0; y < 8; y++ {
@@ -146,7 +146,7 @@ func TestReversiPlayCoverageMovesAndCpu(t *testing.T) {
 	if got := cpu.Reversi.GetPointCnt(REVERSI_STS_BLACK); got != 1 {
 		t.Fatalf("prepared CPU candidates got=%d want=1", got)
 	}
-	if got := cpu.ReversiPlayCpu(REVERSI_STS_BLACK, 1); got != 1 {
+	if got := cpu.ReversiPlayCpu(REVERSI_STS_BLACK, 1, searchBudget); got != 1 {
 		t.Errorf("CPU move result got=%d want=1", got)
 	}
 	if got := cpu.Reversi.GetMasuSts(3, 5); got != REVERSI_STS_BLACK {
