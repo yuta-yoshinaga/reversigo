@@ -273,3 +273,42 @@ func TestReversiPlay40(t *testing.T) {
 	r := NewReversiPlay()
 	r.WaitLocal(0)
 }
+
+// TestPassShowsNextMoves checks that a player who moves again after the
+// opponent's pass sees the legal squares, in both modes.
+func TestPassShowsNextMoves(t *testing.T) {
+	for _, assist := range []int{DEF_ASSIST_ON, DEF_ASSIST_OFF} {
+		setting := NewReversiSetting()
+		setting.SetmMode(DEF_MODE_TWO)
+		setting.SetmMasuCnt(6)
+		setting.SetmAssist(assist)
+		// Black plays (0,2). White then has no move, and black can still take (5,5).
+		game, err := RestoreReversiPlay(setting, []int{
+			1, 2, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0,
+			0, 0, 1, 1, 0, 0,
+			0, 0, 1, 1, 0, 0,
+			0, 0, 0, 0, 0, 0,
+			1, 1, 1, 2, 2, 0,
+		}, REVERSI_STS_BLACK)
+		if err != nil {
+			t.Fatal(err)
+		}
+		game.Play(0, 2)
+		passed, hint := false, 0
+		for _, e := range game.TakeEvents() {
+			if e.Kind == ViewMsgDlg && e.Text == "プレイヤー2はパスです。" {
+				passed = true
+			}
+			if e.Kind == DrawSingle && e.Y == 5 && e.X == 5 {
+				hint = e.Bk
+			}
+		}
+		if !passed || game.GetmCurColor() != REVERSI_STS_BLACK {
+			t.Fatalf("assist %d: white did not pass", assist)
+		}
+		if got, want := hint != 0, assist == DEF_ASSIST_ON; got != want {
+			t.Errorf("assist %d: legal square shown = %v, want %v", assist, got, want)
+		}
+	}
+}
