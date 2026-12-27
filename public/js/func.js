@@ -6,7 +6,9 @@ $(document).ready(function() {
     var drawing = false; // 応答の描画中
     var gameReady = false; // サーバーで画面の設定の対局が始まっている
     var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
-    var startCommand = "resume"; // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
+    // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
+    // 新しい対局を始められないまま再読み込みしても、前の対局に戻さない
+    var startCommand = sessionStorage.getItem("newGame") ? "setSetting" : "resume";
     var startAgain = false; // 応答を待ってから対局を始める
     var timers = [];
 
@@ -68,6 +70,7 @@ $(document).ready(function() {
 
     function newGame() {
         startCommand = "setSetting";
+        sessionStorage.setItem("newGame", "1");
         startGame();
     }
 
@@ -79,6 +82,7 @@ $(document).ready(function() {
         if (sending) return;
         send({ func: startCommand, para: $.stringify(reversiSetting) }, function(response) {
             gameReady = true;
+            sessionStorage.removeItem("newGame");
             boardStale = false;
             callbacks(response.Callbacks.Funcs);
         }, connectionError);

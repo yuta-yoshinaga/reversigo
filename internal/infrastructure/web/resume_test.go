@@ -121,6 +121,74 @@ func TestResume(t *testing.T) {
 	}
 }
 
+// TestStoredGameWinsOverCookie sends an older game cookie with a live session,
+// as after a move whose reply was lost.
+func TestStoredGameWinsOverCookie(t *testing.T) {
+	client := newPlayer(t, newTestServer(t))
+	target, err := url.Parse(client.url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	startTwoPlayerGame(t, client)
+	var older *http.Cookie
+	for _, cookie := range client.Jar.Cookies(target) {
+		if cookie.Name == gameCookieName {
+			older = cookie
+		}
+	}
+	if older == nil {
+		t.Fatal("the game cookie is missing")
+	}
+	older.Path = gameCookiePath
+	send(t, client, move(2, 4))
+	want := send(t, client, url.Values{"func": {"redraw"}})
+	client.Jar.SetCookies(target, []*http.Cookie{older})
+	if got := send(t, client, url.Values{"func": {"redraw"}}); got != want {
+		t.Error("the older game cookie replaced the stored game")
+	}
+}
+
+// TestGameCookieKeepsEverySetting changes one setting at a time.
+func TestGameCookieKeepsEverySetting(t *testing.T) {
+	changes := map[string]func(*domain.ReversiSetting){
+		"defaults": func(*domain.ReversiSetting) {},
+		"mode":     func(s *domain.ReversiSetting) { s.SetmMode(domain.DEF_MODE_TWO) },
+		"type":     func(s *domain.ReversiSetting) { s.SetmType(domain.DEF_TYPE_EASY) },
+		"player":   func(s *domain.ReversiSetting) { s.SetmPlayer(domain.REVERSI_STS_WHITE) },
+		"assist":   func(s *domain.ReversiSetting) { s.SetmAssist(domain.DEF_ASSIST_OFF) },
+		"speed":    func(s *domain.ReversiSetting) { s.SetmGameSpd(domain.DEF_GAME_SPD_SLOW) },
+		"end":      func(s *domain.ReversiSetting) { s.SetmEndAnim(domain.DEF_END_ANIM_OFF) },
+		"size":     func(s *domain.ReversiSetting) { s.SetmMasuCnt(10) },
+	}
+	for name, change := range changes {
+		setting := domain.NewReversiSetting()
+		change(setting)
+		original := domain.NewReversiPlay()
+		original.GetmSetting().Copy(setting)
+		original.Reset()
+		restored, err := decodeGame(encodeGame(original))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got, want := *restored.GetmSetting(), *original.GetmSetting(); got != want {
+			t.Errorf("%s: restored setting = %+v, want %+v", name, got, want)
+		}
+		if !restored.CanContinue(setting) {
+			t.Errorf("%s: the game cannot continue with its own setting", name)
+		}
+		for otherName, other := range changes {
+			if otherName == name {
+				continue
+			}
+			different := domain.NewReversiSetting()
+			other(different)
+			if restored.CanContinue(different) {
+				t.Errorf("a game with %q changed continues with the setting for %q", name, otherName)
+			}
+		}
+	}
+}
+
 // TestInvalidGameCookie checks that a damaged or edited cookie counts as a lost game.
 func TestInvalidGameCookie(t *testing.T) {
 	app, err := NewReversiWeb("../../../public", t.TempDir())
