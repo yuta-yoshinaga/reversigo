@@ -49,7 +49,7 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
-- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs; Render's own status is not proof.
+- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs, and `scripts/land.sh` merges and checks in one step; Render's own status is not proof.
 - A push to `develop` also publishes the Go documentation at https://yuta-yoshinaga.github.io/reversigo/ (`.github/workflows/godoc.yml`).
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - Renovate (`renovate.json`) opens the dependency updates every Monday, and Dependabot only the security fixes. A person merges both. No check on a pull request tries the "release actions" group.
