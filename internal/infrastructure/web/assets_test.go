@@ -4,10 +4,14 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 var (
@@ -109,5 +113,53 @@ func TestStorageKeys(t *testing.T) {
 	want := map[string]int{"getItem appSetting-go": 1, "setItem appSetting-go": 2, "getItem record-go": 1, "setItem record-go": 1}
 	if !maps.Equal(counts, want) {
 		t.Errorf("storage calls = %v, want %v", counts, want)
+	}
+}
+
+// TestAssetsAreRevalidated checks that a browser asks for changes before it uses
+// a stored file. An unchanged file is not sent again, and a changed one is, even
+// when a rollback made it older.
+func TestAssetsAreRevalidated(t *testing.T) {
+	dir := t.TempDir()
+	app, err := NewReversiWeb(dir, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	deploy := func(content string, modified time.Time) {
+		t.Helper()
+		for _, name := range []string{"index.html", "func.js"} {
+			file := filepath.Join(dir, name)
+			if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chtimes(file, modified, modified); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	now := time.Now()
+	for _, path := range []string{"/", "/func.js"} {
+		stored := http.Header{}
+		get := func(status int, body string) {
+			t.Helper()
+			request := httptest.NewRequest(http.MethodGet, path, nil)
+			request.Header.Set("If-None-Match", stored.Get("ETag"))
+			request.Header.Set("If-Modified-Since", stored.Get("Last-Modified"))
+			response := httptest.NewRecorder()
+			app.Handler().ServeHTTP(response, request)
+			if response.Code != status || response.Body.String() != body {
+				t.Errorf("GET %s = %d %q, want %d %q", path, response.Code, response.Body, status, body)
+			}
+			if got := response.Header().Get("Cache-Control"); got != "no-cache" {
+				t.Errorf("GET %s: Cache-Control = %q, want no-cache", path, got)
+			}
+			stored = response.Header()
+		}
+		deploy("new", now)
+		get(http.StatusOK, "new")
+		get(http.StatusNotModified, "")
+		stored.Set("Last-Modified", now.UTC().Format(http.TimeFormat))
+		deploy("old", now.Add(-time.Hour))
+		get(http.StatusOK, "old")
 	}
 }
