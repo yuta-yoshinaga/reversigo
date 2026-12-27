@@ -33,6 +33,8 @@ type ReversiPlay struct {
 	GameEndSts int             //!< ゲーム終了ステータス
 	PlayLock   int             //!< プレイロック
 	Events     []ReversiEvent  //!< 描画イベント
+	Undone     bool            //!< 待ったを使った
+	Partial    bool            //!< 途中の盤から再開し、それまでの手順が分からない
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -645,6 +647,7 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 		r.ExecMessage(LC_MSG_ERASE_INFO_ALL, nil)
 	}
 	r.sendLastMove()
+	r.sendMoves()
 	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_COL, nil)
 	// *** メッセージ送信 *** //
@@ -678,6 +681,8 @@ func (r *ReversiPlay) Reset() {
 	}
 	r.PlayLock = 1
 	r.GameEndSts = 0
+	r.Undone = false
+	r.Partial = false
 	r.DrawUpdateForcibly(r.Setting.GetmAssist())
 	// *** 終了通知 *** //
 	// *** メッセージ送信 *** //
@@ -962,7 +967,10 @@ func (r *ReversiPlay) TakeEvents() []ReversiEvent {
 }
 
 // Play executes a move using the game rules.
-func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
+func (r *ReversiPlay) Play(y, x int) {
+	r.ReversiPlay(y, x)
+	r.sendMoves()
+}
 
 // Redraw records events that draw the whole board without changing the game.
 func (r *ReversiPlay) Redraw() {
@@ -995,14 +1003,19 @@ func (r *ReversiPlay) sendResult() {
 	}
 	result := ReversiEvent{Kind: GameResult, Sts: winner}
 	if r.Setting.GetmMode() == DEF_MODE_ONE {
-		result.Player, result.Level = r.CurColor, r.Setting.GetmType()
+		if r.Undone {
+			// Without a player, the page does not count the game.
+			text += "\n待ったを使ったので、戦績には数えません。"
+		} else {
+			result.Player, result.Level = r.CurColor, r.Setting.GetmType()
+		}
 	}
 	r.Events = append(r.Events, result)
 	r.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = "+strconv.Itoa(black)+" プレイヤー2 = "+strconv.Itoa(white)+"\n"+text)
 }
 
 // sendLastMove records the square of the last move. The end animation sorts the
-// stones, and a game restored from the cookie has no history: then there is none.
+// stones, and a Partial game can have no moves yet: then there is none.
 func (r *ReversiPlay) sendLastMove() {
 	event := ReversiEvent{Kind: LastMove, Y: -1, X: -1}
 	sorted := r.Ended() && r.Setting.GetmEndAnim() == DEF_END_ANIM_ON

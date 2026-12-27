@@ -15,6 +15,8 @@ type ReversiGame interface {
 	Redraw()
 	// Play makes a move at the given board coordinates.
 	Play(y, x int)
+	// Undo takes back the last move and draws the whole board.
+	Undo()
 	// TakeEvents returns and clears events produced by the game.
 	TakeEvents() []domain.ReversiEvent
 }

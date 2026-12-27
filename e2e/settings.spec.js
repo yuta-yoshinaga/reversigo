@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, COMMANDS } = require('./fixtures');
 
 test('applied settings survive a reload', async ({ game, page }) => {
   await game.open();
@@ -21,7 +21,7 @@ test('applied settings survive a reload', async ({ game, page }) => {
 });
 
 const CLOSE = {
-  'the cancel button': (page) => page.locator('#appMenuModal .btn-default').click(),
+  'the cancel button': (page) => page.locator('#appMenuModal .choose .btn-default').click(),
   'the close button': (page) => page.locator('#appMenuModal .close').click(),
   Escape: (page) => page.keyboard.press('Escape'),
   'a click outside': (page) => page.mouse.click(5, 300),
@@ -76,15 +76,96 @@ test('changing only the theme and the colors keeps the game', async ({ game, pag
   await expect(page.locator('.stone_white').first()).toHaveCSS('background-color', 'rgb(255, 0, 0)');
 });
 
-test('changing how the game is played starts a new game', async ({ game }) => {
-  await game.open({ Mode: 1, speed: 'fast' });
-  await game.expectScore(2, 2);
-  await game.play(2, 4);
-  await game.expectScore(4, 1);
-  await game.openSettings();
-  await game.choose('mAssist', '0');
-  await game.apply();
-  await game.expectScore(2, 2);
+test.describe('changing how the game is played', () => {
+  const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('appSetting-go')));
+
+  test.beforeEach(async ({ game }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.expectScore(2, 2);
+  });
+
+  test('starts a new game at once when no move was made', async ({ game, page }) => {
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    await game.expectScore(2, 2);
+    expect(game.commands).toEqual(['resume', 'setSetting']);
+    expect((await saved(page)).Assist).toBe(0);
+  });
+
+  test('a double click on a small phone does not answer the question', async ({ game, page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(game.square(0, 0)).toHaveCSS('width', '38.75px'); // The squares have stopped moving.
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await page.locator('#appMenuModal .apply').dblclick();
+    await expect(page.getByRole('button', { name: '新しく始める' })).toBeEnabled();
+    await expect(page.locator('#appMenuModal')).toBeVisible();
+    expect(game.commands).toEqual([]);
+    await game.expectScore(4, 1);
+  });
+
+  test('asks first while it is not known whether a game goes on', async ({ game, page }) => {
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await page.route(COMMANDS, (route) => route.abort());
+    await page.reload();
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await page.locator('#appMenuModal .apply').click();
+    await page.getByRole('button', { name: '設定に戻る' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#appMenuModal')).toBeHidden();
+    await page.locator('.reset').click();
+    await page.getByRole('button', { name: '対局を続ける' }).click();
+    expect(game.commands).toEqual([]);
+    await game.play(0, 0); // Connects again.
+    await game.expectScore(4, 1);
+  });
+
+  test('asks first during a game', async ({ game, page }) => {
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    const before = await saved(page);
+    game.commands.length = 0;
+    const dialog = page.locator('#appMenuModal');
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.choose('mTheme', 'Darkly');
+    await dialog.locator('.apply').click();
+    const back = page.getByRole('button', { name: '設定に戻る' });
+    await expect(back).toBeFocused();
+    expect(await saved(page)).toEqual(before);
+    // Going back keeps the choices, and closing the dialog drops them.
+    await back.click();
+    await expect(game.chosen('mAssist')).toHaveValue('0');
+    await dialog.locator('.apply').click();
+    await expect(back).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect(await saved(page)).toEqual(before);
+    expect(game.commands).toEqual([]);
+    await page.reload();
+    await game.expectScore(4, 1);
+    // The next time, the dialog starts with the settings again.
+    await game.openSettings();
+    await expect(back).toBeHidden();
+    await expect(game.chosen('mAssist')).toHaveValue('1');
+    await game.choose('mAssist', '0');
+    await dialog.locator('.apply').click();
+    await page.getByRole('button', { name: '新しく始める' }).click();
+    await expect(dialog).toBeHidden();
+    await game.expectScore(2, 2);
+    expect((await saved(page)).Assist).toBe(0);
+    await page.reload();
+    await game.expectScore(2, 2);
+  });
 });
 
 test('an unreadable color keeps the previous one', async ({ game, page }) => {
@@ -108,7 +189,7 @@ test('new colors apply while the CPU is still answering', async ({ game, page })
   // Both clicks fit into the second that the CPU waits.
   await page.evaluate(() => {
     document.querySelector('.square-wrapper[data-y="2"][data-x="4"]').click();
-    document.querySelector('#appMenuModal .btn-primary').click();
+    document.querySelector('#appMenuModal .apply').click();
   });
   await game.expectScore(3, 3);
   for (const stone of await page.locator('.stone_white').all()) {

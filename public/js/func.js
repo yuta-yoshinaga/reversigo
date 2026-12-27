@@ -13,7 +13,7 @@ $(document).ready(function() {
     var timers = [];
     var resultCounted = false; // この対局の結果を戦績に数えた
 
-    function callbacks(obj) {
+    function callbacks(obj, undone) {
         var wait_time = 0;
         var result = findResult(obj);
         drawing = true;
@@ -25,8 +25,13 @@ $(document).ready(function() {
                 if (param.Function == "ViewMsgDlg") {
                     if (result && param.Param1) showResult(param.Param1, param.Param2, result);
                     else viewMsgDlg(param.Param1, param.Param2, 3000);
+                } else if (param.Function == "Moves") {
+                    showMoves(param.Param1);
+                    // 押せなくなったボタンに残ると、キー操作の位置が失われる
+                    if (!param.Param2 && $('.undo').is(':focus')) $('.square-wrapper[tabindex="0"]').focus();
+                    $('.undo').prop('disabled', !param.Param2);
                 } else if (param.Function == "LastMove") {
-                    markLastMove(param.Param1, param.Param2);
+                    markLastMove(param.Param1, param.Param2, undone);
                 } else if (param.Function == "DrawSingle") {
                     drawSingle(param.Param1, param.Param2, param.Param3, param.Param4, param.Param5);
                 } else if (param.Function == "CurColMsg") {
@@ -107,20 +112,24 @@ $(document).ready(function() {
         }, connectionError);
     }
 
-    function reversiPlay(y, x) {
+    // *** 対局を進める（手を打つ、待ったをする） *** //
+    function command(data) {
         if (sending || drawing) return;
         if (!gameReady) {
             startGame();
             return;
         }
         // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
-        var data = boardStale ? { func: "redraw" } : { func: "reversiPlay", y: y, x: x };
-        send(data, function(response) {
+        var sent = boardStale ? { func: "redraw" } : data;
+        send(sent, function(response) {
             boardStale = false;
-            callbacks(response.Callbacks.Funcs);
+            callbacks(response.Callbacks.Funcs, sent.func == "undo");
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
+                var focused = $('.square-wrapper:focus');
+                var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
                 appInit();
+                if (at) squareAt(at[0], at[1]).focus();
                 newGame();
                 viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
             } else {
@@ -154,7 +163,7 @@ $(document).ready(function() {
     var lReversiSetting = storage.getItem('appSetting-go');
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
     else storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-    setColors(reversiSetting, new ReversiSetting());
+    setColors(reversiSetting, reversiSetting, new ReversiSetting());
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
@@ -165,16 +174,53 @@ $(document).ready(function() {
     // *** マスを用意 *** //
     appInit();
     startGame();
+    // *** 対局の途中か。最初の 4 個より石が多ければ、手が進んでいる *** //
+    function playing() {
+        // 最初の応答が来るまでは、続きの対局があるかもしれない
+        if (!gameReady) return startCommand == "resume";
+        return !resultCounted && $('.stone_black, .stone_white').length > 4;
+    }
     // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
         var curY = $(this).data('y');
-        reversiPlay(curY, curX);
+        command({ func: "reversiPlay", y: curY, x: curX });
+    });
+    // *** 盤のキー操作。Tab で止まるのは、最後にいた 1 マスだけ *** //
+    $('.reversi_field').on('focus', '.square-wrapper', function() {
+        $('.square-wrapper[tabindex="0"]').attr('tabindex', -1);
+        $(this).attr('tabindex', 0);
+    }).on('keydown', '.square-wrapper', function(e) {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        var y = $(this).data('y');
+        var x = $(this).data('x');
+        var last = reversiSetting.MasuCnt - 1;
+        var target = {
+            ArrowUp: [y - 1, x], ArrowDown: [y + 1, x], ArrowLeft: [y, x - 1], ArrowRight: [y, x + 1],
+            Home: [y, 0], End: [y, last]
+        }[e.key];
+        if (target) squareAt(target[0], target[1]).focus();
+        else if ((e.key == 'Enter' || e.key == ' ') && !e.originalEvent.repeat) $(this).click();
+        else if (e.key != 'Enter' && e.key != ' ') return;
+        e.preventDefault(); // 矢印とスペースで画面を動かさない
+    });
+    $('.reversi_field').on('click', '.undo', function() {
+        command({ func: "undo" });
+    });
+    // *** 戦績を消す。元に戻せないので確かめる *** //
+    $('#recordModal').on('click', '.clear', function() {
+        $('#recordModal').addClass('asking').find('.keep_record').focus();
+    }).on('click', '.keep_record, .clear_record', function() {
+        if ($(this).hasClass('clear_record')) {
+            storage.removeItem('record-go');
+            showRecord();
+        }
+        $('#recordModal').removeClass('asking').find('.clear').focus();
+    }).on('hidden.bs.modal', function() {
+        $('#recordModal').removeClass('asking');
     });
     $('.reversi_field').on('click', '.reset', function() {
-        // *** 対局の途中なら確かめる。最初の 4 個より石が多ければ、手が進んでいる *** //
-        var played = $('.stone_black, .stone_white').length > 4;
-        if (gameReady && played && !resultCounted) $('#resetModal').modal('show');
+        if (playing()) $('#resetModal').modal('show');
         else newGame();
     });
     $('#resetModal').on('shown.bs.modal', function() {
@@ -182,57 +228,82 @@ $(document).ready(function() {
     }).on('hidden.bs.modal', function() {
         $('.reset').focus();
     }).on('click', '.btn-primary', newGame);
-    $('#appMenuModal').on('click', '.btn-primary', function() {
-        var playedWith = playSettings();
-        reversiSetting.Mode = Number($("#mMode .active input").val());
-        reversiSetting.Type = Number($("#mType .active input").val());
-        reversiSetting.Player = Number($("#mPlayer .active input").val());
-        reversiSetting.Assist = Number($("#mAssist .active input").val());
-        reversiSetting.GameSpd = Number($("#mGameSpd .active input").val());
-        if (reversiSetting.GameSpd == DEF_GAME_SPD_FAST) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
-        } else if (reversiSetting.GameSpd == DEF_GAME_SPD_MID) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
-        } else if (reversiSetting.GameSpd == DEF_GAME_SPD_SLOW) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
+    // *** 設定画面で選んだ値を読む *** //
+    function chosenSetting() {
+        var setting = $.extend({}, reversiSetting);
+        setting.Mode = Number($("#mMode .active input").val());
+        setting.Type = Number($("#mType .active input").val());
+        setting.Player = Number($("#mPlayer .active input").val());
+        setting.Assist = Number($("#mAssist .active input").val());
+        setting.GameSpd = Number($("#mGameSpd .active input").val());
+        if (setting.GameSpd == DEF_GAME_SPD_FAST) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
+        } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
+        } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
         }
-        reversiSetting.EndAnim = Number($("#mEndAnim .active input").val());
-        reversiSetting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
-        if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_6) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_6_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_8) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_8_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_10) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_10_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_12) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_12_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_14) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_14_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_16) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_16_VAL;
+        setting.EndAnim = Number($("#mEndAnim .active input").val());
+        setting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
+        if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
+            setting.MasuCnt = DEF_MASU_CNT_6_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_8) {
+            setting.MasuCnt = DEF_MASU_CNT_8_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_10) {
+            setting.MasuCnt = DEF_MASU_CNT_10_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_12) {
+            setting.MasuCnt = DEF_MASU_CNT_12_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_14) {
+            setting.MasuCnt = DEF_MASU_CNT_14_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
+            setting.MasuCnt = DEF_MASU_CNT_16_VAL;
         }
-
-        reversiSetting.Theme = $("#mTheme .active input").val();
-        set_theme(reversiSetting.Theme);
-
-        setColors({
+        setting.Theme = $("#mTheme .active input").val();
+        setColors(setting, {
             PlayerColor1: $('#mPlayerColor1 input').val(),
             PlayerColor2: $('#mPlayerColor2 input').val(),
             BackGroundColor: $('#mBackGroundColor input').val(),
             BorderColor: $('#mBorderColor input').val()
         }, reversiSetting);
+        return setting;
+    }
 
+    // *** 選んだ設定を保存して使う *** //
+    function applySetting(setting) {
+        var newPlay = playSettings(setting) !== playSettings(reversiSetting);
+        reversiSetting = setting;
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-        if (playSettings() === playedWith) {
+        $('#appMenuModal').modal('hide');
+        set_theme(reversiSetting.Theme);
+        if (!newPlay) {
             // *** 見た目だけの変更なら対局を続ける *** //
             redrawSquares();
             return;
         }
         appInit();
         newGame();
+    }
+
+    $('#appMenuModal').on('click', '.apply', function() {
+        var setting = chosenSetting();
+        if (playing() && playSettings(setting) !== playSettings(reversiSetting)) {
+            // *** まだ保存しない。保存すると、再読み込みで今の対局を続けられなくなる *** //
+            $('#appMenuModal').addClass('asking').find('.back').focus();
+            // *** 「適用」を続けて 2 回押しても、確認に答えたことにしない *** //
+            var start = $('#appMenuModal .start').prop('disabled', true);
+            setTimeout(function() { start.prop('disabled', false); }, 700);
+        } else {
+            applySetting(setting);
+        }
+    });
+    $('#appMenuModal').on('click', '.start', function() {
+        applySetting(chosenSetting());
+    });
+    $('#appMenuModal').on('click', '.back', function() {
+        $('#appMenuModal').removeClass('asking').find('.apply').focus();
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
         // *** デフォルト設定（適用するまで反映しない） *** //
@@ -241,6 +312,8 @@ $(document).ready(function() {
     // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
         // *** 適用せずに閉じたら元の設定に戻す *** //
+        $('#appMenuModal').removeClass('asking');
+        $('.setting').focus(); // 盤ごと作り直されたあとも、キー操作の位置を保つ
         set_menu_ui(reversiSetting);
     });
 
@@ -329,6 +402,7 @@ function set_menu_ui(setting) {
     ele = $('#mEndAnim input[value="' + Number(setting.EndAnim) + '"]').parent().addClass('active');
     ele = $('#mMasuCntMenu input[value="' + Number(setting.MasuCntMenu) + '"]').parent().addClass('active');
     ele = $('#mTheme input[value="' + setting.Theme + '"]').parent().addClass('active');
+    $('#appMenuModal .appMenuGrp .active input').prop('checked', true);
     ele = $('#mPlayerColor1 input').attr('value', setting.PlayerColor1);
     ele = $('#mPlayerColor1 input').minicolors('value', setting.PlayerColor1);
     ele = $('#mPlayerColor2 input').attr('value', setting.PlayerColor2);
@@ -340,22 +414,21 @@ function set_menu_ui(setting) {
 }
 
 // *** 対局の進み方に関わる設定（テーマと色は含まない） *** //
-function playSettings() {
-    var s = reversiSetting;
+function playSettings(s) {
     return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
 }
 
 // *** 色を設定する。色として読めない値の代わりに fallback の色を使う *** //
-function setColors(colors, fallback) {
+function setColors(setting, colors, fallback) {
     ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
         var valid = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
-        reversiSetting[key] = valid ? colors[key] : fallback[key];
+        setting[key] = valid ? colors[key] : fallback[key];
     });
 }
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
+    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
@@ -392,12 +465,13 @@ function placeMessages(below, beside) {
 
 function appInit() {
     $('.reversi_field').empty();
+    var board = $('<div class="board" role="grid" aria-label="盤。矢印キーで動き、Enter で石を置きます"><\/div>').appendTo('.reversi_field');
     for (var i = 0; i < reversiSetting.MasuCnt; i++) {
-        var row = $('<div class="my_row"><\/div>');
+        var row = $('<div class="my_row" role="row"><\/div>');
         row.addClass('pos_row' + String(i));
-        $('.reversi_field').append(row);
+        board.append(row);
         for (var j = 0; j < reversiSetting.MasuCnt; j++) {
-            var ele = $('<div class="square-wrapper"><div class="spacer"><div class="content"><\/div><\/div><\/div>');
+            var ele = $('<div class="square-wrapper" role="gridcell" tabindex="-1"><div class="spacer"><div class="content"><\/div><\/div><\/div>');
             ele.addClass('pos_x' + String(j));
             ele.addClass('pos_y' + String(i));
             ele.attr('data-x', String(j));
@@ -414,7 +488,11 @@ function appInit() {
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
     buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
+    showMoves('');
     drawAll();
+    board.find('.square-wrapper').first().attr('tabindex', 0);
     set_masu_size_squer();
 }
 
@@ -432,6 +510,7 @@ function redrawSquares() {
         $(this).css('border-color', reversiSetting.BorderColor);
         drawSingle.apply(null, $(this).data('drawn'));
     });
+    showMoves($('#recordModal').data('moves'));
 }
 
 // *** メッセージを盤の上に出す。duration ミリ秒で消える。0 なら残り、閉じるボタンが付く *** //
@@ -447,10 +526,37 @@ function viewMsgDlg(title, msg, duration) {
     return ele.appendTo('.game_msgs');
 }
 
+function squareAt(y, x) {
+    return $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
+}
+
+// *** マスの名前。左上が a1 *** //
+function squareName(y, x) {
+    return String.fromCharCode(97 + Number(x)) + (Number(y) + 1);
+}
+
 // *** 直前に置かれた石に印を付ける（-1 なら印を消す） *** //
-function markLastMove(y, x) {
+function markLastMove(y, x, undone) {
     $('.last_move').removeClass('last_move');
-    $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]').addClass('last_move');
+    var square = squareAt(y, x).addClass('last_move');
+    var sts = square.length ? square.data('drawn')[2] : 0;
+    var text = '';
+    if (undone) text = '待ったをしました。' + (sts ? '直前の手は プレイヤー' + sts + 'の ' + squareName(y, x) + ' です' : '');
+    else if (sts) text = 'プレイヤー' + sts + 'が ' + squareName(y, x) + ' に置きました';
+    $('.last_move_text').text(text);
+}
+
+// *** 棋譜を出す。"1e3 2f3" は、プレイヤー1がe3、プレイヤー2がf3 *** //
+function showMoves(text) {
+    var moves = text ? text.split(' ') : [];
+    $('#recordModal').data('moves', text);
+    $('#recordModal .no_moves').toggle(!moves.length);
+    $('#recordModal .moves').empty().append(moves.map(function(move) {
+        var player = Number(move.charAt(0));
+        if (!player) return $('<li class="unknown"><\/li>').text('ここまでの手は残っていません');
+        var stone = $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
+        return $('<li><\/li>').append(stone, $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
+    }));
 }
 
 // *** 戦績（CPUの強さごとの勝ち、負け、引き分け） *** //
@@ -508,9 +614,11 @@ function showRecord() {
 }
 
 function drawSingle(y, x, sts, bk, text) {
-    var tgtEle = $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
+    var tgtEle = squareAt(y, x);
     var tgtEle2 = tgtEle.find('.content');
     tgtEle.data('drawn', [y, x, sts, bk, text]);
+    var state = Number(sts) ? 'プレイヤー' + sts + 'の石' : Number(bk) ? '置けます' : '空き';
+    tgtEle.attr('aria-label', squareName(y, x) + ' ' + state);
     // *** 石の状態変更 *** //
     if (sts == REVERSI_STS_NONE) {
         tgtEle2.removeClass('stone_white');

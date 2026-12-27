@@ -1,6 +1,9 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Board returns the stones row by row.
 func (r *ReversiPlay) Board() []int {
@@ -26,14 +29,13 @@ func (r *ReversiPlay) CanContinue(setting *ReversiSetting) bool {
 }
 
 // RestoreReversiPlay rebuilds an unfinished game from its setting, its board as
-// returned by Board, and the color to move. The values can come from the
-// player's browser, so it rejects everything the game cannot be played from.
+// returned by Board, and the color to move. Its earlier moves are not known. The
+// values can come from the player's browser, so it rejects everything the game
+// cannot be played from.
 func RestoreReversiPlay(setting *ReversiSetting, board []int, turn int) (*ReversiPlay, error) {
-	if err := setting.Validate(); err != nil {
+	game, err := newSavedGame(setting)
+	if err != nil {
 		return nil, err
-	}
-	if setting.Type < DEF_TYPE_EASY || setting.Type > DEF_TYPE_HARD {
-		return nil, fmt.Errorf("invalid Type value %d", setting.Type)
 	}
 	size := setting.MasuCnt
 	if len(board) != size*size {
@@ -49,23 +51,47 @@ func RestoreReversiPlay(setting *ReversiSetting, board []int, turn int) (*Revers
 			return nil, fmt.Errorf("no stone at the center square %d,%d", y, x)
 		}
 	}
-	if turn != REVERSI_STS_BLACK && turn != REVERSI_STS_WHITE {
-		return nil, fmt.Errorf("invalid turn %d", turn)
+	// Without a move there is nothing unknown.
+	game.Reversi.Reset()
+	if turn != REVERSI_STS_BLACK || !slices.Equal(board, game.Board()) {
+		game.Reversi.setBoard(board)
+		game.Partial = true
 	}
-	if setting.Mode == DEF_MODE_ONE && turn != setting.Player {
-		return nil, fmt.Errorf("turn %d is the CPU's", turn)
+	if err := game.setTurn(turn); err != nil {
+		return nil, err
+	}
+	return game, nil
+}
+
+// newSavedGame returns a game with a saved setting and an empty board.
+func newSavedGame(setting *ReversiSetting) (*ReversiPlay, error) {
+	if err := setting.Validate(); err != nil {
+		return nil, err
+	}
+	if setting.Type < DEF_TYPE_EASY || setting.Type > DEF_TYPE_HARD {
+		return nil, fmt.Errorf("invalid Type value %d", setting.Type)
 	}
 	game := NewReversiPlay()
 	game.Setting.Copy(setting)
 	game.applyGameSpd()
-	game.Reversi.SetMasuCnt(size)
-	game.Reversi.setBoard(board)
-	game.CurColor = turn
-	// Every reply leaves the turn with a color that can move, or ends the game.
-	if game.Reversi.GetColorEna(turn) != 0 {
-		return nil, fmt.Errorf("color %d has no legal move", turn)
-	}
+	game.Reversi.SetMasuCnt(setting.MasuCnt)
 	return game, nil
+}
+
+// setTurn sets the color to move in a saved game.
+func (r *ReversiPlay) setTurn(turn int) error {
+	if turn != REVERSI_STS_BLACK && turn != REVERSI_STS_WHITE {
+		return fmt.Errorf("invalid turn %d", turn)
+	}
+	if r.Setting.Mode == DEF_MODE_ONE && turn != r.Setting.Player {
+		return fmt.Errorf("turn %d is the CPU's", turn)
+	}
+	// Every reply leaves the turn with a color that can move, or ends the game.
+	if r.Reversi.GetColorEna(turn) != 0 {
+		return fmt.Errorf("color %d has no legal move", turn)
+	}
+	r.CurColor = turn
+	return nil
 }
 
 // setBoard replaces all stones and recalculates the legal moves.

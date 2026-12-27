@@ -7,5 +7,8 @@ module.exports = defineConfig({
   timeout: 30000,
   reporter: 'list',
   use: { trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } }, // The engine of every browser on an iPhone.
+  ],
 });
