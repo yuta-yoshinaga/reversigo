@@ -4,3 +4,4 @@
 docs
 **/testdata
 **/*_test.go
+e2e
