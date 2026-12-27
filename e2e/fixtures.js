@@ -1,0 +1,156 @@
+const { test: base, expect } = require('@playwright/test');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+
+const COMMANDS = '**/FrontController';
+
+// The settings that the dialog stores for each game speed.
+const SPEEDS = {
+  fast: { GameSpd: 0, PlayCpuInterVal: 0, PlayDrawInterVal: 0 },
+  normal: { GameSpd: 1, PlayCpuInterVal: 500, PlayDrawInterVal: 50 },
+  slow: { GameSpd: 2, PlayCpuInterVal: 1000, PlayDrawInterVal: 100 },
+};
+
+
+async function freePort() {
+  const probe = net.createServer().listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const { port } = probe.address();
+  probe.close();
+  await once(probe, 'close');
+  return port;
+}
+
+class Server {
+  async start() {
+    this.port ??= await freePort();
+    this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reversigo-e2e-'));
+    this.process = spawn(path.join(__dirname, '.bin', 'server'), [], {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, PORT: String(this.port), TMPDIR: this.dir },
+      stdio: 'ignore',
+    });
+    await expect.poll(() => fetch(this.url).then((r) => r.status, () => 0)).toBe(200);
+  }
+
+  async stop() {
+    const exited = once(this.process, 'exit');
+    this.process.kill();
+    await exited;
+    fs.rmSync(this.dir, { recursive: true, force: true });
+  }
+
+  // A restart loses every stored game, as on Render.
+  async restart() {
+    await this.stop();
+    await this.start();
+  }
+
+  get url() {
+    return `http://127.0.0.1:${this.port}/`;
+  }
+}
+
+class Game {
+  constructor(page, server) {
+    this.page = page;
+    this.server = server;
+    this.dialogs = [];
+    this.commands = [];
+    this.errors = [];
+    page.on('dialog', (dialog) => {
+      this.dialogs.push(dialog.message());
+      return dialog.dismiss();
+    });
+    page.on('pageerror', (error) => this.errors.push(error.message));
+    page.on('request', (request) => {
+      if (request.url().endsWith('/FrontController')) {
+        this.commands.push(new URLSearchParams(request.postData()).get('func'));
+      }
+    });
+  }
+
+  // open loads the page. The settings replace the defaults the first time only.
+  // speed is 'fast', 'normal' or 'slow': the CPU waits for 0, 0.5 or 1 second.
+  async open({ speed = 'normal', ...settings } = {}) {
+    Object.assign(settings, SPEEDS[speed]);
+    await this.page.addInitScript((values) => {
+      if (localStorage.getItem('appSetting-go')) return;
+      document.addEventListener('DOMContentLoaded', () => {
+        localStorage.setItem('appSetting-go', JSON.stringify({ ...new ReversiSetting(), ...values }));
+      });
+    }, settings);
+    await this.page.goto(this.server.url);
+  }
+
+  square(y, x) {
+    return this.page.locator(`.square-wrapper[data-y="${y}"][data-x="${x}"]`);
+  }
+
+  play(y, x) {
+    return this.square(y, x).click();
+  }
+
+  // stones returns the drawn stones as "y,x" with their color.
+  stones() {
+    return this.page.locator('.square-wrapper').evaluateAll((squares) =>
+      squares
+        .map((s) => [s, s.querySelector('.stone_black') ? 'B' : s.querySelector('.stone_white') ? 'W' : '.'])
+        .filter(([, color]) => color !== '.')
+        .map(([s, color]) => `${s.dataset.y},${s.dataset.x}${color}`)
+        .join(' '),
+    );
+  }
+
+  status() {
+    return this.page.locator('.cur_sts_msg');
+  }
+
+  turn() {
+    return this.page.locator('.cur_col_msg');
+  }
+
+  async expectScore(black, white) {
+    await expect(this.status()).toHaveText(`プレイヤー1 = ${black} プレイヤー2 = ${white}`);
+  }
+
+  async openSettings() {
+    await this.page.locator('.setting').click();
+    await expect(this.page.locator('#appMenuModal')).toHaveClass(/\bin\b/);
+    // Bootstrap ignores a close request until the dialog has faded in.
+    await expect(this.page.locator('#appMenuModal .modal-dialog')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  }
+
+  choose(group, value) {
+    return this.page.locator(`#${group} label`, { has: this.page.locator(`input[value="${value}"]`) }).click();
+  }
+
+  chosen(group) {
+    return this.page.locator(`#${group} .active input`);
+  }
+
+  async apply() {
+    await this.page.locator('#appMenuModal .btn-primary').click();
+    await expect(this.page.locator('#appMenuModal')).toBeHidden();
+  }
+}
+
+const test = base.extend({
+  server: async ({}, use) => {
+    const server = new Server();
+    await server.start();
+    await use(server);
+    await server.stop();
+  },
+  game: async ({ page, server }, use) => {
+    const game = new Game(page, server);
+    await use(game);
+    expect(game.errors, 'errors in the page').toEqual([]);
+  },
+});
+
+module.exports = { test, expect, COMMANDS };
