@@ -14,7 +14,7 @@ type ReversiPlay struct {
 	Cpu        []*ReversiPoint // the work area of the normal CPU for squares that are not next to a corner
 	Edge       []*ReversiPoint // the work area of the normal CPU for squares next to a corner
 	GameEndSts int             // 1 once the end of the game was announced, otherwise 0
-	PlayLock   int             // 1 while moves are not accepted, otherwise 0
+	PlayLock   int             // 1 while a move is being processed, otherwise 0, also after the end of the game
 	Events     []ReversiEvent  // the recorded events that TakeEvents has not returned yet
 	Undone     bool            // whether a move was taken back in this game
 	Partial    bool            // whether the game was resumed from a board without its earlier moves
@@ -106,12 +106,14 @@ func (r *ReversiPlay) SetmGameEndSts(mGameEndSts int) {
 	r.GameEndSts = mGameEndSts
 }
 
-// GetmPlayLock returns 1 while moves are not accepted, otherwise 0.
+// GetmPlayLock returns 1 while a move is being processed, otherwise 0, also
+// after the end of the game.
 func (r ReversiPlay) GetmPlayLock() int {
 	return r.PlayLock
 }
 
-// SetmPlayLock sets 1 while moves are not accepted, otherwise 0.
+// SetmPlayLock sets 1 while a move is being processed, otherwise 0, also after
+// the end of the game.
 func (r *ReversiPlay) SetmPlayLock(mPlayLock int) {
 	r.PlayLock = mPlayLock
 }
@@ -236,8 +238,8 @@ func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 	}
 }
 
-// ReversiPlayEnd runs the end animation, stops further moves and records the
-// result. Only the first call in a game has an effect.
+// ReversiPlayEnd records the end animation and the result. Only the first call
+// in a game has an effect.
 func (r *ReversiPlay) ReversiPlayEnd() {
 	if r.GameEndSts == 0 {
 		r.GameEndSts = 1
@@ -571,7 +573,7 @@ func (r *ReversiPlay) GameEndAnimExec() int {
 	return ret
 }
 
-// SendDrawMsg records an event that draws one square.
+// SendDrawMsg records an event that draws one square, like SendDrawInfoMsg.
 func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
@@ -591,7 +593,8 @@ func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 }
 
 // ExecMessage records the events for one of the LC_MSG values. The values for
-// a single square need msgPoint; the others ignore it.
+// a single square need msgPoint; the others ignore it. LC_MSG_DRAW_END records
+// nothing and sets PlayLock to 0.
 func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	var dMode int
 	var dBack int

@@ -82,12 +82,12 @@ var DEF_MASU_CNT_14 int = 4
 // side.
 var DEF_MASU_CNT_16 int = 5
 
-// DEF_MASU_CNT_18 is the menu position of a board with 18 squares on each
-// side.
+// DEF_MASU_CNT_18 stands for a board with 18 squares on each side, which the
+// menu of the page does not offer.
 var DEF_MASU_CNT_18 int = 6
 
-// DEF_MASU_CNT_20 is the menu position of a board with 20 squares on each
-// side.
+// DEF_MASU_CNT_20 stands for a board with 20 squares on each side, which the
+// menu of the page does not offer.
 var DEF_MASU_CNT_20 int = 7
 
 // DEF_MASU_CNT_6_VAL is the number of squares on each side of a 6x6 board.
@@ -135,7 +135,8 @@ var REVERSI_STS_MAX int = 2
 // REVERSI_MASU_CNT is the usual number of squares on each side.
 var REVERSI_MASU_CNT int = 8
 
-// LC_MSG_DRAW is the message that draws one square.
+// LC_MSG_DRAW is the message that draws one square. It does the same as
+// LC_MSG_DRAW_INFO.
 var LC_MSG_DRAW int = 0
 
 // LC_MSG_ERASE is the message that draws one square as empty.
@@ -149,7 +150,8 @@ var LC_MSG_DRAW_INFO int = 2
 // move mark.
 var LC_MSG_ERASE_INFO int = 3
 
-// LC_MSG_DRAW_ALL is the message that draws all squares.
+// LC_MSG_DRAW_ALL is the message that draws all squares. It does the same as
+// LC_MSG_DRAW_INFO_ALL.
 var LC_MSG_DRAW_ALL int = 4
 
 // LC_MSG_ERASE_ALL is the message that draws all squares as empty.

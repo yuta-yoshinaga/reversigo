@@ -762,7 +762,8 @@ func (r *Reversi) SetMasuSts(color int, y int, x int) int {
 
 // SetMasuStsForcibly changes one square without applying the rules: it flips
 // nothing, does not update the legal moves or the stone counts, and does not
-// add to the history. The square must be on the board. It always returns 0.
+// add to the history. Like a move, it first copies the board to MasuStsOld.
+// The square must be on the board. It always returns 0.
 func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 	ret := 0
 	for i := 0; i < r.MasuCntMax; i++ {
@@ -774,7 +775,8 @@ func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 
 // SetMasuCnt changes the number of squares on each side, and resets the board
 // if the size is different. It returns 0, or -1 without changing anything if
-// cnt is negative or more than the maximum.
+// cnt is negative or more than the maximum. It panics if cnt is 0 or 1,
+// because the starting stones do not fit.
 func (r *Reversi) SetMasuCnt(cnt int) int {
 	ret := -1
 	chg := 0
@@ -845,10 +847,12 @@ func (r Reversi) GetHistoryCnt() int {
 	return r.MasuHistCur
 }
 
-// CheckEdge helps the normal CPU to judge a square next to a corner. It
-// follows the line from the corner through the square and returns 1 if the
-// line has a stone of color, with no opposing stone between the first one and
-// the next empty square. Otherwise, and for all other squares, it returns 0.
+// CheckEdge helps the normal CPU to judge a square next to a corner. It scans
+// from the square away from the corner and returns 1 if it finds a stone of
+// color, with no opposing stone between the first one and the next empty
+// square or the end of the scan. Otherwise, and for all other squares, it
+// returns 0. It does not look at the corner itself. Scans that go down to row
+// 0 or column 0 stop before the last square.
 func (r Reversi) CheckEdge(color int, y int, x int) int {
 	style := 0
 	flg1 := 0
