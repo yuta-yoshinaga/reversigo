@@ -173,6 +173,7 @@ test('reset during the CPU turn draws only the new game', async ({ game, page })
 });
 
 test('a finished game shows the result and is not continued', async ({ game, page }) => {
+  test.slow(); // A whole game: 32 clicks.
   await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
   await game.expectScore(2, 2);
   const over = () => game.messages.some((message) => message.startsWith('ゲーム終了'));
@@ -180,7 +181,7 @@ test('a finished game shows the result and is not continued', async ({ game, pag
     const next = page.locator('.cell_back_blue, .cell_back_red').first();
     const before = await game.status().textContent();
     await next.click();
-    await expect.poll(async () => over() || (await game.status().textContent()) !== before).toBe(true);
+    await expect.poll(async () => over() || (await game.status().textContent()) !== before, { intervals: [50] }).toBe(true);
   }
   expect(over()).toBe(true);
   await page.reload();

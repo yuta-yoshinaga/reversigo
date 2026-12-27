@@ -1,7 +1,24 @@
 var reversiSetting = new ReversiSetting();
 var storage = localStorage;
 
-$(document).ready(function() {
+// *** 画面を置くサイトごとの違い。Reversi.start の第 2 引数で変えられる *** //
+var siteOptions = {
+    url: './FrontController', // 命令の送り先
+    assets: './', // css/theme がある場所
+    storage: 'go' // 保存する名前の末尾
+};
+
+var Reversi = {
+    // *** element の中に画面を作って始める。1 ページに 1 つだけ *** //
+    start: function(element, options) {
+        $.extend(siteOptions, options);
+        $(element).html(REVERSI_MARKUP);
+        $(startPage);
+        $(window).on('load', set_masu_size_squer);
+    }
+};
+
+function startPage() {
     var sending = false; // 応答待ち
     var drawing = false; // 応答の描画中
     var gameReady = false; // サーバーで画面の設定の対局が始まっている
@@ -60,7 +77,7 @@ $(document).ready(function() {
             $('.net_msg').show();
         }, 500);
         $.ajax({
-            url: "./FrontController",
+            url: siteOptions.url,
             type: 'POST',
             dataType: 'json',
             timeout: 90000, // 停止中のサーバーは起動に時間がかかる
@@ -160,9 +177,9 @@ $(document).ready(function() {
         });
     });
     // storage.clear();
-    var lReversiSetting = storage.getItem('appSetting-go');
+    var lReversiSetting = storage.getItem('appSetting-' + siteOptions.storage);
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
-    else storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+    else storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
     setColors(reversiSetting, reversiSetting, new ReversiSetting());
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
@@ -212,7 +229,7 @@ $(document).ready(function() {
         $('#recordModal').addClass('asking').find('.keep_record').focus();
     }).on('click', '.keep_record, .clear_record', function() {
         if ($(this).hasClass('clear_record')) {
-            storage.removeItem('record-go');
+            storage.removeItem('record-' + siteOptions.storage);
             showRecord();
         }
         $('#recordModal').removeClass('asking').find('.clear').focus();
@@ -275,7 +292,7 @@ $(document).ready(function() {
     function applySetting(setting) {
         var newPlay = playSettings(setting) !== playSettings(reversiSetting);
         reversiSetting = setting;
-        storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+        storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
         $('#appMenuModal').modal('hide');
         set_theme(reversiSetting.Theme);
         if (!newPlay) {
@@ -327,11 +344,7 @@ $(document).ready(function() {
             set_masu_size_squer();
         }, 200);
     });
-});
-
-$(window).on('load', function() {
-    set_masu_size_squer();
-});
+}
 
 function cnvHexToRgb(hexVal) {
     var str = hexVal.toString();
@@ -428,7 +441,7 @@ function setColors(setting, colors, fallback) {
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
+    $('<link rel="stylesheet" media="screen">').attr('href', siteOptions.assets + 'css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
@@ -565,7 +578,7 @@ var RECORD_LEVELS = ['弱い', '普通', '強い'];
 function loadRecord() {
     var saved = null;
     try {
-        saved = JSON.parse(storage.getItem('record-go'));
+        saved = JSON.parse(storage.getItem('record-' + siteOptions.storage));
     } catch (e) {
         // 読めない戦績は 0 から数え直す
     }
@@ -588,7 +601,7 @@ function countResult(result) {
     var winner = Number(result.Param1);
     counts[winner == REVERSI_STS_NONE ? 'draw' : winner == player ? 'win' : 'lose']++;
     try {
-        storage.setItem('record-go', JSON.stringify(record));
+        storage.setItem('record-' + siteOptions.storage, JSON.stringify(record));
     } catch (e) {
         return; // 保存できなくても、結果の表示は続ける
     }
