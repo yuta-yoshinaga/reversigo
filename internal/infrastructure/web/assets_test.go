@@ -78,7 +78,7 @@ func TestIndexPageAssetsExist(t *testing.T) {
 		}
 	}
 
-	_, menu, found := strings.Cut(page, `id="mTheme"`)
+	_, menu, found := strings.Cut(fetch("/js/markup.js"), `id="mTheme"`)
 	if !found {
 		t.Fatal("the page has no theme menu")
 	}
@@ -93,7 +93,7 @@ func TestIndexPageAssetsExist(t *testing.T) {
 }
 
 // TestStorageKeys checks that the client saves its settings and its record
-// under the keys it reads at startup.
+// under the keys it reads at startup. The browser tests check the whole keys.
 func TestStorageKeys(t *testing.T) {
 	server := newTestServer(t)
 	response, err := http.Get(server.URL + "/js/func.js")
@@ -106,11 +106,11 @@ func TestStorageKeys(t *testing.T) {
 		t.Fatalf("read func.js: %v", err)
 	}
 	counts := map[string]int{}
-	call := regexp.MustCompile(`storage\.(getItem|setItem|removeItem)\(['"]([^'"]+)['"]`)
+	call := regexp.MustCompile(`storage\.(getItem|setItem|removeItem)\('([^']+)' \+ siteOptions\.storage`)
 	for _, match := range call.FindAllStringSubmatch(string(body), -1) {
 		counts[match[1]+" "+match[2]]++
 	}
-	want := map[string]int{"getItem appSetting-go": 1, "setItem appSetting-go": 2, "getItem record-go": 1, "setItem record-go": 1, "removeItem record-go": 1}
+	want := map[string]int{"getItem appSetting-": 1, "setItem appSetting-": 2, "getItem record-": 1, "setItem record-": 1, "removeItem record-": 1}
 	if !maps.Equal(counts, want) {
 		t.Errorf("storage calls = %v, want %v", counts, want)
 	}
