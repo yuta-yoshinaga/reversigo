@@ -62,8 +62,10 @@ func decodeGame(value string) (*domain.ReversiPlay, error) {
 
 // gameCookie keeps the game in the browser, because the server loses its
 // sessions when it restarts. It expires at once when there is nothing to continue.
-func gameCookie(game *domain.ReversiPlay, maxAge int) *http.Cookie {
-	cookie := &http.Cookie{Name: gameCookieName, Path: gameCookiePath, MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+func gameCookie(r *http.Request, game *domain.ReversiPlay, maxAge int) *http.Cookie {
+	// Render ends TLS in front of the server. Local HTTP must keep working.
+	secure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	cookie := &http.Cookie{Name: gameCookieName, Path: gameCookiePath, MaxAge: maxAge, Secure: secure, HttpOnly: true, SameSite: http.SameSiteLaxMode}
 	if game.Ended() {
 		cookie.MaxAge = -1
 	} else {

@@ -86,7 +86,7 @@ func (s *reversiSession) Save() error {
 	if err := s.session.Save(s.r, s.w); err != nil {
 		return err
 	}
-	http.SetCookie(s.w, gameCookie(s.game, s.provider.store.Options.MaxAge))
+	http.SetCookie(s.w, gameCookie(s.r, s.game, s.provider.store.Options.MaxAge))
 	return nil
 }
 

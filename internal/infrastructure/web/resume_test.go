@@ -231,6 +231,34 @@ func TestInvalidGameCookie(t *testing.T) {
 	}
 }
 
+// TestGameCookieSecure checks that the cookie is limited to HTTPS on Render,
+// which ends TLS in front of the server, and still works over local HTTP.
+func TestGameCookieSecure(t *testing.T) {
+	app, err := NewReversiWeb("../../../public", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for proto, want := range map[string]bool{"https": true, "http": false, "": false} {
+		r := httptest.NewRequest(http.MethodPost, "/FrontController", strings.NewReader("func=reset"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Forwarded-Proto", proto)
+		w := httptest.NewRecorder()
+		app.Handler().ServeHTTP(w, r)
+		found := false
+		for _, cookie := range w.Result().Cookies() {
+			if cookie.Name == gameCookieName {
+				found = true
+				if cookie.Secure != want {
+					t.Errorf("X-Forwarded-Proto %q: Secure = %v, want %v", proto, cookie.Secure, want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("X-Forwarded-Proto %q: no game cookie", proto)
+		}
+	}
+}
+
 func TestGameCookie(t *testing.T) {
 	server := newTestServer(t)
 	largest := func(s *domain.ReversiSetting) { s.SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL) }
