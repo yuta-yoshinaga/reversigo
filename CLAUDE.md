@@ -45,7 +45,7 @@ Run `go test ./...`. Tests must be deterministic: directly arrange board states 
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
-- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress.
+- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs; Render's own status is not proof.
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
 
