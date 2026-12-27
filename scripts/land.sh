@@ -35,14 +35,21 @@ until [ -e "$flags/ready" ]; do
   sleep 1
 done
 
-merged=
+merged= now=
 for _ in 1 2 3 4 5; do
   gh pr merge "$pr" --merge --match-head-commit "$head" || true
+  now= commit=
   read -r now commit < <(state) || true
   if [ "${now:-}" = MERGED ] && [ -n "${commit:-}" ]; then merged=$commit; break; fi
   sleep "$wait"
 done
-[ -n "$merged" ] || { echo "STOP: #$pr is not merged" >&2; exit 1; }
+if [ -z "$merged" ]; then
+  case "$now" in
+    OPEN | CLOSED) echo "STOP: #$pr is not merged" ;;
+    *) echo "STOP: GitHub does not answer, so #$pr may be merged. Check it before another try" ;;
+  esac >&2
+  exit 1
+fi
 echo "merged as $merged"
 
 scripts/verify-deploy.sh "$url" "$merged"

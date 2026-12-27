@@ -32,9 +32,9 @@ failing=$(printf '%s\n' "$parsed" | sed -n '2p')
 total=$(printf '%s\n' "$parsed" | sed -n '3p')
 if [ "$pending" = 0 ]; then say ok "no pending checks ($total total)"; else say FAIL "$pending check(s) pending -- wait for them to finish"; fail=1; fi
 if [ -z "$failing" ]; then say ok 'no failing, cancelled, or unknown checks'; else say FAIL "failing/cancelled/unknown: $failing"; fail=1; fi
-# Five checks cover the repository's Hook Tests, Backend Lint, Backend Tests, and
-# the Go and JavaScript CodeQL analyses; fewer means the expected CI set is incomplete.
-if [ "$total" -ge 5 ] 2>/dev/null; then say ok "check count meets floor ($total >= 5)"; else say FAIL "only $total checks reported (need at least 5) -- an empty or incomplete list is not proof of green"; fail=1; fi
+# Other workflows report checks of their own, so a number is no proof that the tests ran.
+required='["Hook Tests","Backend Lint","Backend Tests","Docker Image","Browser Tests"]'
+if missing=$(printf '%s' "$checks" | jq -r --argjson required "$required" '$required - [.[]|select(.bucket=="pass").name] | join(", ")' 2>/dev/null) && [ -z "$missing" ]; then say ok 'every test and lint job passed'; else say FAIL "not passed or not reported: ${missing:-unreadable}"; fail=1; fi
 # An empty array satisfies the all-green check above; review text still needs a human read.
 if ! comments=$(gh pr view "$pr" --json comments --jq '[.comments[]]|length' 2>/dev/null); then say FAIL 'cannot retrieve review comments'; fail=1; else say note "$comments review comment(s) -- read them all"; fi
 # Review bodies can contain findings even when the review state is not blocking.
