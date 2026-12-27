@@ -379,7 +379,7 @@ function setColors(setting, colors, fallback) {
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
+    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + theme + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
