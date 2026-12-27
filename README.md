@@ -73,10 +73,6 @@ docker run --rm -p 8080:8080 reversigo
 | `develop` | [開発環境](https://reversigo-dev.onrender.com/) |
 | `master` | [本番環境](https://reversigo.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversigo/releases) も作られます |
 
-## 今後
-
-TensorFlow を使って CPU を強くしたいと考えています。
-
 ## ライセンス
 
 [MIT](LICENSE)
