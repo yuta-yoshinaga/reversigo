@@ -56,10 +56,21 @@ func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (c
 	if !ok {
 		game = *domain.NewReversiPlay()
 	}
-	// The cookie outlives the game when the server restarts or removes an idle session.
-	_, cookieErr := r.Cookie(sessionName)
+	// The cookies outlive the stored game when the server restarts or removes an idle session.
+	lost := false
+	if !ok {
+		_, cookieErr := r.Cookie(sessionName)
+		lost = cookieErr == nil
+		if saved, err := r.Cookie(gameCookieName); err == nil {
+			if restored, err := decodeGame(saved.Value); err != nil {
+				log.Printf("ignore saved game: %v", err)
+			} else {
+				game, lost = *restored, false
+			}
+		}
+	}
 	g := game
-	return &reversiSession{w: w, r: r, session: s, game: &g, lost: !ok && cookieErr == nil, provider: p}, nil
+	return &reversiSession{w: w, r: r, session: s, game: &g, lost: lost, provider: p}, nil
 }
 
 // Game returns the game stored in this session. It never returns nil.
@@ -72,7 +83,11 @@ func (s *reversiSession) Save() error {
 		return err
 	}
 	s.session.Values["reversiplay"] = *s.game
-	return s.session.Save(s.r, s.w)
+	if err := s.session.Save(s.r, s.w); err != nil {
+		return err
+	}
+	http.SetCookie(s.w, gameCookie(s.r, s.game, s.provider.store.Options.MaxAge))
+	return nil
 }
 
 var _ controller.ReversiSessionProvider = (*reversiSessionProvider)(nil)

@@ -860,16 +860,7 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 func (r *ReversiPlay) Reset() {
 	r.PassEnaB = 0
 	r.PassEnaW = 0
-	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2) // CPU対戦時のインターバル(msec)
-	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2) // CPU対戦時のインターバル(msec)
-	} else {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2) // CPU対戦時のインターバル(msec)
-	}
+	r.applyGameSpd()
 	r.CurColor = r.Setting.GetmPlayer()
 	if r.Setting.GetmMode() == DEF_MODE_TWO {
 		r.CurColor = REVERSI_STS_BLACK
@@ -1177,3 +1168,17 @@ func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
 
 // Redraw records events that draw the whole board without changing the game.
 func (r *ReversiPlay) Redraw() { r.DrawUpdateForcibly(r.Setting.GetmAssist()) }
+
+// applyGameSpd sets the intervals that belong to the selected game speed.
+func (r *ReversiPlay) applyGameSpd() {
+	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2) // CPU対戦時のインターバル(msec)
+	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2) // CPU対戦時のインターバル(msec)
+	} else {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2) // CPU対戦時のインターバル(msec)
+	}
+}

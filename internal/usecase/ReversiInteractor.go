@@ -13,6 +13,9 @@ import (
 type ReversiInteractorIF interface {
 	// SetSetting applies settings and returns the formatted response.
 	SetSetting(s *domain.ReversiSetting) (string, error)
+	// Resume draws the current game if it can continue with s, and otherwise
+	// applies s like SetSetting.
+	Resume(s *domain.ReversiSetting) (string, error)
 	// Reset resets the game and returns the formatted response.
 	Reset() string
 	// Redraw returns a formatted response that draws the current game.
@@ -43,6 +46,13 @@ func (i *reversiInteractor) SetSetting(s *domain.ReversiSetting) (string, error)
 	i.game.GetmSetting().Copy(s)
 	i.game.Reset()
 	return i.presenter.Output(i.game.TakeEvents()), nil
+}
+
+func (i *reversiInteractor) Resume(s *domain.ReversiSetting) (string, error) {
+	if i.game.CanContinue(s) {
+		return i.Redraw(), nil
+	}
+	return i.SetSetting(s)
 }
 
 func (i *reversiInteractor) Reset() string {
