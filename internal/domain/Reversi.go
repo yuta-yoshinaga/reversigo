@@ -266,7 +266,6 @@ func (r *Reversi) makeMasuSts(color int) {
 	var countMax int
 	var loop int
 	for i := 0; i < r.MasuCnt; i++ {
-		// 初期化
 		for j := 0; j < r.MasuCnt; j++ {
 			if color == REVERSI_STS_BLACK {
 				r.MasuStsEnaB[i][j] = 0
@@ -280,7 +279,6 @@ func (r *Reversi) makeMasuSts(color int) {
 
 	loop = r.MasuCnt * r.MasuCnt
 	for i := 0; i < loop; i++ {
-		// 初期化
 		if color == REVERSI_STS_BLACK {
 			r.MasuPointB[i].SetX(0)
 			r.MasuPointB[i].SetY(0)
@@ -303,11 +301,10 @@ func (r *Reversi) makeMasuSts(color int) {
 			count2 = 0
 			switch r.MasuSts[i][j] {
 			case REVERSI_STS_NONE:
-				// 何も置かれていないマスなら
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 上方向を調べる *** //
+				// Look up.
 				for (cnt1 > 0) && (r.MasuSts[cnt1-1][j] != REVERSI_STS_NONE && r.MasuSts[cnt1-1][j] != color) {
 					flg = 1
 					cnt1--
@@ -320,7 +317,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 下方向を調べる *** //
+				// Look down.
 				for (cnt1 < (r.MasuCnt - 1)) && (r.MasuSts[cnt1+1][j] != REVERSI_STS_NONE && r.MasuSts[cnt1+1][j] != color) {
 					flg = 1
 					cnt1++
@@ -333,7 +330,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt2 = j
 				count1 = 0
 				flg = 0
-				// *** 右方向を調べる *** //
+				// Look right.
 				for (cnt2 < (r.MasuCnt - 1)) && (r.MasuSts[i][cnt2+1] != REVERSI_STS_NONE && r.MasuSts[i][cnt2+1] != color) {
 					flg = 1
 					cnt2++
@@ -346,7 +343,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt2 = j
 				count1 = 0
 				flg = 0
-				// *** 左方向を調べる *** //
+				// Look left.
 				for (cnt2 > 0) && (r.MasuSts[i][cnt2-1] != REVERSI_STS_NONE && r.MasuSts[i][cnt2-1] != color) {
 					flg = 1
 					cnt2--
@@ -360,7 +357,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 右上方向を調べる *** //
+				// Look up and right.
 				for ((cnt2 < (r.MasuCnt - 1)) && (cnt1 > 0)) && (r.MasuSts[cnt1-1][cnt2+1] != REVERSI_STS_NONE && r.MasuSts[cnt1-1][cnt2+1] != color) {
 					flg = 1
 					cnt1--
@@ -375,7 +372,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 左上方向を調べる *** //
+				// Look up and left.
 				for ((cnt2 > 0) && (cnt1 > 0)) && (r.MasuSts[cnt1-1][cnt2-1] != REVERSI_STS_NONE && r.MasuSts[cnt1-1][cnt2-1] != color) {
 					flg = 1
 					cnt1--
@@ -390,7 +387,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 右下方向を調べる *** //
+				// Look down and right.
 				for ((cnt2 < (r.MasuCnt - 1)) && (cnt1 < (r.MasuCnt - 1))) && (r.MasuSts[cnt1+1][cnt2+1] != REVERSI_STS_NONE && r.MasuSts[cnt1+1][cnt2+1] != color) {
 					flg = 1
 					cnt1++
@@ -405,7 +402,7 @@ func (r *Reversi) makeMasuSts(color int) {
 				cnt1 = i
 				count1 = 0
 				flg = 0
-				// *** 左下方向を調べる *** //
+				// Look down and left.
 				for ((cnt2 > 0) && (cnt1 < (r.MasuCnt - 1))) && (r.MasuSts[cnt1+1][cnt2-1] != REVERSI_STS_NONE && r.MasuSts[cnt1+1][cnt2-1] != color) {
 					flg = 1
 					cnt1++
@@ -420,14 +417,12 @@ func (r *Reversi) makeMasuSts(color int) {
 					if color == REVERSI_STS_BLACK {
 						r.MasuStsEnaB[i][j] = 1
 						r.MasuStsCntB[i][j] = count2
-						// *** 置ける場所をリニアに保存、置けるポイント数も保存 *** //
 						r.MasuPointB[r.MasuPointCntB].SetY(i)
 						r.MasuPointB[r.MasuPointCntB].SetX(j)
 						r.MasuPointCntB++
 					} else {
 						r.MasuStsEnaW[i][j] = 1
 						r.MasuStsCntW[i][j] = count2
-						// *** 置ける場所をリニアに保存、置けるポイント数も保存 *** //
 						r.MasuPointW[r.MasuPointCntW].SetY(i)
 						r.MasuPointW[r.MasuPointCntW].SetX(j)
 						r.MasuPointCntW++
@@ -444,7 +439,7 @@ func (r *Reversi) makeMasuSts(color int) {
 		}
 	}
 
-	// *** 一番枚数を獲得できるマスを設定 *** //
+	// Mark the moves that capture the most stones.
 	for i := 0; i < r.MasuCnt; i++ {
 		for j := 0; j < r.MasuCnt; j++ {
 			if color == REVERSI_STS_BLACK {
@@ -468,12 +463,11 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 	var rcnt2 int
 	var flg int
 
-	// *** 左方向にある駒を調べる *** //
+	// Look left.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt1 > 0; {
 		if r.MasuSts[cnt2][cnt1-1] != REVERSI_STS_NONE && r.MasuSts[cnt2][cnt1-1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt1--
 		} else if r.MasuSts[cnt2][cnt1-1] == color {
 			flg = 1
@@ -483,18 +477,16 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		for rcnt1 = cnt1; rcnt1 < x; rcnt1++ {
 			r.MasuSts[cnt2][rcnt1] = color
 		}
 	}
 
-	// *** 右方向にある駒を調べる *** //
+	// Look right.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt1 < (r.MasuCnt - 1); {
 		if r.MasuSts[cnt2][cnt1+1] != REVERSI_STS_NONE && r.MasuSts[cnt2][cnt1+1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt1++
 		} else if r.MasuSts[cnt2][cnt1+1] == color {
 			flg = 1
@@ -504,18 +496,16 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		for rcnt1 = cnt1; rcnt1 > x; rcnt1-- {
 			r.MasuSts[cnt2][rcnt1] = color
 		}
 	}
 
-	// *** 上方向にある駒を調べる *** //
+	// Look up.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 > 0; {
 		if r.MasuSts[cnt2-1][cnt1] != REVERSI_STS_NONE && r.MasuSts[cnt2-1][cnt1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2--
 		} else if r.MasuSts[cnt2-1][cnt1] == color {
 			flg = 1
@@ -525,18 +515,16 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		for rcnt1 = cnt2; rcnt1 < y; rcnt1++ {
 			r.MasuSts[rcnt1][cnt1] = color
 		}
 	}
 
-	// *** 下方向にある駒を調べる *** //
+	// Look down.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 < (r.MasuCnt - 1); {
 		if r.MasuSts[cnt2+1][cnt1] != REVERSI_STS_NONE && r.MasuSts[cnt2+1][cnt1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2++
 		} else if r.MasuSts[cnt2+1][cnt1] == color {
 			flg = 1
@@ -546,18 +534,16 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		for rcnt1 = cnt2; rcnt1 > y; rcnt1-- {
 			r.MasuSts[rcnt1][cnt1] = color
 		}
 	}
 
-	// *** 左上方向にある駒を調べる *** //
+	// Look up and left.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 > 0 && cnt1 > 0; {
 		if r.MasuSts[cnt2-1][cnt1-1] != REVERSI_STS_NONE && r.MasuSts[cnt2-1][cnt1-1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2--
 			cnt1--
 		} else if r.MasuSts[cnt2-1][cnt1-1] == color {
@@ -568,7 +554,6 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		rcnt2 = cnt1
 		for rcnt1 = cnt2; (rcnt1 < y) && (rcnt2 < x); rcnt1++ {
 			r.MasuSts[rcnt1][rcnt2] = color
@@ -576,12 +561,11 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 
-	// *** 左下方向にある駒を調べる *** //
+	// Look down and left.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 < (r.MasuCnt-1) && cnt1 > 0; {
 		if r.MasuSts[cnt2+1][cnt1-1] != REVERSI_STS_NONE && r.MasuSts[cnt2+1][cnt1-1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2++
 			cnt1--
 		} else if r.MasuSts[cnt2+1][cnt1-1] == color {
@@ -592,7 +576,6 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		rcnt2 = cnt1
 		for rcnt1 = cnt2; (rcnt1 > y) && (rcnt2 < x); rcnt1-- {
 			r.MasuSts[rcnt1][rcnt2] = color
@@ -600,12 +583,11 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 
-	// *** 右上方向にある駒を調べる *** //
+	// Look up and right.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 > 0 && cnt1 < (r.MasuCnt-1); {
 		if r.MasuSts[cnt2-1][cnt1+1] != REVERSI_STS_NONE && r.MasuSts[cnt2-1][cnt1+1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2--
 			cnt1++
 		} else if r.MasuSts[cnt2-1][cnt1+1] == color {
@@ -616,7 +598,6 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		rcnt2 = cnt1
 		for rcnt1 = cnt2; (rcnt1 < y) && (rcnt2 > x); rcnt1++ {
 			r.MasuSts[rcnt1][rcnt2] = color
@@ -624,12 +605,11 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 
-	// *** 右下方向にある駒を調べる *** //
+	// Look down and right.
 	cnt1 = x
 	cnt2 = y
 	for flg = 0; cnt2 < (r.MasuCnt-1) && cnt1 < (r.MasuCnt-1); {
 		if r.MasuSts[cnt2+1][cnt1+1] != REVERSI_STS_NONE && r.MasuSts[cnt2+1][cnt1+1] != color {
-			// *** プレイヤー以外の色の駒があるなら *** //
 			cnt2++
 			cnt1++
 		} else if r.MasuSts[cnt2+1][cnt1+1] == color {
@@ -640,7 +620,6 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 		}
 	}
 	if flg == 1 {
-		// *** 駒をひっくり返す *** //
 		rcnt2 = cnt1
 		for rcnt1 = cnt2; (rcnt1 > y) && (rcnt2 > x); rcnt1-- {
 			r.MasuSts[rcnt1][rcnt2] = color
@@ -749,7 +728,6 @@ func (r *Reversi) SetMasuSts(color int, y int, x int) int {
 		r.revMasuSts(color, y, x)
 		r.makeMasuSts(REVERSI_STS_BLACK)
 		r.makeMasuSts(REVERSI_STS_WHITE)
-		// *** 履歴保存 *** //
 		if r.MasuHistCur < (r.MasuCntMax * r.MasuCntMax) {
 			r.MasuHist[r.MasuHistCur].SetColor(color)
 			r.MasuHist[r.MasuHistCur].GetPoint().SetY(y)
