@@ -15,6 +15,7 @@ Reversigo is a small Go web application that implements Reversi. The Go module i
 go build ./...
 go test ./...
 go test ./internal/domain -run '^TestReversi1$'
+(cd e2e && npm ci && npx playwright install chromium && npm test)  # Browser tests; run after editing public/
 golangci-lint run ./...
 goimports -local github.com/yuta-yoshinaga/reversigo -w <file.go>
 for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/
@@ -33,6 +34,8 @@ PORT=8080 go run ./cmd/server
 ## Testing
 
 Run `go test ./...`. Tests must be deterministic: directly arrange board states with confirmed helpers such as `SetMasuStsForcibly` rather than relying on random outcomes. Coverage must be at least 80% statement coverage for all packages under `internal/` except `internal/infrastructure/`; Go coverage measures statements, not branch coverage.
+
+Browser tests are in `e2e/` (Playwright). Each test starts its own server, so tests can restart it. Wait for a condition, not a fixed time, and use a two-player game when the moves matter: the CPU moves at random.
 
 ## Self-review checklist
 

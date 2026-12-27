@@ -231,9 +231,9 @@ func TestInvalidGameCookie(t *testing.T) {
 	}
 }
 
-// TestGameCookieSecure checks that the cookie is limited to HTTPS on Render,
-// which ends TLS in front of the server, and still works over local HTTP.
-func TestGameCookieSecure(t *testing.T) {
+// TestCookiesSecure checks that the cookies are limited to HTTPS on Render,
+// which ends TLS in front of the server, and still work over local HTTP.
+func TestCookiesSecure(t *testing.T) {
 	app, err := NewReversiWeb("../../../public", t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -244,17 +244,17 @@ func TestGameCookieSecure(t *testing.T) {
 		r.Header.Set("X-Forwarded-Proto", proto)
 		w := httptest.NewRecorder()
 		app.Handler().ServeHTTP(w, r)
-		found := false
+		found := map[string]bool{}
 		for _, cookie := range w.Result().Cookies() {
-			if cookie.Name == gameCookieName {
-				found = true
-				if cookie.Secure != want {
-					t.Errorf("X-Forwarded-Proto %q: Secure = %v, want %v", proto, cookie.Secure, want)
-				}
+			found[cookie.Name] = true
+			if cookie.Secure != want {
+				t.Errorf("X-Forwarded-Proto %q: %s Secure = %v, want %v", proto, cookie.Name, cookie.Secure, want)
 			}
 		}
-		if !found {
-			t.Errorf("X-Forwarded-Proto %q: no game cookie", proto)
+		for _, name := range []string{sessionName, gameCookieName} {
+			if !found[name] {
+				t.Errorf("X-Forwarded-Proto %q: no cookie %s", proto, name)
+			}
 		}
 	}
 }

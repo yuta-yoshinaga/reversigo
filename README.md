@@ -1,34 +1,79 @@
 # ReversiGo
-リバーシアルゴリズムをGoで実装
 
-## Description
-リバーシのアルゴリズムをGoで実装したプロジェクトです。
-フロントエンドからクリックされたマスの座標を通知されると、そのマスに置けるか否か、置いた結果のマス状況などをレスポンスするようにサーバーサイドが実装されています。
-マスの状況はセッションに保存されており、フロントエンドのGUI設定などはWeb Storageに保存されて、ゲーム開始時にフロントエンドからサーバーへ通知されます。
+[![CI](https://github.com/yuta-yoshinaga/reversigo/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yuta-yoshinaga/reversigo/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yuta-yoshinaga/reversigo)](https://github.com/yuta-yoshinaga/reversigo/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Usage
+ブラウザで遊べるリバーシです。ルールの判定と CPU の思考は、Go で書いたサーバーが行います。
 
-Run locally with `PORT=8080 go run ./cmd/server`, or build the Docker image with `docker build -t reversigo .` and run it with `docker run --rm -p 8080:8080 reversigo`. The application follows Clean Architecture: domain rules are wrapped by use cases and web adapters, while infrastructure provides HTTP, static asset serving, and session persistence; see [docs/architecture.md](docs/architecture.md).
+**[遊んでみる](https://reversigo.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります）
 
-### Install
+![対局中の画面](docs/images/board.png)
+
+## できること
+
+- CPU との対戦（弱い・普通・強い、先手か後手を選択）と、1 台での二人対戦
+- 6×6 から 16×16 までの盤
+- 置ける場所と、裏返せる石の数の表示（アシストモード）
+- 石、盤、枠線の色と、17 種類のテーマの変更
+- 対局の再開。ページを再読み込みしても、サーバーが再起動しても、同じブラウザなら続きから遊べます
+
+設定はブラウザに保存されます。テーマと色は対局中でも変えられます。ほかの設定を変えると、新しい対局が始まります。
+
+## 動かし方
+
+### Go で動かす
+
+Go 1.21 以降が必要です。`go.mod` で指定した版の Go は自動でダウンロードされます。
+
 ```sh
 git clone https://github.com/yuta-yoshinaga/reversigo.git
 cd reversigo
+PORT=8080 go run ./cmd/server
 ```
 
-### Deploy
-[render live](https://reversigo.onrender.com/)
-[render dev](https://reversigo-dev.onrender.com/)
+<http://localhost:8080/> を開きます。`public/` を読み込むため、リポジトリの直下で実行してください。`PORT` を省略すると 80 番ポートを使います。
 
-## Future Releases
-TensorFlowを使って、AIの更新がしたい。
+### Docker で動かす
 
-## Contribution
-1. Fork it
-2. Create your feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create new Pull Request
+```sh
+docker build -t reversigo .
+docker run --rm -p 8080:8080 reversigo
+```
 
-## License
+## 仕組み
+
+ブラウザは、押されたマスの座標をサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのセッションに保存し、再起動で失われたときのために Cookie にも保存します。
+
+サーバーは Clean Architecture で構成しています。
+
+| 場所 | 役割 |
+|---|---|
+| `cmd/server/` | 起動処理 |
+| `internal/domain/` | リバーシのルール、CPU、対局の状態 |
+| `internal/usecase/` | 対局の操作 |
+| `internal/adapter/` | リクエストの解釈と JSON への変換 |
+| `internal/infrastructure/` | HTTP サーバーとセッション |
+| `public/` | 画面（HTML、CSS、jQuery） |
+
+詳しくは [docs/architecture.md](docs/architecture.md) と [設計の記録](docs/adr/README.md) を見てください。
+
+## 開発
+
+| コマンド | 内容 |
+|---|---|
+| `go test ./...` | テスト |
+| `cd e2e && npm ci && npx playwright install chromium && npm test` | ブラウザのテスト（Node.js が必要） |
+| `golangci-lint run ./...` | 静的解析（[golangci-lint](https://golangci-lint.run/) v2.16.0） |
+| `go build -o app ./cmd/server` | ビルド |
+
+変更は `develop` 向けの Pull Request で送ってください。CI のチェックに通るとマージできます。
+
+| ブランチ | 反映先 |
+|---|---|
+| `develop` | [開発環境](https://reversigo-dev.onrender.com/) |
+| `master` | [本番環境](https://reversigo.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversigo/releases) も作られます |
+
+## ライセンス
+
 [MIT](LICENSE)

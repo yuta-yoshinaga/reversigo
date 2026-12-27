@@ -33,3 +33,12 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore"
+  - package-ecosystem: npm
+    directory: /e2e
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"

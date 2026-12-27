@@ -1,0 +1,156 @@
+const { test, expect, COMMANDS } = require('./fixtures');
+
+// Two players make the replies predictable: the CPU moves at random.
+const TWO_PLAYERS = { Mode: 1, speed: 'fast' };
+const OPENING = '3,3B 3,4W 4,3W 4,4B';
+const AFTER_BLACK = '2,4B 3,3B 3,4B 4,3W 4,4B';
+const AFTER_WHITE = '2,4B 2,5W 3,3B 3,4W 4,3W 4,4B';
+
+test('plays a two-player game', async ({ game }) => {
+  await game.open(TWO_PLAYERS);
+  await game.expectScore(2, 2);
+  expect(await game.stones()).toBe(OPENING);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await expect(game.turn()).toHaveText(/プレイヤー2の番です/);
+  await game.play(2, 5);
+  await game.expectScore(3, 3);
+  expect(await game.stones()).toBe(AFTER_WHITE);
+  await game.play(0, 0);
+  await expect.poll(() => game.dialogs).toEqual(['エラー\nそのマスには置けません。']);
+});
+
+test('the CPU answers a move', async ({ game }) => {
+  await game.open({ speed: 'fast' });
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(3, 3); // Every answer to the first move turns one stone.
+});
+
+test('ignores moves until the CPU has finished', async ({ game, page }) => {
+  await game.open({ speed: 'slow' });
+  await game.expectScore(2, 2);
+  game.commands.length = 0;
+  // The CPU waits for a second at this speed. Clicking inside the page is fast enough to fit in it.
+  const clicks = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const click = (y, x) => document.querySelector(`.square-wrapper[data-y="${y}"][data-x="${x}"]`).click();
+        click(2, 4);
+        let count = 0;
+        const timer = setInterval(() => {
+          click(3, 5);
+          click(4, 2);
+          count += 2;
+          if (count >= 40) {
+            clearInterval(timer);
+            resolve(count);
+          }
+        }, 20);
+      }),
+  );
+  expect(clicks).toBe(40);
+  expect(game.commands).toEqual(['reversiPlay']);
+  expect(game.dialogs).toEqual([]);
+});
+
+test.describe('continues the game', () => {
+  test.beforeEach(async ({ game }) => {
+    await game.open(TWO_PLAYERS);
+    await game.expectScore(2, 2);
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+  });
+
+  test('after a reload', async ({ game, page }) => {
+    await page.reload();
+    await game.expectScore(4, 1);
+    expect(await game.stones()).toBe(AFTER_BLACK);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+  });
+
+  test('after a server restart', async ({ game, server }) => {
+    await server.restart();
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    expect(game.dialogs).toEqual([]);
+  });
+
+  test('after a server restart and a reload', async ({ game, server, page }) => {
+    await server.restart();
+    await page.reload();
+    await game.expectScore(4, 1);
+    expect(await game.stones()).toBe(AFTER_BLACK);
+  });
+
+  test('after a reply was lost', async ({ game, page }) => {
+    await page.route(COMMANDS, async (route) => {
+      await route.fetch(); // The server plays the move, but the page never hears of it.
+      await route.abort();
+    });
+    await game.play(2, 5);
+    await expect.poll(() => game.dialogs.length).toBe(1);
+    expect(game.dialogs[0]).toContain('通信に失敗しました');
+    await page.unroute(COMMANDS);
+    await game.expectScore(4, 1);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    expect(await game.stones()).toBe(AFTER_WHITE);
+  });
+});
+
+test('starts again when the game cannot be restored', async ({ game, server, context }) => {
+  await game.open(TWO_PLAYERS);
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await context.clearCookies({ name: 'reversi-game' });
+  await server.restart();
+  await game.play(2, 5);
+  await expect.poll(() => game.dialogs.length).toBe(1);
+  expect(game.dialogs[0]).toContain('対局が切れました');
+  await game.expectScore(2, 2);
+});
+
+test('reset starts a new game, even when its request fails first', async ({ game, page }) => {
+  await game.open(TWO_PLAYERS);
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await page.route(COMMANDS, (route) => route.abort());
+  await page.locator('.reset').click();
+  await expect.poll(() => game.dialogs.length).toBe(1);
+  await page.unroute(COMMANDS);
+  await page.reload();
+  await game.expectScore(2, 2);
+});
+
+test('reset during the CPU turn draws only the new game', async ({ game, page }) => {
+  await game.open({ speed: 'slow' });
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await expect(game.square(2, 4).locator('.stone_black')).toBeVisible(); // The CPU answers later.
+  // A real click would wait for the button to stop moving, and the CPU could finish first.
+  await page.locator('.reset').dispatchEvent('click');
+  await game.expectScore(2, 2);
+  // Outlast the drawing that the reset cancelled: 1 s for the CPU and 0.1 s for each stone.
+  await page.waitForTimeout(2000);
+  await game.expectScore(2, 2);
+  expect(await game.stones()).toBe(OPENING);
+});
+
+test('a finished game shows the result and is not continued', async ({ game, page }) => {
+  await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+  await game.expectScore(2, 2);
+  const over = () => game.dialogs.some((message) => message.startsWith('ゲーム終了'));
+  for (let move = 0; move < 32 && !over(); move++) {
+    const next = page.locator('.cell_back_blue, .cell_back_red').first();
+    const before = await game.status().textContent();
+    await next.click();
+    await expect.poll(async () => over() || (await game.status().textContent()) !== before).toBe(true);
+  }
+  expect(over()).toBe(true);
+  await page.reload();
+  await game.expectScore(2, 2);
+});

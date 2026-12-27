@@ -83,6 +83,7 @@ func (s *reversiSession) Save() error {
 		return err
 	}
 	s.session.Values["reversiplay"] = *s.game
+	s.session.Options.Secure = overHTTPS(s.r)
 	if err := s.session.Save(s.r, s.w); err != nil {
 		return err
 	}
