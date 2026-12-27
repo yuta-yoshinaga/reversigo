@@ -15,12 +15,6 @@ var DEF_TYPE_NOR int = 1
 // DEF_TYPE_HARD is the strong CPU, which looks ahead.
 var DEF_TYPE_HARD int = 2
 
-// DEF_COLOR_BLACK is not used by the game, which uses REVERSI_STS_BLACK.
-var DEF_COLOR_BLACK int = 0
-
-// DEF_COLOR_WHITE is not used by the game, which uses REVERSI_STS_WHITE.
-var DEF_COLOR_WHITE int = 1
-
 // DEF_ASSIST_OFF is the setting that hides the legal moves.
 var DEF_ASSIST_OFF int = 0
 
@@ -125,15 +119,6 @@ var REVERSI_STS_BLACK int = 1
 
 // REVERSI_STS_WHITE is a white stone, or the color White.
 var REVERSI_STS_WHITE int = 2
-
-// REVERSI_STS_MIN is the smallest value of a square.
-var REVERSI_STS_MIN int = 0
-
-// REVERSI_STS_MAX is the largest value of a square.
-var REVERSI_STS_MAX int = 2
-
-// REVERSI_MASU_CNT is the usual number of squares on each side.
-var REVERSI_MASU_CNT int = 8
 
 // LC_MSG_DRAW is the message that draws one square. It does the same as
 // LC_MSG_DRAW_INFO.

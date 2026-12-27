@@ -851,8 +851,7 @@ func (r Reversi) GetHistoryCnt() int {
 // from the square away from the corner and returns 1 if it finds a stone of
 // color, with no opposing stone between the first one and the next empty
 // square or the end of the scan. Otherwise, and for all other squares, it
-// returns 0. It does not look at the corner itself. Scans that go down to row
-// 0 or column 0 stop before the last square.
+// returns 0. It does not look at the corner itself.
 func (r Reversi) CheckEdge(color int, y int, x int) int {
 	style := 0
 	flg1 := 0
@@ -916,7 +915,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 	if y == 0 && x == (r.MasuCnt-2) {
 		flg1 = 0
 		flg2 = 0
-		for loop = x; loop > 0; loop-- {
+		for loop = x; loop >= 0; loop-- {
 			if r.GetMasuSts(y, loop) == color {
 				flg1 = 1
 			}
@@ -972,7 +971,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 	if y == (r.MasuCnt-2) && x == 0 {
 		flg1 = 0
 		flg2 = 0
-		for loop = y; loop > 0; loop-- {
+		for loop = y; loop >= 0; loop-- {
 			if r.GetMasuSts(loop, x) == color {
 				flg1 = 1
 			}
@@ -1009,7 +1008,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 		loop2 = x
 		flg1 = 0
 		flg2 = 0
-		for loop = y; loop > 0; loop-- {
+		for loop = y; loop >= 0; loop-- {
 			if r.GetMasuSts(loop, loop2) == color {
 				flg1 = 1
 			}
@@ -1028,7 +1027,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 	if y == (r.MasuCnt-2) && x == (r.MasuCnt-1) {
 		flg1 = 0
 		flg2 = 0
-		for loop = y; loop > 0; loop-- {
+		for loop = y; loop >= 0; loop-- {
 			if r.GetMasuSts(loop, x) == color {
 				flg1 = 1
 			}
@@ -1046,7 +1045,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 	if y == (r.MasuCnt-1) && x == (r.MasuCnt-2) {
 		flg1 = 0
 		flg2 = 0
-		for loop = x; loop > 0; loop-- {
+		for loop = x; loop >= 0; loop-- {
 			if r.GetMasuSts(y, loop) == color {
 				flg1 = 1
 			}
@@ -1065,7 +1064,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 		loop2 = x
 		flg1 = 0
 		flg2 = 0
-		for loop = y; loop > 0; loop-- {
+		for loop = y; loop >= 0; loop-- {
 			if r.GetMasuSts(loop, loop2) == color {
 				flg1 = 1
 			}
