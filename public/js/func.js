@@ -5,14 +5,52 @@ var storage = localStorage;
 var siteOptions = {
     url: './FrontController', // 命令の送り先
     assets: './', // css/theme がある場所
-    storage: 'go' // 保存する名前の末尾
+    storage: 'go', // 保存する名前の末尾
+    headers: {}, // 命令に付けるヘッダー
+    para: 'json', // 設定の送り方（json: JSON の文字列、fields: フォームの項目）
+    dialect: 'current', // 応答と設定の項目名（current、legacy）
+    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult'] // サーバーが対応しているもの
 };
+
+function can(feature) {
+    return siteOptions.features.indexOf(feature) >= 0;
+}
+
+// *** 設定をサーバーの形にする。legacy の項目名は mMode など *** //
+function settingToSend(setting) {
+    var para = setting;
+    if (siteOptions.dialect == 'legacy') {
+        para = {};
+        Object.keys(setting).forEach(function(key) { para['m' + key] = setting[key]; });
+    }
+    return siteOptions.para == 'fields' ? para : $.stringify(para);
+}
+
+// *** 応答からイベントの一覧を取り出す *** //
+function eventsOf(response) {
+    if (siteOptions.dialect != 'legacy') return response.Callbacks.Funcs;
+    var funcs = response.callbacks.funcs || []; // 一覧か、"0" から始まる番号の付いたオブジェクト。空なら無いこともある
+    var events = [];
+    Object.keys(funcs).forEach(function(key) {
+        var event = { Function: funcs[key].func };
+        for (var i = 1; i <= 5; i++) {
+            var value = funcs[key]['param' + i];
+            event['Param' + i] = value == null ? '' : String(value);
+        }
+        // 終局の合図は題名だけ。プレイヤーが空の結果は、戦績に数えない
+        if (event.Function == 'ViewMsgDlg' && event.Param1 == 'ゲーム終了') events.push({ Function: 'GameResult' });
+        events.push(event);
+    });
+    return events;
+}
 
 var Reversi = {
     // *** element の中に画面を作って始める。1 ページに 1 つだけ *** //
     start: function(element, options) {
         $.extend(siteOptions, options);
         $(element).html(REVERSI_MARKUP);
+        if (!can('Moves')) $('#mRecord').prevAll().remove();
+        if (!can('GameResult')) $('#mRecord').prev('hr').addBack().nextAll().addBack().remove();
         $(startPage);
         $(window).on('load', set_masu_size_squer);
     }
@@ -25,7 +63,7 @@ function startPage() {
     var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
     // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
     // 新しい対局を始められないまま再読み込みしても、前の対局に戻さない
-    var startCommand = sessionStorage.getItem("newGame") ? "setSetting" : "resume";
+    var startCommand = can("resume") && !sessionStorage.getItem("newGame") ? "resume" : "setSetting";
     var startAgain = false; // 応答を待ってから対局を始める
     var timers = [];
     var resultCounted = false; // この対局の結果を戦績に数えた
@@ -81,6 +119,7 @@ function startPage() {
             type: 'POST',
             dataType: 'json',
             timeout: 90000, // 停止中のサーバーは起動に時間がかかる
+            headers: siteOptions.headers,
             data: data,
         }).always(function() {
             clearTimeout(notice);
@@ -88,14 +127,15 @@ function startPage() {
             sending = false;
         }).done(function(response) {
             $('.game_msg.connection').remove();
+            var events = eventsOf(response);
             // 描画の前や途中でリセットしても数える。描き直しで同じ結果が届いても、数えるのは 1 回だけ
-            var result = findResult(response.Callbacks.Funcs);
+            var result = findResult(events);
             if (result && !resultCounted) {
                 resultCounted = true;
                 countResult(result);
             }
             if (startAgain) startGame();
-            else onSuccess(response);
+            else onSuccess(events);
         }).fail(function(jqXHR) {
             if (startAgain) startGame();
             else onFail(jqXHR);
@@ -120,13 +160,30 @@ function startPage() {
         gameReady = false;
         startAgain = sending;
         if (sending) return;
-        send({ func: startCommand, para: $.stringify(reversiSetting) }, function(response) {
+        send({ func: startCommand, para: settingToSend(reversiSetting) }, function(events) {
             gameReady = true;
             sessionStorage.removeItem("newGame");
             boardStale = false;
             resultCounted = false;
-            callbacks(response.Callbacks.Funcs);
+            callbacks(events);
         }, connectionError);
+    }
+
+    // *** サーバーに対局が残っていないので、同じ設定で始め直す *** //
+    function gameLost() {
+        var focused = $('.square-wrapper:focus');
+        var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
+        appInit();
+        if (at) squareAt(at[0], at[1]).focus();
+        newGame();
+        viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
+    }
+
+    // *** legacy のサーバーは対局が切れても知らせない。置けるはずのマスを断られたら、切れている *** //
+    function refusedLegalMove(data, events) {
+        return siteOptions.dialect == 'legacy' && data.func == 'reversiPlay' &&
+            Number(squareAt(data.y, data.x).data('drawn')[3]) > 0 &&
+            events.some(function(event) { return event.Function == 'ViewMsgDlg' && event.Param1 == 'エラー'; });
     }
 
     // *** 対局を進める（手を打つ、待ったをする） *** //
@@ -136,19 +193,20 @@ function startPage() {
             startGame();
             return;
         }
+        if (boardStale && !can("redraw")) {
+            newGame();
+            viewMsgDlg('通信が切れました', '対局の続きが分からないため、同じ設定で新しい対局を始めます。', 10000);
+            return;
+        }
         // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
         var sent = boardStale ? { func: "redraw" } : data;
-        send(sent, function(response) {
+        send(sent, function(events) {
             boardStale = false;
-            callbacks(response.Callbacks.Funcs, sent.func == "undo");
+            if (refusedLegalMove(sent, events)) gameLost();
+            else callbacks(events, sent.func == "undo");
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
-                var focused = $('.square-wrapper:focus');
-                var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
-                appInit();
-                if (at) squareAt(at[0], at[1]).focus();
-                newGame();
-                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
+                gameLost();
             } else {
                 boardStale = true;
                 connectionError();
@@ -501,8 +559,8 @@ function appInit() {
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
     buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
-    buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
-    buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
+    if (can('Moves') || can('GameResult')) buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
+    if (can('undo') && can('Moves')) buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
     showMoves('');
     drawAll();
     board.find('.square-wrapper').first().attr('tabindex', 0);
