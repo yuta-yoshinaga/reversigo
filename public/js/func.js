@@ -128,12 +128,6 @@ $(document).ready(function() {
             letterCase: jQuery(this).attr('data-letterCase') || 'lowercase',
             opacity: jQuery(this).attr('data-opacity'),
             position: jQuery(this).attr('data-position') || 'bottom left',
-            change: function(hex, opacity) {
-                if (!hex) return;
-                if (typeof console === 'object') {
-                    //console.log(hex + ' ' + this.id);
-                }
-            },
             theme: 'bootstrap'
         });
     });
@@ -141,10 +135,7 @@ $(document).ready(function() {
     var lReversiSetting = storage.getItem('appSetting-go');
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
     else storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-    if (reversiSetting.PlayerColor1 === undefined) reversiSetting.PlayerColor1 = '#000000';
-    if (reversiSetting.PlayerColor2 === undefined) reversiSetting.PlayerColor2 = '#ffffff';
-    if (reversiSetting.BackGroundColor === undefined) reversiSetting.BackGroundColor = '#00ff00';
-    if (reversiSetting.BorderColor === undefined) reversiSetting.BorderColor = '#000000';
+    setColors(reversiSetting, new ReversiSetting());
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
@@ -155,13 +146,13 @@ $(document).ready(function() {
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
         var curY = $(this).data('y');
-        console.log('x = ' + curX + ',y = ' + curY);
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
         newGame();
     });
     $('#appMenuModal').on('click', '.btn-primary', function() {
+        var playedWith = playSettings();
         reversiSetting.Mode = Number($("#mMode .active input").val());
         reversiSetting.Type = Number($("#mType .active input").val());
         reversiSetting.Player = Number($("#mPlayer .active input").val());
@@ -196,15 +187,21 @@ $(document).ready(function() {
         reversiSetting.Theme = $("#mTheme .active input").val();
         set_theme(reversiSetting.Theme);
 
-        reversiSetting.PlayerColor1 = $('#mPlayerColor1 input').val();
-        reversiSetting.PlayerColor2 = $('#mPlayerColor2 input').val();
-        reversiSetting.BackGroundColor = $('#mBackGroundColor input').val();
-        reversiSetting.BorderColor = $('#mBorderColor input').val();
+        setColors({
+            PlayerColor1: $('#mPlayerColor1 input').val(),
+            PlayerColor2: $('#mPlayerColor2 input').val(),
+            BackGroundColor: $('#mBackGroundColor input').val(),
+            BorderColor: $('#mBorderColor input').val()
+        }, reversiSetting);
 
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+        if (playSettings() === playedWith) {
+            // *** 見た目だけの変更なら対局を続ける *** //
+            redrawSquares();
+            return;
+        }
         appInit();
         newGame();
-        console.log(reversiSetting);
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
         // *** デフォルト設定（適用するまで反映しない） *** //
@@ -311,6 +308,20 @@ function set_menu_ui(setting) {
     ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
 }
 
+// *** 対局の進み方に関わる設定（テーマと色は含まない） *** //
+function playSettings() {
+    var s = reversiSetting;
+    return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
+}
+
+// *** 色を設定する。色として読めない値の代わりに fallback の色を使う *** //
+function setColors(colors, fallback) {
+    ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
+        var valid = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
+        reversiSetting[key] = valid ? colors[key] : fallback[key];
+    });
+}
+
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
     $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
@@ -319,18 +330,11 @@ function set_theme(theme) {
 function set_masu_size_squer() {
     var devHeight = $(window).height();
     var devWidth = $(window).width();
-    var devOffset = 100;
+    var messageHeight = 100; // 盤の下のメッセージとボタン
+    var sideMargin = 10;
     var masuSize;
     var viewSize;
-    console.log('height : ' + devHeight + 'px');
-    console.log('width : ' + devWidth + 'px');
-    if (devHeight < devWidth) {
-        // *** 縦幅の方が狭い *** //
-        viewSize = (devHeight - devOffset);
-    } else {
-        // *** 横幅の方が狭い *** //
-        viewSize = (devWidth - devOffset);
-    }
+    viewSize = Math.min(devHeight - messageHeight, devWidth - sideMargin);
     masuSize = (viewSize / reversiSetting.MasuCnt);
     $('.reversi_field').width((Math.ceil(masuSize * reversiSetting.MasuCnt) + 1) + 'px');
     $('.reversi_field').height((Math.ceil(masuSize * reversiSetting.MasuCnt) + 1) + 'px');
@@ -340,6 +344,7 @@ function set_masu_size_squer() {
     });
     $('.reversi_field .square-wrapper .content').each(function() {
         $(this).css('line-height', (masuSize * 0.9) + 'px');
+        $(this).css('font-size', Math.min(24, masuSize * 0.65) + 'px');
     });
 }
 
@@ -381,6 +386,14 @@ function drawAll() {
     });
 }
 
+// *** 今の盤を、設定の色で描き直す *** //
+function redrawSquares() {
+    $('.reversi_field .square-wrapper').each(function() {
+        $(this).css('border-color', reversiSetting.BorderColor);
+        drawSingle.apply(null, $(this).data('drawn'));
+    });
+}
+
 function viewMsgDlg(title, msg) {
     alert(title + '\n' + msg);
 }
@@ -388,6 +401,7 @@ function viewMsgDlg(title, msg) {
 function drawSingle(y, x, sts, bk, text) {
     var tgtEle = $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
     var tgtEle2 = tgtEle.find('.content');
+    tgtEle.data('drawn', [y, x, sts, bk, text]);
     // *** 石の状態変更 *** //
     if (sts == REVERSI_STS_NONE) {
         tgtEle2.removeClass('stone_white');
