@@ -26,18 +26,6 @@ async function useOptions(page, options) {
   });
 }
 
-async function finishGame(game, page) {
-  const result = page.locator('.game_msg.result');
-  for (let move = 0; move < 32 && !(await result.count()); move++) {
-    const before = await game.status().textContent();
-    await page.locator('.cell_back_blue, .cell_back_red').first().click();
-    await expect
-      .poll(async () => (await result.count()) > 0 || (await game.status().textContent()) !== before, { intervals: [50] })
-      .toBe(true);
-  }
-  return result;
-}
-
 for (const [name, { form, options }] of Object.entries(VERSIONS)) {
   test.describe(name, () => {
     let legacy;
@@ -106,8 +94,7 @@ test.describe('a server without the newer commands', () => {
     test.slow(); // A whole game.
     await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
     await game.expectScore(2, 2);
-    const result = await finishGame(game, page);
-    await expect(result).toContainText('ゲーム終了');
+    const result = await game.finish();
     await expect(result.locator('.close')).toBeVisible();
     await expect(result).not.toContainText('戦績');
     expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
@@ -142,7 +129,7 @@ test.describe('a server without the newer commands', () => {
     await game.expectScore(4, 1);
     await context.clearCookies({ name: 'reversi-game' });
     await server.restart();
-    await page.locator('.cell_back_blue, .cell_back_red').first().click();
+    await game.playAnywhere();
     await expect.poll(() => game.messages.at(-1)).toContain('対局が切れました');
     await game.expectScore(2, 2);
     await game.play(2, 4);
@@ -159,8 +146,6 @@ test.describe('a server without the newer commands', () => {
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('通信エラー');
     await page.unroute('**/FrontController');
-    // The page ignores moves until the new game is drawn, and its score is the same as before.
-    await page.evaluate(() => curStsMsg(''));
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('新しい対局を始めます');
     await expect(page.locator('.game_msg.connection')).toHaveCount(0);

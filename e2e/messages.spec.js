@@ -126,8 +126,6 @@ test.describe('record', () => {
       await expect(messages(page)).toHaveCount(1);
       expect(await record(page)).toEqual([EMPTY[0], text, EMPTY[2]]);
       await page.unroute(COMMANDS);
-      // The page ignores moves until the new game is drawn, and its score is the same as before.
-      await page.evaluate(() => curStsMsg(''));
       await page.locator('.reset').click();
       await expect(messages(page)).toHaveCount(0);
       await game.expectScore(4, 1);

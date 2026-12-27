@@ -68,10 +68,16 @@ function startPage() {
     var timers = [];
     var resultCounted = false; // この対局の結果を戦績に数えた
 
+    // *** 盤を押しても無視される間は data-busy を true にする。テストはこれを待つ *** //
+    function showBusy() {
+        $('.reversi_field').attr('data-busy', String(sending || drawing));
+    }
+
     function callbacks(obj, undone) {
         var wait_time = 0;
         var result = findResult(obj);
         drawing = true;
+        showBusy();
         Object.keys(obj).forEach(function(key) {
             if (obj[key].Function == "Wait") {
                 wait_time += Number(obj[key].Param1);
@@ -107,10 +113,12 @@ function startPage() {
         timers.forEach(clearTimeout);
         timers = [];
         drawing = false;
+        showBusy();
     }
 
     function send(data, onSuccess, onFail) {
         sending = true;
+        showBusy();
         var notice = setTimeout(function() {
             $('.net_msg').show();
         }, 500);
@@ -125,6 +133,7 @@ function startPage() {
             clearTimeout(notice);
             $('.net_msg').hide();
             sending = false;
+            showBusy();
         }).done(function(response) {
             $('.game_msg.connection').remove();
             var events = eventsOf(response);
