@@ -23,8 +23,6 @@ func TestReversiSessionRoundTrip(t *testing.T) {
 	g.Reversi = domain.NewReversi(6, 6)
 	g.Setting.SetmMode(domain.DEF_MODE_TWO)
 	g.CurColor = domain.REVERSI_STS_WHITE
-	g.PassEnaB = 1
-	g.PassEnaW = 1
 	g.GameEndSts = 1
 	g.PlayLock = 1
 	g.Cpu[0].SetX(3)

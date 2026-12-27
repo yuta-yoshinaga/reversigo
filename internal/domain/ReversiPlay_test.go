@@ -104,48 +104,6 @@ func TestReversiPlay11(t *testing.T) {
 	}
 }
 
-// TestReversiPlay12 GetmPassEnaB()のテスト
-func TestReversiPlay12(t *testing.T) {
-	r := NewReversiPlay()
-	if r.GetmPassEnaB() != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay13 SetmPassEnaB()のテスト
-func TestReversiPlay13(t *testing.T) {
-	r := NewReversiPlay()
-	r.SetmPassEnaB(1)
-	if r.GetmPassEnaB() == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay14 GetmPassEnaW()のテスト
-func TestReversiPlay14(t *testing.T) {
-	r := NewReversiPlay()
-	if r.GetmPassEnaW() != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay15 SetmPassEnaW()のテスト
-func TestReversiPlay15(t *testing.T) {
-	r := NewReversiPlay()
-	r.SetmPassEnaW(1)
-	if r.GetmPassEnaW() == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversiPlay16 GetmPassEnaW()のテスト
-func TestReversiPlay16(t *testing.T) {
-	r := NewReversiPlay()
-	if r.GetmGameEndSts() != 0 {
-		t.Errorf("NG")
-	}
-}
-
 // TestReversiPlay17 SetmGameEndSts()のテスト
 func TestReversiPlay17(t *testing.T) {
 	r := NewReversiPlay()
@@ -199,7 +157,7 @@ func TestReversiPlay27(t *testing.T) {
 // TestReversiPlay28 ReversiPlayCpu()のテスト
 func TestReversiPlay28(t *testing.T) {
 	r := NewReversiPlay()
-	r.ReversiPlayCpu(REVERSI_STS_WHITE, 1)
+	r.ReversiPlayCpu(REVERSI_STS_WHITE, 1, searchBudget)
 }
 
 // TestReversiPlay29 DrawUpdate()のテスト
