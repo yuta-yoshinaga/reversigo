@@ -88,4 +88,3 @@ var ReversiSetting = (function() {
     }
     return ReversiSetting;
 }());
-//# sourceMappingURL=ReversiSetting.js.map

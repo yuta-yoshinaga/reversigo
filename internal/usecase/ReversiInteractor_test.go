@@ -21,6 +21,8 @@ func (g *fakeGame) GetmSetting() *domain.ReversiSetting {
 
 func (g *fakeGame) Reset() { g.calls = append(g.calls, "reset") }
 
+func (g *fakeGame) Redraw() { g.calls = append(g.calls, "redraw") }
+
 func (g *fakeGame) Play(y, x int) {
 	g.calls = append(g.calls, "play")
 	g.plays = append(g.plays, [2]int{y, x})
@@ -99,6 +101,18 @@ func TestInteractorInvalidSettingDoesNotTouchGame(t *testing.T) {
 	}
 	if len(g.calls) != 0 || *g.setting != original || len(p.calls) != 0 {
 		t.Fatalf("invalid setting touched dependencies: game calls=%v presenter calls=%v", g.calls, p.calls)
+	}
+}
+
+func TestInteractorRedraw(t *testing.T) {
+	events := []domain.ReversiEvent{{Kind: domain.DrawSingle, Y: 1, X: 2}}
+	g := &fakeGame{setting: domain.NewReversiSetting(), events: events}
+	p := &fakePresenter{}
+	if got := NewReversiInteractor(g, p).Redraw(); got != "ok" {
+		t.Fatalf("Redraw() = %q, want ok", got)
+	}
+	if !reflect.DeepEqual(g.calls, []string{"redraw", "take"}) || !reflect.DeepEqual(p.events[0], events) {
+		t.Fatalf("calls=%v events=%v", g.calls, p.events)
 	}
 }
 

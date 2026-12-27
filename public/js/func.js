@@ -1,16 +1,22 @@
 var reversiSetting = new ReversiSetting();
-var reversiSettingBk = reversiSetting;
 var storage = localStorage;
 
 $(document).ready(function() {
+    var sending = false; // 応答待ち
+    var drawing = false; // 応答の描画中
+    var gameReady = false; // サーバーで画面の設定の対局が始まっている
+    var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
+    var startAgain = false; // 応答を待ってから新しい対局を始める
+    var timers = [];
+
     function callbacks(obj) {
         var wait_time = 0;
+        drawing = true;
         Object.keys(obj).forEach(function(key) {
-            console.log(obj[key]);
             if (obj[key].Function == "Wait") {
                 wait_time += Number(obj[key].Param1);
             }
-            setTimeout(function(param) {
+            timers.push(setTimeout(function(param) {
                 if (param.Function == "ViewMsgDlg") {
                     viewMsgDlg(param.Param1, param.Param2);
                 } else if (param.Function == "DrawSingle") {
@@ -20,86 +26,78 @@ $(document).ready(function() {
                 } else if (param.Function == "CurStsMsg") {
                     curStsMsg(param.Param1);
                 }
-            }, wait_time, obj[key]);
+            }, wait_time, obj[key]));
         });
+        timers.push(setTimeout(stopDrawing, wait_time));
     }
 
-    function setSetting(reversiSetting) {
-        var requestObj = $.stringify(reversiSetting);
+    function stopDrawing() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        drawing = false;
+    }
+
+    function send(data, onSuccess, onFail) {
+        sending = true;
+        var notice = setTimeout(function() {
+            $('.net_msg').show();
+        }, 500);
         $.ajax({
             url: "./FrontController",
             type: 'POST',
-            data: {
-                func: "setSetting",
-                para: requestObj,
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
-            callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
+            dataType: 'json',
+            timeout: 90000, // 停止中のサーバーは起動に時間がかかる
+            data: data,
+        }).always(function() {
+            clearTimeout(notice);
+            $('.net_msg').hide();
+            sending = false;
+        }).done(function(response) {
+            if (startAgain) startGame();
+            else onSuccess(response);
+        }).fail(function(jqXHR) {
+            if (startAgain) startGame();
+            else onFail(jqXHR);
         });
     }
 
-    function reset() {
-        $.ajax({
-            url: "./FrontController",
-            type: 'POST',
-            data: {
-                func: "reset",
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
+    function connectionError() {
+        viewMsgDlg('通信エラー', '通信に失敗しました。盤を押すと、もう一度つなぎます。');
+    }
+
+    // *** 画面の設定で新しい対局を始める *** //
+    function startGame() {
+        stopDrawing();
+        gameReady = false;
+        startAgain = sending;
+        if (sending) return;
+        send({ func: "setSetting", para: $.stringify(reversiSetting) }, function(response) {
+            gameReady = true;
+            boardStale = false;
             callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
-        });
+        }, connectionError);
     }
 
     function reversiPlay(y, x) {
-        $.ajax({
-            url: "./FrontController",
-            type: 'POST',
-            data: {
-                func: "reversiPlay",
-                y: y,
-                x: x,
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
+        if (sending || drawing) return;
+        if (!gameReady) {
+            startGame();
+            return;
+        }
+        // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
+        var data = boardStale ? { func: "redraw" } : { func: "reversiPlay", y: y, x: x };
+        send(data, function(response) {
+            boardStale = false;
             callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
+        }, function(jqXHR) {
+            if (jqXHR.status == 409) {
+                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。');
+                appInit();
+                startGame();
+            } else {
+                boardStale = true;
+                connectionError();
+            }
         });
     }
 
@@ -138,11 +136,11 @@ $(document).ready(function() {
     if (reversiSetting.BackGroundColor === undefined) reversiSetting.BackGroundColor = '#00ff00';
     if (reversiSetting.BorderColor === undefined) reversiSetting.BorderColor = '#000000';
     // *** 設定値をメニューに反映 *** //
-    set_menu_ui();
+    set_menu_ui(reversiSetting);
+    set_theme(reversiSetting.Theme);
     // *** マスを用意 *** //
     appInit();
-    setSetting(reversiSetting);
-    //reset();
+    startGame();
     // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
@@ -151,10 +149,7 @@ $(document).ready(function() {
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
-        reset();
-    });
-    $('.reversi_field').on('click', '.setting', function() {
-        reversiSettingBk = reversiSetting;
+        startGame();
     });
     $('#appMenuModal').on('click', '.btn-primary', function() {
         reversiSetting.Mode = Number($("#mMode .active input").val());
@@ -188,11 +183,8 @@ $(document).ready(function() {
             reversiSetting.MasuCnt = DEF_MASU_CNT_16_VAL;
         }
 
-        var oldTheme = reversiSetting.Theme;
         reversiSetting.Theme = $("#mTheme .active input").val();
-        $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-        var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-        $('head').append(addEle);
+        set_theme(reversiSetting.Theme);
 
         reversiSetting.PlayerColor1 = $('#mPlayerColor1 input').val();
         reversiSetting.PlayerColor2 = $('#mPlayerColor2 input').val();
@@ -201,23 +193,17 @@ $(document).ready(function() {
 
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
         appInit();
-        setSetting(reversiSetting);
-        // reset();
+        startGame();
         console.log(reversiSetting);
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
-        // *** デフォルト設定 *** //
-        reversiSetting = new ReversiSetting();
-        set_menu_ui();
-    });
-    $('#appMenuModal').on('click', '.btn-default', function() {
-        // *** キャンセル *** //
-        reversiSetting = reversiSettingBk;
-        set_menu_ui();
+        // *** デフォルト設定（適用するまで反映しない） *** //
+        set_menu_ui(new ReversiSetting());
     });
     // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
-        console.log("appMenuModal close");
+        // *** 適用せずに閉じたら元の設定に戻す *** //
+        set_menu_ui(reversiSetting);
     });
 
     var rs_timer = false;
@@ -292,31 +278,32 @@ function cnvRgbToHex(r, g, b) {
     return hex;
 }
 
-function set_menu_ui() {
+function set_menu_ui(setting) {
     $('#appMenuModal .appMenuGrp label').each(function() {
         $(this).removeClass('active');
     });
     var ele;
-    ele = $('#mMode input[value="' + Number(reversiSetting.Mode) + '"]').parent().addClass('active');
-    ele = $('#mType input[value="' + Number(reversiSetting.Type) + '"]').parent().addClass('active');
-    ele = $('#mPlayer input[value="' + Number(reversiSetting.Player) + '"]').parent().addClass('active');
-    ele = $('#mAssist input[value="' + Number(reversiSetting.Assist) + '"]').parent().addClass('active');
-    ele = $('#mGameSpd input[value="' + Number(reversiSetting.GameSpd) + '"]').parent().addClass('active');
-    ele = $('#mEndAnim input[value="' + Number(reversiSetting.EndAnim) + '"]').parent().addClass('active');
-    ele = $('#mMasuCntMenu input[value="' + Number(reversiSetting.MasuCntMenu) + '"]').parent().addClass('active');
-    ele = $('#mTheme input[value="' + reversiSetting.Theme + '"]').parent().addClass('active');
-    ele = $('#mPlayerColor1 input').attr('value', reversiSetting.PlayerColor1);
-    ele = $('#mPlayerColor1 input').minicolors('value', reversiSetting.PlayerColor1);
-    ele = $('#mPlayerColor2 input').attr('value', reversiSetting.PlayerColor2);
-    ele = $('#mPlayerColor2 input').minicolors('value', reversiSetting.PlayerColor2);
-    ele = $('#mBackGroundColor input').attr('value', reversiSetting.BackGroundColor);
-    ele = $('#mBackGroundColor input').minicolors('value', reversiSetting.BackGroundColor);
-    ele = $('#mBorderColor input').attr('value', reversiSetting.BorderColor);
-    ele = $('#mBorderColor input').minicolors('value', reversiSetting.BorderColor);
-    var oldTheme = reversiSetting.Theme;
-    $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-    var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-    $('head').append(addEle);
+    ele = $('#mMode input[value="' + Number(setting.Mode) + '"]').parent().addClass('active');
+    ele = $('#mType input[value="' + Number(setting.Type) + '"]').parent().addClass('active');
+    ele = $('#mPlayer input[value="' + Number(setting.Player) + '"]').parent().addClass('active');
+    ele = $('#mAssist input[value="' + Number(setting.Assist) + '"]').parent().addClass('active');
+    ele = $('#mGameSpd input[value="' + Number(setting.GameSpd) + '"]').parent().addClass('active');
+    ele = $('#mEndAnim input[value="' + Number(setting.EndAnim) + '"]').parent().addClass('active');
+    ele = $('#mMasuCntMenu input[value="' + Number(setting.MasuCntMenu) + '"]').parent().addClass('active');
+    ele = $('#mTheme input[value="' + setting.Theme + '"]').parent().addClass('active');
+    ele = $('#mPlayerColor1 input').attr('value', setting.PlayerColor1);
+    ele = $('#mPlayerColor1 input').minicolors('value', setting.PlayerColor1);
+    ele = $('#mPlayerColor2 input').attr('value', setting.PlayerColor2);
+    ele = $('#mPlayerColor2 input').minicolors('value', setting.PlayerColor2);
+    ele = $('#mBackGroundColor input').attr('value', setting.BackGroundColor);
+    ele = $('#mBackGroundColor input').minicolors('value', setting.BackGroundColor);
+    ele = $('#mBorderColor input').attr('value', setting.BorderColor);
+    ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
+}
+
+function set_theme(theme) {
+    $('head link[href*="/css/theme/"]').remove();
+    $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
 }
 
 function set_masu_size_squer() {

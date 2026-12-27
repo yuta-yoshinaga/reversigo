@@ -13,11 +13,14 @@ import (
 
 type testSession struct {
 	game    *domain.ReversiPlay
+	lost    bool
 	saves   int
 	saveErr error
 }
 
 func (s *testSession) Game() *domain.ReversiPlay { return s.game }
+
+func (s *testSession) Lost() bool { return s.lost }
 
 func (s *testSession) Save() error { s.saves++; return s.saveErr }
 
@@ -38,7 +41,7 @@ func (w *orderedWriter) Write(b []byte) (int, error) {
 	return w.ResponseRecorder.Write(b)
 }
 func TestControllerCommandsAndSaveBeforeWrite(t *testing.T) {
-	for _, tc := range []struct{ name, command, want string }{{"reset", "reset", "[SUCCESS]"}, {"play", "reversiPlay", "[SUCCESS]"}, {"setting", "setSetting", "[SUCCESS]"}, {"unknown", "what", "\"Auth\":\"\""}} {
+	for _, tc := range []struct{ name, command, want string }{{"reset", "reset", "[SUCCESS]"}, {"play", "reversiPlay", "[SUCCESS]"}, {"redraw", "redraw", "[SUCCESS]"}, {"setting", "setSetting", "[SUCCESS]"}, {"unknown", "what", "\"Auth\":\"\""}} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay()}
 			c := NewReversiWebController(testProvider{s})
@@ -102,6 +105,29 @@ func TestControllerNullSettingResetsToDefaults(t *testing.T) {
 	}
 	if s.game.GetmSetting().MasuCnt != domain.DEF_MASU_CNT_8_VAL {
 		t.Fatalf("MasuCnt=%d, want default %d", s.game.GetmSetting().MasuCnt, domain.DEF_MASU_CNT_8_VAL)
+	}
+}
+
+func TestControllerLostGame(t *testing.T) {
+	for _, tc := range []struct {
+		command    string
+		wantStatus int
+		wantSaves  int
+	}{{"reversiPlay", http.StatusConflict, 0}, {"reset", http.StatusConflict, 0}, {"redraw", http.StatusConflict, 0}, {"setSetting", http.StatusOK, 1}, {"what", http.StatusOK, 1}} {
+		t.Run(tc.command, func(t *testing.T) {
+			s := &testSession{game: domain.NewReversiPlay(), lost: true}
+			form := url.Values{"func": {tc.command}, "y": {"2"}, "x": {"4"}, "para": {`{"Mode":1}`}}
+			r := httptest.NewRequest("POST", "/FrontController", strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			w := httptest.NewRecorder()
+			NewReversiWebController(testProvider{s}).Exec(w, r)
+			if w.Code != tc.wantStatus || s.saves != tc.wantSaves {
+				t.Fatalf("status=%d saves=%d, want %d and %d", w.Code, s.saves, tc.wantStatus, tc.wantSaves)
+			}
+			if tc.wantStatus == http.StatusConflict && w.Body.String() != `{"Auth":"","Callbacks":{"Funcs":[]}}` {
+				t.Fatalf("body=%q, want no events", w.Body.String())
+			}
+		})
 	}
 }
 

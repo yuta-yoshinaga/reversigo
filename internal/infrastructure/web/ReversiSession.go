@@ -25,6 +25,7 @@ type reversiSession struct {
 	r        *http.Request
 	session  *sessions.Session
 	game     *domain.ReversiPlay
+	lost     bool
 	provider *reversiSessionProvider
 }
 
@@ -55,12 +56,16 @@ func (p *reversiSessionProvider) Open(w http.ResponseWriter, r *http.Request) (c
 	if !ok {
 		game = *domain.NewReversiPlay()
 	}
+	// The cookie outlives the game when the server restarts or removes an idle session.
+	_, cookieErr := r.Cookie(sessionName)
 	g := game
-	return &reversiSession{w: w, r: r, session: s, game: &g, provider: p}, nil
+	return &reversiSession{w: w, r: r, session: s, game: &g, lost: !ok && cookieErr == nil, provider: p}, nil
 }
 
 // Game returns the game stored in this session. It never returns nil.
 func (s *reversiSession) Game() *domain.ReversiPlay { return s.game }
+
+func (s *reversiSession) Lost() bool { return s.lost }
 
 func (s *reversiSession) Save() error {
 	if err := os.MkdirAll(s.provider.dir, 0o700); err != nil {

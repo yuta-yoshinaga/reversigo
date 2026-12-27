@@ -16,6 +16,9 @@ import (
 type ReversiSession interface {
 	// Game returns the session game and never returns nil.
 	Game() *domain.ReversiPlay
+	// Lost reports whether the player had a game that is no longer stored.
+	// Game then returns a new game with the default settings.
+	Lost() bool
 	// Save persists the session state.
 	Save() error
 }
@@ -53,7 +56,13 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 	interactor := usecase.NewReversiInteractor(game, c.presenter)
 	var response string
 	status := http.StatusOK
-	switch r.FormValue("func") {
+	command := r.FormValue("func")
+	if session.Lost() && (command == "reset" || command == "redraw" || command == "reversiPlay") {
+		// The page still shows the lost game, so let it start a new one with its own settings.
+		writeResponse(w, http.StatusConflict, interactor.Unknown())
+		return
+	}
+	switch command {
 	case "setSetting":
 		s := domain.NewReversiSetting()
 		if err := json.Unmarshal([]byte(r.FormValue("para")), s); err != nil {
@@ -71,6 +80,8 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 		}
 	case "reset":
 		response = interactor.Reset()
+	case "redraw":
+		response = interactor.Redraw()
 	case "reversiPlay":
 		y, _ := strconv.Atoi(r.FormValue("y"))
 		x, _ := strconv.Atoi(r.FormValue("x"))
@@ -81,6 +92,10 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 	if err := session.Save(); err != nil {
 		panic(err)
 	}
+	writeResponse(w, status, response)
+}
+
+func writeResponse(w http.ResponseWriter, status int, response string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if _, err := w.Write([]byte(response)); err != nil {
