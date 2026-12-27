@@ -1,14 +1,69 @@
 var reversiSetting = new ReversiSetting();
 var storage = localStorage;
 
-$(document).ready(function() {
+// *** 画面を置くサイトごとの違い。Reversi.start の第 2 引数で変えられる *** //
+var siteOptions = {
+    url: './FrontController', // 命令の送り先
+    assets: './', // css/theme がある場所
+    storage: 'go', // 保存する名前の末尾
+    headers: {}, // 命令に付けるヘッダー
+    para: 'json', // 設定の送り方（json: JSON の文字列、fields: フォームの項目）
+    dialect: 'current', // 応答と設定の項目名（current、legacy）
+    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult'] // サーバーが対応しているもの
+};
+
+function can(feature) {
+    return siteOptions.features.indexOf(feature) >= 0;
+}
+
+// *** 設定をサーバーの形にする。legacy の項目名は mMode など *** //
+function settingToSend(setting) {
+    var para = setting;
+    if (siteOptions.dialect == 'legacy') {
+        para = {};
+        Object.keys(setting).forEach(function(key) { para['m' + key] = setting[key]; });
+    }
+    return siteOptions.para == 'fields' ? para : $.stringify(para);
+}
+
+// *** 応答からイベントの一覧を取り出す *** //
+function eventsOf(response) {
+    if (siteOptions.dialect != 'legacy') return response.Callbacks.Funcs;
+    var funcs = response.callbacks.funcs || []; // 一覧か、"0" から始まる番号の付いたオブジェクト。空なら無いこともある
+    var events = [];
+    Object.keys(funcs).forEach(function(key) {
+        var event = { Function: funcs[key].func };
+        for (var i = 1; i <= 5; i++) {
+            var value = funcs[key]['param' + i];
+            event['Param' + i] = value == null ? '' : String(value);
+        }
+        // 終局の合図は題名だけ。プレイヤーが空の結果は、戦績に数えない
+        if (event.Function == 'ViewMsgDlg' && event.Param1 == 'ゲーム終了') events.push({ Function: 'GameResult' });
+        events.push(event);
+    });
+    return events;
+}
+
+var Reversi = {
+    // *** element の中に画面を作って始める。1 ページに 1 つだけ *** //
+    start: function(element, options) {
+        $.extend(siteOptions, options);
+        $(element).html(REVERSI_MARKUP);
+        if (!can('Moves')) $('#mRecord').prevAll().remove();
+        if (!can('GameResult')) $('#mRecord').prev('hr').addBack().nextAll().addBack().remove();
+        $(startPage);
+        $(window).on('load', set_masu_size_squer);
+    }
+};
+
+function startPage() {
     var sending = false; // 応答待ち
     var drawing = false; // 応答の描画中
     var gameReady = false; // サーバーで画面の設定の対局が始まっている
     var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
     // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
     // 新しい対局を始められないまま再読み込みしても、前の対局に戻さない
-    var startCommand = sessionStorage.getItem("newGame") ? "setSetting" : "resume";
+    var startCommand = can("resume") && !sessionStorage.getItem("newGame") ? "resume" : "setSetting";
     var startAgain = false; // 応答を待ってから対局を始める
     var timers = [];
     var resultCounted = false; // この対局の結果を戦績に数えた
@@ -60,10 +115,11 @@ $(document).ready(function() {
             $('.net_msg').show();
         }, 500);
         $.ajax({
-            url: "./FrontController",
+            url: siteOptions.url,
             type: 'POST',
             dataType: 'json',
             timeout: 90000, // 停止中のサーバーは起動に時間がかかる
+            headers: siteOptions.headers,
             data: data,
         }).always(function() {
             clearTimeout(notice);
@@ -71,14 +127,15 @@ $(document).ready(function() {
             sending = false;
         }).done(function(response) {
             $('.game_msg.connection').remove();
+            var events = eventsOf(response);
             // 描画の前や途中でリセットしても数える。描き直しで同じ結果が届いても、数えるのは 1 回だけ
-            var result = findResult(response.Callbacks.Funcs);
+            var result = findResult(events);
             if (result && !resultCounted) {
                 resultCounted = true;
                 countResult(result);
             }
             if (startAgain) startGame();
-            else onSuccess(response);
+            else onSuccess(events);
         }).fail(function(jqXHR) {
             if (startAgain) startGame();
             else onFail(jqXHR);
@@ -103,13 +160,30 @@ $(document).ready(function() {
         gameReady = false;
         startAgain = sending;
         if (sending) return;
-        send({ func: startCommand, para: $.stringify(reversiSetting) }, function(response) {
+        send({ func: startCommand, para: settingToSend(reversiSetting) }, function(events) {
             gameReady = true;
             sessionStorage.removeItem("newGame");
             boardStale = false;
             resultCounted = false;
-            callbacks(response.Callbacks.Funcs);
+            callbacks(events);
         }, connectionError);
+    }
+
+    // *** サーバーに対局が残っていないので、同じ設定で始め直す *** //
+    function gameLost() {
+        var focused = $('.square-wrapper:focus');
+        var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
+        appInit();
+        if (at) squareAt(at[0], at[1]).focus();
+        newGame();
+        viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
+    }
+
+    // *** legacy のサーバーは対局が切れても知らせない。置けるはずのマスを断られたら、切れている *** //
+    function refusedLegalMove(data, events) {
+        return siteOptions.dialect == 'legacy' && data.func == 'reversiPlay' &&
+            Number(squareAt(data.y, data.x).data('drawn')[3]) > 0 &&
+            events.some(function(event) { return event.Function == 'ViewMsgDlg' && event.Param1 == 'エラー'; });
     }
 
     // *** 対局を進める（手を打つ、待ったをする） *** //
@@ -119,19 +193,20 @@ $(document).ready(function() {
             startGame();
             return;
         }
+        if (boardStale && !can("redraw")) {
+            newGame();
+            viewMsgDlg('通信が切れました', '対局の続きが分からないため、同じ設定で新しい対局を始めます。', 10000);
+            return;
+        }
         // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
         var sent = boardStale ? { func: "redraw" } : data;
-        send(sent, function(response) {
+        send(sent, function(events) {
             boardStale = false;
-            callbacks(response.Callbacks.Funcs, sent.func == "undo");
+            if (refusedLegalMove(sent, events)) gameLost();
+            else callbacks(events, sent.func == "undo");
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
-                var focused = $('.square-wrapper:focus');
-                var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
-                appInit();
-                if (at) squareAt(at[0], at[1]).focus();
-                newGame();
-                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
+                gameLost();
             } else {
                 boardStale = true;
                 connectionError();
@@ -160,9 +235,9 @@ $(document).ready(function() {
         });
     });
     // storage.clear();
-    var lReversiSetting = storage.getItem('appSetting-go');
+    var lReversiSetting = storage.getItem('appSetting-' + siteOptions.storage);
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
-    else storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+    else storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
     setColors(reversiSetting, reversiSetting, new ReversiSetting());
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
@@ -212,7 +287,7 @@ $(document).ready(function() {
         $('#recordModal').addClass('asking').find('.keep_record').focus();
     }).on('click', '.keep_record, .clear_record', function() {
         if ($(this).hasClass('clear_record')) {
-            storage.removeItem('record-go');
+            storage.removeItem('record-' + siteOptions.storage);
             showRecord();
         }
         $('#recordModal').removeClass('asking').find('.clear').focus();
@@ -275,7 +350,7 @@ $(document).ready(function() {
     function applySetting(setting) {
         var newPlay = playSettings(setting) !== playSettings(reversiSetting);
         reversiSetting = setting;
-        storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+        storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
         $('#appMenuModal').modal('hide');
         set_theme(reversiSetting.Theme);
         if (!newPlay) {
@@ -327,11 +402,7 @@ $(document).ready(function() {
             set_masu_size_squer();
         }, 200);
     });
-});
-
-$(window).on('load', function() {
-    set_masu_size_squer();
-});
+}
 
 function cnvHexToRgb(hexVal) {
     var str = hexVal.toString();
@@ -428,7 +499,7 @@ function setColors(setting, colors, fallback) {
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
+    $('<link rel="stylesheet" media="screen">').attr('href', siteOptions.assets + 'css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
@@ -488,8 +559,8 @@ function appInit() {
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
     buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
-    buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
-    buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
+    if (can('Moves') || can('GameResult')) buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
+    if (can('undo') && can('Moves')) buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
     showMoves('');
     drawAll();
     board.find('.square-wrapper').first().attr('tabindex', 0);
@@ -565,7 +636,7 @@ var RECORD_LEVELS = ['弱い', '普通', '強い'];
 function loadRecord() {
     var saved = null;
     try {
-        saved = JSON.parse(storage.getItem('record-go'));
+        saved = JSON.parse(storage.getItem('record-' + siteOptions.storage));
     } catch (e) {
         // 読めない戦績は 0 から数え直す
     }
@@ -588,7 +659,7 @@ function countResult(result) {
     var winner = Number(result.Param1);
     counts[winner == REVERSI_STS_NONE ? 'draw' : winner == player ? 'win' : 'lose']++;
     try {
-        storage.setItem('record-go', JSON.stringify(record));
+        storage.setItem('record-' + siteOptions.storage, JSON.stringify(record));
     } catch (e) {
         return; // 保存できなくても、結果の表示は続ける
     }
