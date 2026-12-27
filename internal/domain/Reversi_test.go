@@ -83,40 +83,6 @@ func TestReversi9(t *testing.T) {
 	}
 }
 
-// TestReversi10 GetmMasuStsPassB()のテスト
-func TestReversi10(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsPassB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi11 SetmMasuStsPassB()のテスト
-func TestReversi11(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsPassB(make([][]int, 8))
-	if r.GetmMasuStsPassB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi12 GetmMasuStsAnzB()のテスト
-func TestReversi12(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsAnzB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi13 SetmMasuStsAnzB()のテスト
-func TestReversi13(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsAnzB(make([][]*ReversiAnz, 8))
-	if r.GetmMasuStsAnzB() == nil {
-		t.Errorf("NG")
-	}
-}
-
 // TestReversi14 GetmMasuPointB()のテスト
 func TestReversi14(t *testing.T) {
 	r := NewReversi(8, 8)
@@ -198,40 +164,6 @@ func TestReversi23(t *testing.T) {
 	r := NewReversi(8, 8)
 	r.SetmMasuStsCntW(make([][]int, 8))
 	if r.GetmMasuStsCntW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi24 GetmMasuStsPassW()のテスト
-func TestReversi24(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsPassW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi25 SetmMasuStsPassW()のテスト
-func TestReversi25(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsPassW(make([][]int, 8))
-	if r.GetmMasuStsPassW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi26 GetmMasuStsAnzW()のテスト
-func TestReversi26(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsAnzW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi27 SetmMasuStsAnzW()のテスト
-func TestReversi27(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsAnzW(make([][]*ReversiAnz, 8))
-	if r.GetmMasuStsAnzW() == nil {
 		t.Errorf("NG")
 	}
 }
@@ -397,8 +329,6 @@ func TestReversiBounds(t *testing.T) {
 		{"GetMasuStsOld", func(y, x int) any { return r.GetMasuStsOld(y, x) }, 7, 7, 8, REVERSI_STS_NONE, -1},
 		{"GetMasuStsEna", func(y, x int) any { return r.GetMasuStsEna(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsEnaB[7][7], 0},
 		{"GetMasuStsCnt", func(y, x int) any { return r.GetMasuStsCnt(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsCntB[7][7], -1},
-		{"GetPassEna", func(y, x int) any { return r.GetPassEna(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsPassB[7][7], 0},
-		{"GetPointAnz", func(y, x int) any { return r.GetPointAnz(REVERSI_STS_BLACK, y, x) }, 7, 7, 8, r.MasuStsAnzB[7][7], (*ReversiAnz)(nil)},
 		{"GetPoint", func(y, x int) any { return r.GetPoint(REVERSI_STS_BLACK, y) }, 63, 0, 64, r.MasuPointB[63], (*ReversiPoint)(nil)},
 		{"GetHistory", func(y, x int) any { return r.GetHistory(y) }, 63, 0, 64, r.MasuHist[63], (*ReversiHistory)(nil)},
 	}
@@ -432,24 +362,6 @@ func TestSetMasuCntBounds(t *testing.T) {
 	if got := r.SetMasuCnt(r.MasuCntMax + 1); got != -1 {
 		t.Errorf("MasuCntMax+1 got=%d want=-1", got)
 	}
-}
-
-// TestReversi46 analysisReversiBlack()のテスト
-func TestReversi46(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.analysisReversiBlack()
-}
-
-// TestReversi47 analysisReversiWhite()のテスト
-func TestReversi47(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.analysisReversiWhite()
-}
-
-// TestReversi48 analysisReversiWhite()のテスト
-func TestReversi48(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.AnalysisReversi(0, 0)
 }
 
 // TestReversi49 GetMasuSts()のテスト
@@ -560,15 +472,6 @@ func TestReversi60(t *testing.T) {
 	}
 }
 
-// TestReversi61 GetPassEna()のテスト
-func TestReversi61(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetPassEna(REVERSI_STS_BLACK, 0, 0)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
 // TestReversi62 GetHistory()のテスト
 func TestReversi62(t *testing.T) {
 	r := NewReversi(8, 8)
@@ -583,15 +486,6 @@ func TestReversi63(t *testing.T) {
 	r := NewReversi(8, 8)
 	sts := r.GetHistoryCnt()
 	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi64 GetPointAnz()のテスト
-func TestReversi64(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetPointAnz(REVERSI_STS_BLACK, 0, 0)
-	if sts == nil {
 		t.Errorf("NG")
 	}
 }

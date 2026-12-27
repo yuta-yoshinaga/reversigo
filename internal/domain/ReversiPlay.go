@@ -30,8 +30,6 @@ type ReversiPlay struct {
 	CurColor   int             //!< 現在の色
 	Cpu        []*ReversiPoint //!< CPU用ワーク
 	Edge       []*ReversiPoint //!< CPU用角マスワーク
-	PassEnaB   int             //!< 黒のパス有効フラグ
-	PassEnaW   int             //!< 白のパス有効フラグ
 	GameEndSts int             //!< ゲーム終了ステータス
 	PlayLock   int             //!< プレイロック
 	Events     []ReversiEvent  //!< 描画イベント
@@ -56,8 +54,6 @@ func NewReversiPlay() *ReversiPlay {
 		r.Edge[i] = NewReversiPoint()
 	}
 	r.CurColor = 0
-	r.PassEnaB = 0
-	r.PassEnaW = 0
 	r.GameEndSts = 0
 	r.PlayLock = 0
 	r.Reset()
@@ -188,56 +184,6 @@ func (r ReversiPlay) GetmEdge() []*ReversiPoint {
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) SetmEdge(mEdge []*ReversiPoint) {
 	r.Edge = mEdge
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPassEnaB() int
-// /	@return			mPassEnaB int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlay) GetmPassEnaB() int {
-	return r.PassEnaB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPassEnaB(mPassEnaB int)
-// /	@param[in]		mPassEnaB int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiPlay) SetmPassEnaB(mPassEnaB int) {
-	r.PassEnaB = mPassEnaB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPassEnaW() int
-// /	@return			mPassEnaW int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r ReversiPlay) GetmPassEnaW() int {
-	return r.PassEnaW
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPassEnaW(mPassEnaW int)
-// /	@param[in]		mPassEnaW int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *ReversiPlay) SetmPassEnaW(mPassEnaW int) {
-	r.PassEnaW = mPassEnaW
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -548,7 +494,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 					kadocnt := 0
 					loop := r.Setting.GetmMasuCnt() * r.Setting.GetmMasuCnt()
 					pcnt := 0
-					passCnt := 0
 					othColor := opponent(color)
 					// 対戦相手のコマ数
 					othBet := r.Reversi.GetBetCnt(othColor)
@@ -597,19 +542,11 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 									setX = j
 									pcnt = 1
 								}
-								// *** 相手をパスさせるなら *** //
-								if pcnt == 0 {
-									if r.Reversi.GetPassEna(color, i, j) != 0 {
-										setY = i
-										setX = j
-										passCnt = 1
-									}
-								}
 							}
 						}
 					}
 
-					if pcnt == 0 && passCnt == 0 {
+					if pcnt == 0 {
 						if rcnt1 != 0 {
 							for i := 0; i < rcnt1; i++ {
 								if r.Reversi.GetMasuStsEna(color, r.Cpu[i].GetY(), r.Cpu[i].GetX()) == 2 {
@@ -750,8 +687,6 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 // /
 // //////////////////////////////////////////////////////////////////////////////
 func (r *ReversiPlay) Reset() {
-	r.PassEnaB = 0
-	r.PassEnaW = 0
 	r.applyGameSpd()
 	r.CurColor = r.Setting.GetmPlayer()
 	if r.Setting.GetmMode() == DEF_MODE_TWO {

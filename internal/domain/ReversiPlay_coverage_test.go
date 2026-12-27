@@ -102,12 +102,10 @@ func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 		t.Fatalf("event count after repeated end got=%d want=%d", got, eventsBeforeRepeatedEnd)
 	}
 	r.SetmGameEndSts(1)
-	r.SetmPassEnaB(1)
-	r.SetmPassEnaW(1)
 	r.SetmPlayLock(1)
 	r.Reset()
-	if r.PassEnaB != 0 || r.PassEnaW != 0 || r.PlayLock != 0 || r.GameEndSts != 0 || r.CurColor != REVERSI_STS_BLACK {
-		t.Fatalf("reset state got pass=(%d,%d) lock=%d end=%d color=%d want pass=(0,0) lock=0 end=0 color=%d", r.PassEnaB, r.PassEnaW, r.PlayLock, r.GameEndSts, r.CurColor, REVERSI_STS_BLACK)
+	if r.PlayLock != 0 || r.GameEndSts != 0 || r.CurColor != REVERSI_STS_BLACK {
+		t.Fatalf("reset state got lock=%d end=%d color=%d want lock=0 end=0 color=%d", r.PlayLock, r.GameEndSts, r.CurColor, REVERSI_STS_BLACK)
 	}
 }
 
@@ -142,7 +140,7 @@ func TestReversiPlayCoverageMovesAndCpu(t *testing.T) {
 	}
 	cpu.Reversi.SetMasuStsForcibly(REVERSI_STS_WHITE, 3, 4)
 	cpu.Reversi.SetMasuStsForcibly(REVERSI_STS_NONE, 3, 5)
-	cpu.Reversi.AnalysisReversi(0, 0)
+	cpu.Reversi.setBoard(cpu.Board())
 	if got := cpu.Reversi.GetPointCnt(REVERSI_STS_BLACK); got != 1 {
 		t.Fatalf("prepared CPU candidates got=%d want=1", got)
 	}

@@ -24,15 +24,11 @@ type Reversi struct {
 	MasuStsOld    [][]int           //!< 以前のマスの状態
 	MasuStsEnaB   [][]int           //!< 黒の置ける場所
 	MasuStsCntB   [][]int           //!< 黒の獲得コマ数
-	MasuStsPassB  [][]int           //!< 黒が相手をパスさせる場所
-	MasuStsAnzB   [][]*ReversiAnz   //!< 黒がその場所に置いた場合の解析結果
 	MasuPointB    []*ReversiPoint   //!< 黒の置ける場所座標一覧
 	MasuPointCntB int               //!< 黒の置ける場所座標一覧数
 	MasuBetCntB   int               //!< 黒コマ数
 	MasuStsEnaW   [][]int           //!< 白の置ける場所
 	MasuStsCntW   [][]int           //!< 白の獲得コマ数
-	MasuStsPassW  [][]int           //!< 白が相手をパスさせる場所
-	MasuStsAnzW   [][]*ReversiAnz   //!< 白がその場所に置いた場合の解析結果
 	MasuPointW    []*ReversiPoint   //!< 白の置ける場所座標一覧
 	MasuPointCntW int               //!< 白の置ける場所座標一覧数
 	MasuBetCntW   int               //!< 白コマ数
@@ -61,20 +57,11 @@ func NewReversi(masuCnt int, masuMax int) *Reversi {
 	r.MasuStsOld = make([][]int, r.MasuCntMax)
 	r.MasuStsEnaB = make([][]int, r.MasuCntMax)
 	r.MasuStsCntB = make([][]int, r.MasuCntMax)
-	r.MasuStsPassB = make([][]int, r.MasuCntMax)
 	for i := 0; i < r.MasuCntMax; i++ {
 		r.MasuSts[i] = make([]int, r.MasuCntMax)
 		r.MasuStsOld[i] = make([]int, r.MasuCntMax)
 		r.MasuStsEnaB[i] = make([]int, r.MasuCntMax)
 		r.MasuStsCntB[i] = make([]int, r.MasuCntMax)
-		r.MasuStsPassB[i] = make([]int, r.MasuCntMax)
-	}
-	r.MasuStsAnzB = make([][]*ReversiAnz, r.MasuCntMax)
-	for i := 0; i < r.MasuCntMax; i++ {
-		r.MasuStsAnzB[i] = make([]*ReversiAnz, r.MasuCntMax)
-		for j := 0; j < r.MasuCntMax; j++ {
-			r.MasuStsAnzB[i][j] = NewReversiAnz()
-		}
 	}
 	r.MasuPointB = make([]*ReversiPoint, r.MasuCntMax*r.MasuCntMax)
 	for i := 0; i < (r.MasuCntMax * r.MasuCntMax); i++ {
@@ -83,18 +70,9 @@ func NewReversi(masuCnt int, masuMax int) *Reversi {
 	r.MasuPointCntB = 0
 	r.MasuStsEnaW = make([][]int, r.MasuCntMax)
 	r.MasuStsCntW = make([][]int, r.MasuCntMax)
-	r.MasuStsPassW = make([][]int, r.MasuCntMax)
 	for i := 0; i < r.MasuCntMax; i++ {
 		r.MasuStsEnaW[i] = make([]int, r.MasuCntMax)
 		r.MasuStsCntW[i] = make([]int, r.MasuCntMax)
-		r.MasuStsPassW[i] = make([]int, r.MasuCntMax)
-	}
-	r.MasuStsAnzW = make([][]*ReversiAnz, r.MasuCntMax)
-	for i := 0; i < r.MasuCntMax; i++ {
-		r.MasuStsAnzW[i] = make([]*ReversiAnz, r.MasuCntMax)
-		for j := 0; j < r.MasuCntMax; j++ {
-			r.MasuStsAnzW[i][j] = NewReversiAnz()
-		}
 	}
 	r.MasuPointW = make([]*ReversiPoint, r.MasuCntMax*r.MasuCntMax)
 	for i := 0; i < (r.MasuCntMax * r.MasuCntMax); i++ {
@@ -213,56 +191,6 @@ func (r Reversi) GetmMasuStsCntB() [][]int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r *Reversi) SetmMasuStsCntB(mMasuStsCntB [][]int) {
 	r.MasuStsCntB = mMasuStsCntB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsPassB() [][]int
-// /	@return			mMasuStsPassB [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetmMasuStsPassB() [][]int {
-	return r.MasuStsPassB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsPassB(mMasuStsPassB [][]int)
-// /	@param[in]		mMasuStsPassB [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) SetmMasuStsPassB(mMasuStsPassB [][]int) {
-	r.MasuStsPassB = mMasuStsPassB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsAnzB() [][]*ReversiAnz
-// /	@return			mMasuStsAnzB [][]*ReversiAnz
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetmMasuStsAnzB() [][]*ReversiAnz {
-	return r.MasuStsAnzB
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsAnzB(mMasuStsAnzB [][]*ReversiAnz)
-// /	@param[in]		mMasuStsAnzB [][]*ReversiAnz
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) SetmMasuStsAnzB(mMasuStsAnzB [][]*ReversiAnz) {
-	r.MasuStsAnzB = mMasuStsAnzB
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -388,56 +316,6 @@ func (r Reversi) GetmMasuStsCntW() [][]int {
 // //////////////////////////////////////////////////////////////////////////////
 func (r *Reversi) SetmMasuStsCntW(mMasuStsCntW [][]int) {
 	r.MasuStsCntW = mMasuStsCntW
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsPassW() [][]int
-// /	@return			mMasuStsPassW [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetmMasuStsPassW() [][]int {
-	return r.MasuStsPassW
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsPassW(mMasuStsPassW [][]int)
-// /	@param[in]		mMasuStsPassW [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) SetmMasuStsPassW(mMasuStsPassW [][]int) {
-	r.MasuStsPassW = mMasuStsPassW
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsAnzW() [][]*ReversiAnz
-// /	@return			mMasuStsAnzW [][]*ReversiAnz
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetmMasuStsAnzW() [][]*ReversiAnz {
-	return r.MasuStsAnzW
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsAnzW(mMasuStsAnzW [][]*ReversiAnz)
-// /	@param[in]		mMasuStsAnzW [][]*ReversiAnz
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) SetmMasuStsAnzW(mMasuStsAnzW [][]*ReversiAnz) {
-	r.MasuStsAnzW = mMasuStsAnzW
 }
 
 // //////////////////////////////////////////////////////////////////////////////
@@ -627,10 +505,6 @@ func (r *Reversi) Reset() {
 	for i := 0; i < r.MasuCnt; i++ {
 		for j := 0; j < r.MasuCnt; j++ {
 			r.MasuSts[i][j] = REVERSI_STS_NONE
-			r.MasuStsPassB[i][j] = 0
-			r.MasuStsAnzB[i][j].Reset()
-			r.MasuStsPassW[i][j] = 0
-			r.MasuStsAnzW[i][j].Reset()
 		}
 	}
 	r.MasuSts[(r.MasuCnt>>1)-1][(r.MasuCnt>>1)-1] = REVERSI_STS_BLACK
@@ -1076,418 +950,6 @@ func (r Reversi) checkPara(para int, max int) int {
 }
 
 // //////////////////////////////////////////////////////////////////////////////
-// /	@brief			解析を行う(黒)
-// /	@fn				analysisReversiBlack()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) analysisReversiBlack() {
-	var tmpX int
-	var tmpY int
-	var sum int
-	var sumOwn int
-	var tmpGoodPoint int
-	var tmpBadPoint int
-	var tmpD1 float64
-	var tmpD2 float64
-	for cnt := 0; cnt < r.MasuPointCntB; cnt++ {
-		// *** 現在ステータスを一旦コピー *** //
-		tmpMasu := make([][]int, r.MasuCntMax)
-		tmpMasuEnaB := make([][]int, r.MasuCntMax)
-		tmpMasuEnaW := make([][]int, r.MasuCntMax)
-		for i := 0; i < r.MasuCntMax; i++ {
-			tmpMasu[i] = make([]int, r.MasuCntMax)
-			tmpMasuEnaB[i] = make([]int, r.MasuCntMax)
-			tmpMasuEnaW[i] = make([]int, r.MasuCntMax)
-			copy(tmpMasu[i], r.MasuSts[i])
-			copy(tmpMasuEnaB[i], r.MasuStsEnaB[i])
-			copy(tmpMasuEnaW[i], r.MasuStsEnaW[i])
-		}
-		tmpY = r.MasuPointB[cnt].GetY()
-		tmpX = r.MasuPointB[cnt].GetX()
-		// 仮に置く
-		r.MasuSts[tmpY][tmpX] = REVERSI_STS_BLACK
-		// 仮にひっくり返す
-		r.revMasuSts(REVERSI_STS_BLACK, tmpY, tmpX)
-		r.makeMasuSts(REVERSI_STS_BLACK)
-		r.makeMasuSts(REVERSI_STS_WHITE)
-		// *** このマスに置いた場合の解析を行う *** //
-		if r.GetColorEna(REVERSI_STS_WHITE) != 0 {
-			// 相手がパス
-			r.MasuStsPassB[tmpY][tmpX] = 1
-		}
-		if r.GetEdgeSideZero(tmpY, tmpX) == 0 {
-			// 置いた場所が角
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeCnt() + 1)
-			r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + 10000*r.MasuStsCntB[tmpY][tmpX])
-		} else if r.GetEdgeSideOne(tmpY, tmpX) == 0 {
-			// 置いた場所が角の一つ手前
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideOneCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideOneCnt() + 1)
-			if r.CheckEdge(REVERSI_STS_BLACK, tmpY, tmpX) != 0 {
-				// 角を取られない
-				r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + 10*r.MasuStsCntB[tmpY][tmpX])
-			} else {
-				// 角を取られる
-				r.MasuStsAnzB[tmpY][tmpX].SetBadPoint(r.MasuStsAnzB[tmpY][tmpX].GetBadPoint() + 100000)
-			}
-		} else if r.GetEdgeSideTwo(tmpY, tmpX) == 0 {
-			// 置いた場所が角の二つ手前
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideTwoCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideTwoCnt() + 1)
-			r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + 1000*r.MasuStsCntB[tmpY][tmpX])
-		} else if r.GetEdgeSideThree(tmpY, tmpX) == 0 {
-			// 置いた場所が角の三つ手前
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideThreeCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideThreeCnt() + 1)
-			r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + 100*r.MasuStsCntB[tmpY][tmpX])
-		} else {
-			// 置いた場所がその他
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideOtherCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideOtherCnt() + 1)
-			r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + 10*r.MasuStsCntB[tmpY][tmpX])
-		}
-		sum = 0
-		sumOwn = 0
-		for i := 0; i < r.MasuCnt; i++ {
-			for j := 0; j < r.MasuCnt; j++ {
-				tmpBadPoint = 0
-				tmpGoodPoint = 0
-				if r.GetMasuStsEna(REVERSI_STS_WHITE, i, j) != 0 {
-					// 相手の獲得予定枚数
-					sum += r.MasuStsCntW[i][j]
-					// *** 相手の獲得予定の最大数保持 *** //
-					if r.MasuStsAnzB[tmpY][tmpX].GetMax() < r.MasuStsCntW[i][j] {
-						r.MasuStsAnzB[tmpY][tmpX].SetMax(r.MasuStsCntW[i][j])
-					}
-					// *** 相手の獲得予定の最小数保持 *** //
-					if r.MasuStsCntW[i][j] < r.MasuStsAnzB[tmpY][tmpX].GetMin() {
-						r.MasuStsAnzB[tmpY][tmpX].SetMin(r.MasuStsCntW[i][j])
-					}
-					// 相手の置ける場所の数
-					r.MasuStsAnzB[tmpY][tmpX].SetPointCnt(r.MasuStsAnzB[tmpY][tmpX].GetPointCnt() + 1)
-					if r.GetEdgeSideZero(i, j) == 0 {
-						// 置く場所が角
-						r.MasuStsAnzB[tmpY][tmpX].SetEdgeCnt(r.MasuStsAnzB[tmpY][tmpX].GetEdgeCnt() + 1)
-						tmpBadPoint = 100000 * r.MasuStsCntW[i][j]
-					} else if r.GetEdgeSideOne(i, j) == 0 {
-						// 置く場所が角の一つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetEdgeSideOneCnt(r.MasuStsAnzB[tmpY][tmpX].GetEdgeSideOneCnt() + 1)
-						tmpBadPoint = 0
-					} else if r.GetEdgeSideTwo(i, j) == 0 {
-						// 置く場所が角の二つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetEdgeSideTwoCnt(r.MasuStsAnzB[tmpY][tmpX].GetEdgeSideTwoCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntW[i][j]
-					} else if r.GetEdgeSideThree(i, j) == 0 {
-						// 置く場所が角の三つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetEdgeSideThreeCnt(r.MasuStsAnzB[tmpY][tmpX].GetEdgeSideThreeCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntW[i][j]
-					} else {
-						// 置く場所がその他
-						r.MasuStsAnzB[tmpY][tmpX].SetEdgeSideOtherCnt(r.MasuStsAnzB[tmpY][tmpX].GetEdgeSideOtherCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntW[i][j]
-					}
-					if tmpMasuEnaW[i][j] != 0 {
-						// ステータス変化していないなら
-						tmpBadPoint = 0
-					}
-				}
-				if r.GetMasuStsEna(REVERSI_STS_BLACK, i, j) != 0 {
-					// 自分の獲得予定枚数
-					sumOwn += r.MasuStsCntB[i][j]
-					// *** 自分の獲得予定の最大数保持 *** //
-					if r.MasuStsAnzB[tmpY][tmpX].GetOwnMax() < r.MasuStsCntB[i][j] {
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnMax(r.MasuStsCntB[i][j])
-					}
-					// *** 自分の獲得予定の最小数保持 *** //
-					if r.MasuStsCntB[i][j] < r.MasuStsAnzB[tmpY][tmpX].GetOwnMin() {
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnMin(r.MasuStsCntB[i][j])
-					}
-					// 自分の置ける場所の数
-					r.MasuStsAnzB[tmpY][tmpX].SetOwnPointCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnPointCnt() + 1)
-					if r.GetEdgeSideZero(i, j) == 0 {
-						// 置く場所が角
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeCnt() + 1)
-						tmpGoodPoint = 100 * r.MasuStsCntB[i][j]
-					} else if r.GetEdgeSideOne(i, j) == 0 {
-						// 置く場所が角の一つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideOneCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideOneCnt() + 1)
-						tmpGoodPoint = 0
-					} else if r.GetEdgeSideTwo(i, j) == 0 {
-						// 置く場所が角の二つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideTwoCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideTwoCnt() + 1)
-						tmpGoodPoint = 3 * r.MasuStsCntB[i][j]
-					} else if r.GetEdgeSideThree(i, j) == 0 {
-						// 置く場所が角の三つ手前
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideThreeCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideThreeCnt() + 1)
-						tmpGoodPoint = 2 * r.MasuStsCntB[i][j]
-					} else {
-						// 置く場所がその他
-						r.MasuStsAnzB[tmpY][tmpX].SetOwnEdgeSideOtherCnt(r.MasuStsAnzB[tmpY][tmpX].GetOwnEdgeSideOtherCnt() + 1)
-						tmpGoodPoint = 1 * r.MasuStsCntB[i][j]
-					}
-					if tmpMasuEnaB[i][j] != 0 {
-						// ステータス変化していないなら
-						tmpGoodPoint = 0
-					}
-				}
-				if tmpBadPoint != 0 {
-					r.MasuStsAnzB[tmpY][tmpX].SetBadPoint(r.MasuStsAnzB[tmpY][tmpX].GetBadPoint() + tmpBadPoint)
-				}
-				if tmpGoodPoint != 0 {
-					r.MasuStsAnzB[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzB[tmpY][tmpX].GetGoodPoint() + tmpGoodPoint)
-				}
-			}
-		}
-		// *** 相手に取られる平均コマ数 *** //
-		if r.GetPointCnt(REVERSI_STS_WHITE) != 0 {
-			tmpD1 = float64(sum)
-			tmpD2 = float64(r.GetPointCnt(REVERSI_STS_WHITE))
-			r.MasuStsAnzB[tmpY][tmpX].SetAvg(tmpD1 / tmpD2)
-		}
-		// *** 自分が取れる平均コマ数 *** //
-		if r.GetPointCnt(REVERSI_STS_BLACK) != 0 {
-			tmpD1 = float64(sumOwn)
-			tmpD2 = float64(r.GetPointCnt(REVERSI_STS_BLACK))
-			r.MasuStsAnzB[tmpY][tmpX].SetOwnAvg(tmpD1 / tmpD2)
-		}
-		// *** 元に戻す *** //
-		for i := 0; i < r.MasuCntMax; i++ {
-			copy(r.MasuSts[i], tmpMasu[i])
-		}
-		r.makeMasuSts(REVERSI_STS_BLACK)
-		r.makeMasuSts(REVERSI_STS_WHITE)
-	}
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			解析を行う(白)
-// /	@fn				analysisReversiWhite()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) analysisReversiWhite() {
-	var tmpX int
-	var tmpY int
-	var sum int
-	var sumOwn int
-	var tmpGoodPoint int
-	var tmpBadPoint int
-	var tmpD1 float64
-	var tmpD2 float64
-	for cnt := 0; cnt < r.MasuPointCntW; cnt++ {
-		// *** 現在ステータスを一旦コピー *** //
-		tmpMasu := make([][]int, r.MasuCntMax)
-		tmpMasuEnaB := make([][]int, r.MasuCntMax)
-		tmpMasuEnaW := make([][]int, r.MasuCntMax)
-		for i := 0; i < r.MasuCntMax; i++ {
-			tmpMasu[i] = make([]int, r.MasuCntMax)
-			tmpMasuEnaB[i] = make([]int, r.MasuCntMax)
-			tmpMasuEnaW[i] = make([]int, r.MasuCntMax)
-			copy(tmpMasu[i], r.MasuSts[i])
-			copy(tmpMasuEnaB[i], r.MasuStsEnaB[i])
-			copy(tmpMasuEnaW[i], r.MasuStsEnaW[i])
-		}
-		tmpY = r.MasuPointW[cnt].GetY()
-		tmpX = r.MasuPointW[cnt].GetX()
-		// 仮に置く
-		r.MasuSts[tmpY][tmpX] = REVERSI_STS_WHITE
-		// 仮にひっくり返す
-		r.revMasuSts(REVERSI_STS_WHITE, tmpY, tmpX)
-		r.makeMasuSts(REVERSI_STS_BLACK)
-		r.makeMasuSts(REVERSI_STS_WHITE)
-		// *** このマスに置いた場合の解析を行う *** //
-		if r.GetColorEna(REVERSI_STS_BLACK) != 0 {
-			// 相手がパス
-			r.MasuStsPassW[tmpY][tmpX] = 1
-		}
-		if r.GetEdgeSideZero(tmpY, tmpX) == 0 {
-			// 置いた場所が角
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeCnt() + 1)
-			r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + 10000*r.MasuStsCntW[tmpY][tmpX])
-		} else if r.GetEdgeSideOne(tmpY, tmpX) == 0 {
-			// 置いた場所が角の一つ手前
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideOneCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideOneCnt() + 1)
-			if r.CheckEdge(REVERSI_STS_WHITE, tmpY, tmpX) != 0 {
-				// 角を取られない
-				r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + 10*r.MasuStsCntW[tmpY][tmpX])
-			} else {
-				// 角を取られる
-				r.MasuStsAnzW[tmpY][tmpX].SetBadPoint(r.MasuStsAnzW[tmpY][tmpX].GetBadPoint() + 100000)
-			}
-		} else if r.GetEdgeSideTwo(tmpY, tmpX) == 0 {
-			// 置いた場所が角の二つ手前
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideTwoCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideTwoCnt() + 1)
-			r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + 1000*r.MasuStsCntW[tmpY][tmpX])
-		} else if r.GetEdgeSideThree(tmpY, tmpX) == 0 {
-			// 置いた場所が角の三つ手前
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideThreeCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideThreeCnt() + 1)
-			r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + 100*r.MasuStsCntW[tmpY][tmpX])
-		} else {
-			// 置いた場所がその他
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideOtherCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideOtherCnt() + 1)
-			r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + 10*r.MasuStsCntW[tmpY][tmpX])
-		}
-		sum = 0
-		sumOwn = 0
-		for i := 0; i < r.MasuCnt; i++ {
-			for j := 0; j < r.MasuCnt; j++ {
-				tmpBadPoint = 0
-				tmpGoodPoint = 0
-				if r.GetMasuStsEna(REVERSI_STS_BLACK, i, j) != 0 {
-					// 相手の獲得予定枚数
-					sum += r.MasuStsCntB[i][j]
-					// *** 相手の獲得予定の最大数保持 *** //
-					if r.MasuStsAnzW[tmpY][tmpX].GetMax() < r.MasuStsCntB[i][j] {
-						r.MasuStsAnzW[tmpY][tmpX].SetMax(r.MasuStsCntB[i][j])
-					}
-					// *** 相手の獲得予定の最小数保持 *** //
-					if r.MasuStsCntB[i][j] < r.MasuStsAnzW[tmpY][tmpX].GetMin() {
-						r.MasuStsAnzW[tmpY][tmpX].SetMin(r.MasuStsCntB[i][j])
-					}
-					// 相手の置ける場所の数
-					r.MasuStsAnzW[tmpY][tmpX].SetPointCnt(r.MasuStsAnzW[tmpY][tmpX].GetPointCnt() + 1)
-					if r.GetEdgeSideZero(i, j) == 0 {
-						// 置く場所が角
-						r.MasuStsAnzW[tmpY][tmpX].SetEdgeCnt(r.MasuStsAnzW[tmpY][tmpX].GetEdgeCnt() + 1)
-						tmpBadPoint = 100000 * r.MasuStsCntB[i][j]
-					} else if r.GetEdgeSideOne(i, j) == 0 {
-						// 置く場所が角の一つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetEdgeSideOneCnt(r.MasuStsAnzW[tmpY][tmpX].GetEdgeSideOneCnt() + 1)
-						tmpBadPoint = 0
-					} else if r.GetEdgeSideTwo(i, j) == 0 {
-						// 置く場所が角の二つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetEdgeSideTwoCnt(r.MasuStsAnzW[tmpY][tmpX].GetEdgeSideTwoCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntB[i][j]
-					} else if r.GetEdgeSideThree(i, j) == 0 {
-						// 置く場所が角の三つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetEdgeSideThreeCnt(r.MasuStsAnzW[tmpY][tmpX].GetEdgeSideThreeCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntB[i][j]
-					} else {
-						// 置く場所がその他
-						r.MasuStsAnzW[tmpY][tmpX].SetEdgeSideOtherCnt(r.MasuStsAnzW[tmpY][tmpX].GetEdgeSideOtherCnt() + 1)
-						tmpBadPoint = 1 * r.MasuStsCntB[i][j]
-					}
-					if tmpMasuEnaB[i][j] != 0 {
-						// ステータス変化していないなら
-						tmpBadPoint = 0
-					}
-				}
-				if r.GetMasuStsEna(REVERSI_STS_WHITE, i, j) != 0 {
-					// 自分の獲得予定枚数
-					sumOwn += r.MasuStsCntW[i][j]
-					// *** 自分の獲得予定の最大数保持 *** //
-					if r.MasuStsAnzW[tmpY][tmpX].GetOwnMax() < r.MasuStsCntW[i][j] {
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnMax(r.MasuStsCntW[i][j])
-					}
-					// *** 自分の獲得予定の最小数保持 *** //
-					if r.MasuStsCntW[i][j] < r.MasuStsAnzW[tmpY][tmpX].GetOwnMin() {
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnMin(r.MasuStsCntW[i][j])
-					}
-					// 自分の置ける場所の数
-					r.MasuStsAnzW[tmpY][tmpX].SetOwnPointCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnPointCnt() + 1)
-					if r.GetEdgeSideZero(i, j) == 0 {
-						// 置く場所が角
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeCnt() + 1)
-						tmpGoodPoint = 100 * r.MasuStsCntW[i][j]
-					} else if r.GetEdgeSideOne(i, j) == 0 {
-						// 置く場所が角の一つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideOneCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideOneCnt() + 1)
-						tmpGoodPoint = 0
-					} else if r.GetEdgeSideTwo(i, j) == 0 {
-						// 置く場所が角の二つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideTwoCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideTwoCnt() + 1)
-						tmpGoodPoint = 3 * r.MasuStsCntW[i][j]
-					} else if r.GetEdgeSideThree(i, j) == 0 {
-						// 置く場所が角の三つ手前
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideThreeCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideThreeCnt() + 1)
-						tmpGoodPoint = 2 * r.MasuStsCntW[i][j]
-					} else {
-						// 置く場所がその他
-						r.MasuStsAnzW[tmpY][tmpX].SetOwnEdgeSideOtherCnt(r.MasuStsAnzW[tmpY][tmpX].GetOwnEdgeSideOtherCnt() + 1)
-						tmpGoodPoint = 1 * r.MasuStsCntW[i][j]
-					}
-					if tmpMasuEnaW[i][j] != 0 {
-						// ステータス変化していないなら
-						tmpGoodPoint = 0
-					}
-				}
-				if tmpBadPoint != 0 {
-					r.MasuStsAnzW[tmpY][tmpX].SetBadPoint(r.MasuStsAnzW[tmpY][tmpX].GetBadPoint() + tmpBadPoint)
-				}
-				if tmpGoodPoint != 0 {
-					r.MasuStsAnzW[tmpY][tmpX].SetGoodPoint(r.MasuStsAnzW[tmpY][tmpX].GetGoodPoint() + tmpGoodPoint)
-				}
-			}
-		}
-		// *** 相手に取られる平均コマ数 *** //
-		if r.GetPointCnt(REVERSI_STS_BLACK) != 0 {
-			tmpD1 = float64(sum)
-			tmpD2 = float64(r.GetPointCnt(REVERSI_STS_BLACK))
-			r.MasuStsAnzW[tmpY][tmpX].SetAvg(tmpD1 / tmpD2)
-		}
-		// *** 自分が取れる平均コマ数 *** //
-		if r.GetPointCnt(REVERSI_STS_WHITE) != 0 {
-			tmpD1 = float64(sumOwn)
-			tmpD2 = float64(r.GetPointCnt(REVERSI_STS_WHITE))
-			r.MasuStsAnzW[tmpY][tmpX].SetOwnAvg(tmpD1 / tmpD2)
-		}
-		// *** 元に戻す *** //
-		for i := 0; i < r.MasuCntMax; i++ {
-			copy(r.MasuSts[i], tmpMasu[i])
-		}
-		r.makeMasuSts(REVERSI_STS_BLACK)
-		r.makeMasuSts(REVERSI_STS_WHITE)
-	}
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			解析を行う
-// /	@fn				AnalysisReversi bPassEna int,wPassEna int)
-// /	@param[in]		bPassEna int		1=黒パス有効
-// /	@param[in]		wPassEna int		1=白パス有効
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r *Reversi) AnalysisReversi(bPassEna int, wPassEna int) {
-	// *** 相手をパスさせることができるマス検索 *** //
-	for i := 0; i < r.MasuCnt; i++ {
-		// 初期化
-		for j := 0; j < r.MasuCnt; j++ {
-			r.MasuStsPassB[i][j] = 0
-			r.MasuStsAnzB[i][j].Reset()
-			r.MasuStsPassW[i][j] = 0
-			r.MasuStsAnzW[i][j].Reset()
-		}
-	}
-	// 黒解析
-	r.analysisReversiBlack()
-	// 白解析
-	r.analysisReversiWhite()
-
-	r.makeMasuSts(REVERSI_STS_BLACK)
-	r.makeMasuSts(REVERSI_STS_WHITE)
-
-	// *** パスマスを取得 *** //
-	for i := 0; i < r.MasuCnt; i++ {
-		for j := 0; j < r.MasuCnt; j++ {
-			if r.MasuStsPassB[i][j] != 0 {
-				if bPassEna != 0 {
-					r.MasuStsEnaB[i][j] = 3
-				}
-			}
-			if r.MasuStsPassW[i][j] != 0 {
-				if wPassEna != 0 {
-					r.MasuStsEnaW[i][j] = 3
-				}
-			}
-		}
-	}
-}
-
-// //////////////////////////////////////////////////////////////////////////////
 // /	@brief			マスステータスを取得
 // /	@fn				GetMasuSts(y int,x int) int
 // /	@param[in]		y int			取得するマスのY座標
@@ -1750,32 +1212,6 @@ func (r Reversi) GetBetCnt(color int) int {
 }
 
 // //////////////////////////////////////////////////////////////////////////////
-// /	@brief			パス判定
-// /	@fn				GetPassEna(color int,y int,x int) int
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			パス判定
-// /					- 0 : NOT PASS
-// /					- 1 : PASS
-// /
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetPassEna(color int, y int, x int) int {
-	ret := 0
-	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
-		if color == REVERSI_STS_BLACK {
-			ret = r.MasuStsPassB[y][x]
-		} else {
-			ret = r.MasuStsPassW[y][x]
-		}
-	}
-	return ret
-}
-
-// //////////////////////////////////////////////////////////////////////////////
 // /	@brief			履歴取得
 // /	@fn				GetHistory(num int) *ReversiHistory
 // /	@param[in]		num	int		ポイント
@@ -1802,29 +1238,6 @@ func (r Reversi) GetHistory(num int) *ReversiHistory {
 // //////////////////////////////////////////////////////////////////////////////
 func (r Reversi) GetHistoryCnt() int {
 	return r.MasuHistCur
-}
-
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ポイント座標解析取得
-// /	@fn				GetPointAnz(color int,y int,x int) *ReversiAnz
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			ポイント座標解析 nil : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
-func (r Reversi) GetPointAnz(color int, y int, x int) *ReversiAnz {
-	var ret *ReversiAnz = nil
-	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
-		if color == REVERSI_STS_BLACK {
-			ret = r.MasuStsAnzB[y][x]
-		} else {
-			ret = r.MasuStsAnzW[y][x]
-		}
-	}
-	return ret
 }
 
 // //////////////////////////////////////////////////////////////////////////////
