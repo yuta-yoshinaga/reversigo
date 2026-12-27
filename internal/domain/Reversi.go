@@ -1,53 +1,30 @@
-// //////////////////////////////////////////////////////////////////////////////
-// /	@file			Reversi.go
-// /	@brief			リバーシクラス実装ファイル
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /	$Version:		$
-// /	$Revision:		$
-// /
-// / (c) 2020 Yuta Yoshinaga.
-// /
-// / MIT License (see LICENSE)
-// /
-// //////////////////////////////////////////////////////////////////////////////
-// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@class		Reversi
-// /	@brief		リバーシクラス
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Reversi holds a board and applies the rules to it. Squares are given as row
+// y and column x, both counted from 0. Colors are REVERSI_STS_BLACK and
+// REVERSI_STS_WHITE. The getters return the slices of the board itself, not
+// copies.
 type Reversi struct {
-	MasuSts       [][]int           //!< マスの状態
-	MasuStsOld    [][]int           //!< 以前のマスの状態
-	MasuStsEnaB   [][]int           //!< 黒の置ける場所
-	MasuStsCntB   [][]int           //!< 黒の獲得コマ数
-	MasuPointB    []*ReversiPoint   //!< 黒の置ける場所座標一覧
-	MasuPointCntB int               //!< 黒の置ける場所座標一覧数
-	MasuBetCntB   int               //!< 黒コマ数
-	MasuStsEnaW   [][]int           //!< 白の置ける場所
-	MasuStsCntW   [][]int           //!< 白の獲得コマ数
-	MasuPointW    []*ReversiPoint   //!< 白の置ける場所座標一覧
-	MasuPointCntW int               //!< 白の置ける場所座標一覧数
-	MasuBetCntW   int               //!< 白コマ数
-	MasuCnt       int               //!< 縦横マス数
-	MasuCntMax    int               //!< 縦横マス最大数
-	MasuHist      []*ReversiHistory //!< 履歴
-	MasuHistCur   int               //!< 履歴現在位置
+	MasuSts       [][]int           // the stones on the board, by row and column
+	MasuStsOld    [][]int           // the board before the last move
+	MasuStsEnaB   [][]int           // the squares where Black can play, with the values of GetMasuStsEna
+	MasuStsCntB   [][]int           // how many stones Black would capture on each square
+	MasuPointB    []*ReversiPoint   // the squares where Black can play, as a list
+	MasuPointCntB int               // the number of valid entries in MasuPointB
+	MasuBetCntB   int               // the number of black stones
+	MasuStsEnaW   [][]int           // the squares where White can play, with the values of GetMasuStsEna
+	MasuStsCntW   [][]int           // how many stones White would capture on each square
+	MasuPointW    []*ReversiPoint   // the squares where White can play, as a list
+	MasuPointCntW int               // the number of valid entries in MasuPointW
+	MasuBetCntW   int               // the number of white stones
+	MasuCnt       int               // the number of squares on each side of the board
+	MasuCntMax    int               // the largest supported number of squares on each side
+	MasuHist      []*ReversiHistory // the moves of the game
+	MasuHistCur   int               // the number of valid entries in MasuHist
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コンストラクタ
-// /	@fn				NewReversi(masuCnt int, masuMax int) *Reversi
-// /	@param[in]		masuCnt int		縦横マス数
-// /	@param[in]		masuMax int		縦横マス最大数
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// NewReversi returns a board with masuCnt squares on each side and the four
+// starting stones. SetMasuCnt can change the size up to masuMax.
 func NewReversi(masuCnt int, masuMax int) *Reversi {
 	r := new(Reversi)
 	r.MasuCnt = masuCnt
@@ -93,414 +70,172 @@ func NewReversi(masuCnt int, masuMax int) *Reversi {
 	return r
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuSts() [][]int
-// /	@return			mMasuSts[][] int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuSts returns the stones on the board, by row and column.
 func (r Reversi) GetmMasuSts() [][]int {
 	return r.MasuSts
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuSts(mMasuSts [][]int)
-// /	@param[in]		mMasuSts [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuSts sets the stones on the board, by row and column.
 func (r *Reversi) SetmMasuSts(mMasuSts [][]int) {
 	r.MasuSts = mMasuSts
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsOld() [][]int
-// /	@return			mMasuStsOld [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuStsOld returns the board before the last move.
 func (r Reversi) GetmMasuStsOld() [][]int {
 	return r.MasuStsOld
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsOld(mMasuStsOld [][]int)
-// /	@param[in]		mMasuStsOld [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuStsOld sets the board before the last move.
 func (r *Reversi) SetmMasuStsOld(mMasuStsOld [][]int) {
 	r.MasuStsOld = mMasuStsOld
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsEnaB() [][]int
-// /	@return			mMasuStsEnaB int[][]
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuStsEnaB returns the squares where Black can play, with the values of
+// GetMasuStsEna.
 func (r Reversi) GetmMasuStsEnaB() [][]int {
 	return r.MasuStsEnaB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsEnaB(mMasuStsEnaB [][]int)
-// /	@param[in]		mMasuStsEnaB [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuStsEnaB sets the squares where Black can play, with the values of
+// GetMasuStsEna.
 func (r *Reversi) SetmMasuStsEnaB(mMasuStsEnaB [][]int) {
 	r.MasuStsEnaB = mMasuStsEnaB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsCntB() [][]int
-// /	@return			mMasuStsCntB [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuStsCntB returns how many stones Black would capture on each square.
 func (r Reversi) GetmMasuStsCntB() [][]int {
 	return r.MasuStsCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsCntB(mMasuStsCntB [][]int)
-// /	@param[in]		mMasuStsCntB [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuStsCntB sets how many stones Black would capture on each square.
 func (r *Reversi) SetmMasuStsCntB(mMasuStsCntB [][]int) {
 	r.MasuStsCntB = mMasuStsCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuPointB() []*ReversiPoint
-// /	@return			mMasuPointB []*ReversiPoint
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuPointB returns the squares where Black can play, as a list.
 func (r Reversi) GetmMasuPointB() []*ReversiPoint {
 	return r.MasuPointB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuPointB(mMasuPointB []*ReversiPoint)
-// /	@param[in]		mMasuPointB []*ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuPointB sets the squares where Black can play, as a list.
 func (r *Reversi) SetmMasuPointB(mMasuPointB []*ReversiPoint) {
 	r.MasuPointB = mMasuPointB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuPointCntB() int
-// /	@return			mMasuPointCntB int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuPointCntB returns the number of valid entries in MasuPointB.
 func (r Reversi) GetmMasuPointCntB() int {
 	return r.MasuPointCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuPointCntB(mMasuPointCntB int)
-// /	@param[in]		mMasuPointCntB int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuPointCntB sets the number of valid entries in MasuPointB.
 func (r *Reversi) SetmMasuPointCntB(mMasuPointCntB int) {
 	r.MasuPointCntB = mMasuPointCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuBetCntB() int
-// /	@return			mMasuBetCntB int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuBetCntB returns the number of black stones.
 func (r Reversi) GetmMasuBetCntB() int {
 	return r.MasuBetCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuBetCntB(mMasuBetCntB int)
-// /	@param[in]		mMasuBetCntB int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuBetCntB sets the number of black stones.
 func (r *Reversi) SetmMasuBetCntB(mMasuBetCntB int) {
 	r.MasuBetCntB = mMasuBetCntB
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsEnaW() [][]int
-// /	@return			mMasuStsEnaW [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuStsEnaW returns the squares where White can play, with the values of
+// GetMasuStsEna.
 func (r Reversi) GetmMasuStsEnaW() [][]int {
 	return r.MasuStsEnaW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsEnaW(mMasuStsEnaW [][]int)
-// /	@param[in]		mMasuStsEnaW [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuStsEnaW sets the squares where White can play, with the values of
+// GetMasuStsEna.
 func (r *Reversi) SetmMasuStsEnaW(mMasuStsEnaW [][]int) {
 	r.MasuStsEnaW = mMasuStsEnaW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuStsCntW() [][]int
-// /	@return			mMasuStsCntW [][]int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuStsCntW returns how many stones White would capture on each square.
 func (r Reversi) GetmMasuStsCntW() [][]int {
 	return r.MasuStsCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuStsCntW(mMasuStsCntW [][]int)
-// /	@param[in]		mMasuStsCntW [][]int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuStsCntW sets how many stones White would capture on each square.
 func (r *Reversi) SetmMasuStsCntW(mMasuStsCntW [][]int) {
 	r.MasuStsCntW = mMasuStsCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuPointW() []*ReversiPoint
-// /	@return			mMasuPointW []*ReversiPoint
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuPointW returns the squares where White can play, as a list.
 func (r Reversi) GetmMasuPointW() []*ReversiPoint {
 	return r.MasuPointW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuPointW(mMasuPointW []*ReversiPoint)
-// /	@param[in]		mMasuPointW []*ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuPointW sets the squares where White can play, as a list.
 func (r *Reversi) SetmMasuPointW(mMasuPointW []*ReversiPoint) {
 	r.MasuPointW = mMasuPointW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuPointCntW() int
-// /	@return			mMasuPointCntW int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuPointCntW returns the number of valid entries in MasuPointW.
 func (r Reversi) GetmMasuPointCntW() int {
 	return r.MasuPointCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuPointCntW(mMasuPointCntW int)
-// /	@param[in]		mMasuPointCntW int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuPointCntW sets the number of valid entries in MasuPointW.
 func (r *Reversi) SetmMasuPointCntW(mMasuPointCntW int) {
 	r.MasuPointCntW = mMasuPointCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuBetCntW() int
-// /	@return			mMasuBetCntW int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuBetCntW returns the number of white stones.
 func (r Reversi) GetmMasuBetCntW() int {
 	return r.MasuBetCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuBetCntW(mMasuBetCntW int)
-// /	@param[in]		mMasuBetCntW int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuBetCntW sets the number of white stones.
 func (r *Reversi) SetmMasuBetCntW(mMasuBetCntW int) {
 	r.MasuBetCntW = mMasuBetCntW
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuCnt() int
-// /	@return			mMasuCnt int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuCnt returns the number of squares on each side of the board.
 func (r Reversi) GetmMasuCnt() int {
 	return r.MasuCnt
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuCnt(mMasuCnt int)
-// /	@param[in]		mMasuCnt int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuCnt sets the number of squares on each side of the board. It does
+// not reset the board; SetMasuCnt does.
 func (r *Reversi) SetmMasuCnt(mMasuCnt int) {
 	r.MasuCnt = mMasuCnt
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuCntMax() int
-// /	@return			mMasuCntMax int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuCntMax returns the largest supported number of squares on each side.
 func (r Reversi) GetmMasuCntMax() int {
 	return r.MasuCntMax
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuCntMax(mMasuCntMax int)
-// /	@param[in]		mMasuCntMax int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuCntMax sets the largest supported number of squares on each side.
 func (r *Reversi) SetmMasuCntMax(mMasuCntMax int) {
 	r.MasuCntMax = mMasuCntMax
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuHist() []*ReversiHistory
-// /	@return			mMasuHist []*ReversiHistory
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuHist returns the moves of the game.
 func (r Reversi) GetmMasuHist() []*ReversiHistory {
 	return r.MasuHist
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuHist(mMasuHist []*ReversiHistory)
-// /	@param[in]		mMasuHist []*ReversiHistory
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuHist sets the moves of the game.
 func (r *Reversi) SetmMasuHist(mMasuHist []*ReversiHistory) {
 	r.MasuHist = mMasuHist
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuHistCur() int
-// /	@return			mMasuHistCur int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuHistCur returns the number of valid entries in MasuHist.
 func (r Reversi) GetmMasuHistCur() int {
 	return r.MasuHistCur
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuHistCur(mMasuHistCur int)
-// /	@param[in]		mMasuHistCur int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuHistCur sets the number of valid entries in MasuHist.
 func (r *Reversi) SetmMasuHistCur(mMasuHistCur int) {
 	r.MasuHistCur = mMasuHistCur
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リセット
-// /	@fn				Reset()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Reset puts the four starting stones on an empty board and forgets the moves.
 func (r *Reversi) Reset() {
 	for i := 0; i < r.MasuCnt; i++ {
 		for j := 0; j < r.MasuCnt; j++ {
@@ -519,15 +254,8 @@ func (r *Reversi) Reset() {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			各コマの置ける場所等のステータス作成
-// /	@fn				makeMasuSts(color int)
-// /	@param[in]		color int		ステータスを作成するコマ
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// makeMasuSts finds the squares where color can play and counts the stones of
+// both colors.
 func (r *Reversi) makeMasuSts(color int) {
 	var flg int
 	var okflg int
@@ -732,17 +460,7 @@ func (r *Reversi) makeMasuSts(color int) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コマをひっくり返す
-// /	@fn				revMasuSts(color int,y int,x int)
-// /	@param[in]		color int		ひっくり返す元コマ
-// /	@param[in]		y int			ひっくり返す元コマのY座標
-// /	@param[in]		x int			ひっくり返す元コマのX座標
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// revMasuSts flips the stones that color captures by playing on a square.
 func (r *Reversi) revMasuSts(color int, y int, x int) {
 	var cnt1 int
 	var cnt2 int
@@ -931,16 +649,7 @@ func (r *Reversi) revMasuSts(color int, y int, x int) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			パラメーター範囲チェック
-// /	@fn				checkPara(para int,max int) int
-// /	@param[in]		para int		チェックパラメーター
-// /	@param[in]		max int			パラメーター上限 (含まない)
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// checkPara returns 0 if para is at least 0 and less than max, otherwise -1.
 func (r Reversi) checkPara(para int, max int) int {
 	ret := -1
 	if 0 <= para && para < max {
@@ -949,16 +658,8 @@ func (r Reversi) checkPara(para int, max int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			マスステータスを取得
-// /	@fn				GetMasuSts(y int,x int) int
-// /	@param[in]		y int			取得するマスのY座標
-// /	@param[in]		x int			取得するマスのX座標
-// /	@return			-1 : 失敗 それ以外 : マスステータス
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetMasuSts returns the stone on a square, or -1 if the square is not on the
+// board.
 func (r Reversi) GetMasuSts(y int, x int) int {
 	ret := -1
 	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
@@ -967,16 +668,8 @@ func (r Reversi) GetMasuSts(y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			以前のマスステータスを取得
-// /	@fn				GetMasuStsOld(y int,x int) int
-// /	@param[in]		y int			取得するマスのY座標
-// /	@param[in]		x int			取得するマスのX座標
-// /	@return			-1 : 失敗 それ以外 : マスステータス
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetMasuStsOld returns the stone that was on a square before the last move,
+// or -1 if the square is not on the board.
 func (r Reversi) GetMasuStsOld(y int, x int) int {
 	ret := -1
 	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
@@ -985,17 +678,10 @@ func (r Reversi) GetMasuStsOld(y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標に指定色を置けるかチェック
-// /	@fn				GetMasuStsEna(color int,y int,x int) int
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			1 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetMasuStsEna reports whether color can play on a square:
+//   - 0: it cannot, or the square is not on the board
+//   - 1: it can
+//   - 2: it can, and no other move captures more stones
 func (r Reversi) GetMasuStsEna(color int, y int, x int) int {
 	ret := 0
 	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
@@ -1008,17 +694,8 @@ func (r Reversi) GetMasuStsEna(color int, y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標の獲得コマ数取得
-// /	@fn				GetMasuStsCnt(color int,y int,x int) int
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			-1 : 失敗 それ以外 : 獲得コマ数
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetMasuStsCnt returns how many stones color would capture on a square, or -1
+// if the square is not on the board.
 func (r Reversi) GetMasuStsCnt(color int, y int, x int) int {
 	ret := -1
 	if r.checkPara(y, r.MasuCnt) == 0 && r.checkPara(x, r.MasuCnt) == 0 {
@@ -1031,15 +708,7 @@ func (r Reversi) GetMasuStsCnt(color int, y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定色が現在置ける場所があるかチェック
-// /	@fn				GetColorEna(color int) int
-// /	@param[in]		color int		コマ色
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetColorEna returns 0 if color has a legal move, otherwise -1.
 func (r Reversi) GetColorEna(color int) int {
 	ret := -1
 	for i := 0; i < r.MasuCnt; i++ {
@@ -1053,14 +722,8 @@ func (r Reversi) GetColorEna(color int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲーム終了かチェック
-// /	@fn				GetGameEndSts() int
-// /	@return			0 : 続行 それ以外 : ゲーム終了
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetGameEndSts returns 0 while at least one color has a legal move, and 1
+// when the game is over.
 func (r Reversi) GetGameEndSts() int {
 	ret := 1
 	if r.GetColorEna(REVERSI_STS_BLACK) == 0 {
@@ -1072,17 +735,9 @@ func (r Reversi) GetGameEndSts() int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標にコマを置く
-// /	@fn				SetMasuSts(color int,y int,x int) int
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetMasuSts plays a move: it places the stone, flips the captured stones and
+// adds the move to the history. It returns 0, or -1 without changing anything
+// if the move is not legal.
 func (r *Reversi) SetMasuSts(color int, y int, x int) int {
 	ret := -1
 	if r.GetMasuStsEna(color, y, x) != 0 {
@@ -1105,17 +760,9 @@ func (r *Reversi) SetMasuSts(color int, y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標にコマを強制的に置く
-// /	@fn				SetMasuStsForcibly(color int,y int,x int) int
-// /	@param[in]		color int		コマ色
-// /	@param[in]		y int			マスのY座標
-// /	@param[in]		x int			マスのX座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetMasuStsForcibly changes one square without applying the rules: it flips
+// nothing, does not update the legal moves or the stone counts, and does not
+// add to the history. The square must be on the board. It always returns 0.
 func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 	ret := 0
 	for i := 0; i < r.MasuCntMax; i++ {
@@ -1125,15 +772,9 @@ func (r *Reversi) SetMasuStsForcibly(color int, y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			マスの数変更
-// /	@fn				SetMasuCnt(cnt int) int
-// /	@param[in]		cnt int		マスの数
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetMasuCnt changes the number of squares on each side, and resets the board
+// if the size is different. It returns 0, or -1 without changing anything if
+// cnt is negative or more than the maximum.
 func (r *Reversi) SetMasuCnt(cnt int) int {
 	ret := -1
 	chg := 0
@@ -1151,16 +792,9 @@ func (r *Reversi) SetMasuCnt(cnt int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ポイント座標取得
-// /	@fn				GetPoint(color int,num int) *ReversiPoint
-// /	@param[in]		color int		コマ色
-// /	@param[in]		num int			ポイント
-// /	@return			ポイント座標 nil : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetPoint returns entry num of the list of legal moves of color, or nil if
+// num is not less than the number of squares. Only the first GetPointCnt
+// entries are legal moves.
 func (r Reversi) GetPoint(color int, num int) *ReversiPoint {
 	var ret *ReversiPoint = nil
 	if r.checkPara(num, (r.MasuCnt*r.MasuCnt)) == 0 {
@@ -1173,15 +807,7 @@ func (r Reversi) GetPoint(color int, num int) *ReversiPoint {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ポイント座標数取得
-// /	@fn				GetPointCnt(color int) int
-// /	@param[in]		color int		コマ色
-// /	@return			ポイント座標数取得
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetPointCnt returns the number of legal moves of color.
 func (r Reversi) GetPointCnt(color int) int {
 	ret := 0
 	if color == REVERSI_STS_BLACK {
@@ -1192,15 +818,7 @@ func (r Reversi) GetPointCnt(color int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コマ数取得
-// /	@fn				GetBetCnt(color int) int
-// /	@param[in]		color int		コマ色
-// /	@return			コマ数取得
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetBetCnt returns the number of stones of color.
 func (r Reversi) GetBetCnt(color int) int {
 	ret := 0
 	if color == REVERSI_STS_BLACK {
@@ -1211,15 +829,9 @@ func (r Reversi) GetBetCnt(color int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			履歴取得
-// /	@fn				GetHistory(num int) *ReversiHistory
-// /	@param[in]		num	int		ポイント
-// /	@return			履歴 nil : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetHistory returns move num, counted from 0, or nil if num is not less than
+// the number of squares. Only the first GetHistoryCnt entries are moves of
+// this game.
 func (r Reversi) GetHistory(num int) *ReversiHistory {
 	var ret *ReversiHistory = nil
 	if r.checkPara(num, (r.MasuCnt*r.MasuCnt)) == 0 {
@@ -1228,29 +840,15 @@ func (r Reversi) GetHistory(num int) *ReversiHistory {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			履歴数取得
-// /	@fn				GetHistoryCnt() int
-// /	@return			履歴数
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetHistoryCnt returns the number of moves in the history.
 func (r Reversi) GetHistoryCnt() int {
 	return r.MasuHistCur
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			角の隣に置いても角を取られないマス検索
-// /	@fn				CheckEdge(color int,y int,x int) int
-// /	@param[in]		color int		色
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			0 : 取られる それ以外 : 取られない
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// CheckEdge helps the normal CPU to judge a square next to a corner. It
+// follows the line from the corner through the square and returns 1 if the
+// line has a stone of color, with no opposing stone between the first one and
+// the next empty square. Otherwise, and for all other squares, it returns 0.
 func (r Reversi) CheckEdge(color int, y int, x int) int {
 	style := 0
 	flg1 := 0
@@ -1482,16 +1080,7 @@ func (r Reversi) CheckEdge(color int, y int, x int) int {
 	return style
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標が角か取得
-// /	@fn				GetEdgeSideZero(y int,x int) int
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetEdgeSideZero returns 0 if the square is a corner, otherwise -1.
 func (r Reversi) GetEdgeSideZero(y int, x int) int {
 	ret := -1
 	if (y == 0 && x == 0) || (y == 0 && x == (r.MasuCnt-1)) || (y == (r.MasuCnt-1) && x == 0) || (y == (r.MasuCnt-1) && x == (r.MasuCnt-1)) {
@@ -1500,16 +1089,8 @@ func (r Reversi) GetEdgeSideZero(y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標が角の一つ手前か取得
-// /	@fn				GetEdgeSideOne(int y,int x) int
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetEdgeSideOne returns 0 if the square is next to a corner, also diagonally,
+// otherwise -1.
 func (r Reversi) GetEdgeSideOne(y int, x int) int {
 	ret := -1
 	if (y == 0 && x == 1) || (y == 0 && x == (r.MasuCnt-2)) || (y == 1 && x == 0) || (y == 1 && x == 1) || (y == 1 && x == (r.MasuCnt-2)) || (y == 1 && x == (r.MasuCnt-1)) || (y == (r.MasuCnt-2) && x == 0) || (y == (r.MasuCnt-2) && x == 1) || (y == (r.MasuCnt-2) && x == (r.MasuCnt-2)) || (y == (r.MasuCnt-2) && x == (r.MasuCnt-1)) || (y == (r.MasuCnt-1) && x == 1) || (y == (r.MasuCnt-1) && x == (r.MasuCnt-2)) {
@@ -1518,16 +1099,8 @@ func (r Reversi) GetEdgeSideOne(y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標が角の二つ手前か取得
-// /	@fn				GetEdgeSideTwo(int y,int x) int
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetEdgeSideTwo returns 0 if the square is two steps from a corner in a
+// straight or diagonal line, otherwise -1.
 func (r Reversi) GetEdgeSideTwo(y int, x int) int {
 	ret := -1
 	if (y == 0 && x == 2) || (y == 0 && x == (r.MasuCnt-3)) || (y == 2 && x == 0) || (y == 2 && x == 2) || (y == 2 && x == (r.MasuCnt-3)) || (y == 2 && x == (r.MasuCnt-1)) || (y == (r.MasuCnt-3) && x == 0) || (y == (r.MasuCnt-3) && x == 2) || (y == (r.MasuCnt-3) && x == (r.MasuCnt-3)) || (y == (r.MasuCnt-3) && x == (r.MasuCnt-1)) || (y == (r.MasuCnt-1) && x == 2) || (y == (r.MasuCnt-1) && x == (r.MasuCnt-3)) {
@@ -1536,16 +1109,8 @@ func (r Reversi) GetEdgeSideTwo(y int, x int) int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			指定座標が角の三つ以上手前か取得
-// /	@fn				GetEdgeSideThree(int y,int x) int
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			0 : 成功 それ以外 : 失敗
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetEdgeSideThree returns 0 if the square is on the edge of the board and at
+// least three steps from both corners, otherwise -1.
 func (r Reversi) GetEdgeSideThree(y int, x int) int {
 	ret := -1
 	if (y == 0 && (3 <= x && x <= (r.MasuCnt-4))) || ((3 <= y && y <= (r.MasuCnt-4)) && x == 0) || (y == (r.MasuCnt-1) && (3 <= x && x <= (r.MasuCnt-4))) || ((3 <= y && y <= (r.MasuCnt-4)) && x == (r.MasuCnt-1)) {

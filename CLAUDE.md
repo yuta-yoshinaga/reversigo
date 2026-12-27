@@ -44,7 +44,7 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 2. Run `golangci-lint run ./...`.
 3. Format changed Go files with repository-local `goimports`.
 4. Check in-scope `internal/` package statement coverage against the 80% target.
-5. Review the diff for dead code and confirm new exported symbols have useful GoDoc comments.
+5. Review the diff for dead code and confirm new exported symbols have useful GoDoc comments. The linter only checks that they exist and start with the name.
 
 ## Git workflow
 
