@@ -64,7 +64,7 @@ docker run --rm -p 8080:8080 reversigo
 | コマンド | 内容 |
 |---|---|
 | `go test ./...` | テスト |
-| `cd e2e && npm ci && npx playwright install chromium && npm test` | ブラウザのテスト（Node.js が必要） |
+| `cd e2e && npm ci && npx playwright install chromium webkit && npm test` | ブラウザのテスト（Node.js が必要） |
 | `golangci-lint run ./...` | 静的解析（[golangci-lint](https://golangci-lint.run/) v2.16.0） |
 | `go build -o app ./cmd/server` | ビルド |
 

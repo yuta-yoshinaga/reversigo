@@ -11,7 +11,7 @@
     <link href="./css/bootstrap-theme.min.css" rel="stylesheet" media="screen">
     <link href="./css/jquery.minicolors.css" rel="stylesheet" media="screen">
     <link href="./css/style.css" rel="stylesheet" media="screen">
-    <link rel="apple-touch-icon" href="./images/favicon.ico">
+    <link rel="apple-touch-icon" href="./images/apple-touch-icon.png">
     <link rel="SHORTCUT ICON" href="./images/favicon.ico">
 </head>
 
@@ -201,9 +201,16 @@
                     <div class="clearfix"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">キャンセル</button>
-                    <button type="button" class="btn btn-warning">デフォルト設定</button>
-                    <button type="button" class="btn btn-primary" data-dismiss="modal">適用</button>
+                    <div class="choose">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">キャンセル</button>
+                        <button type="button" class="btn btn-warning">デフォルト設定</button>
+                        <button type="button" class="btn btn-primary apply">適用</button>
+                    </div>
+                    <div class="ask" role="group" aria-labelledby="settingsQuestion">
+                        <p id="settingsQuestion">今の対局をやめて、この設定で新しく始めますか？</p>
+                        <button type="button" class="btn btn-default back">設定に戻る</button>
+                        <button type="button" class="btn btn-primary start">新しく始める</button>
+                    </div>
                 </div>
             </div>
         </div>

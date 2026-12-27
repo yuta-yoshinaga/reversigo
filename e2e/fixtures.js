@@ -154,7 +154,7 @@ class Game {
   }
 
   async apply() {
-    await this.page.locator('#appMenuModal .btn-primary').click();
+    await this.page.locator('#appMenuModal .apply').click();
     await expect(this.page.locator('#appMenuModal')).toBeHidden();
   }
 }

@@ -169,3 +169,18 @@ body{
     background-color: #fff;
     border-color: #767676;
 }
+
+#appMenuModal .ask,
+#appMenuModal.asking .choose {
+    display: none;
+}
+
+#appMenuModal.asking .ask {
+    display: block;
+}
+
+/* The question is about the values as they were when it was asked. */
+#appMenuModal.asking .modal-body {
+    pointer-events: none;
+    opacity: 0.5;
+}
