@@ -77,11 +77,15 @@ func TestReversiSessionCookieAttributes(t *testing.T) {
 	if err := session.Save(); err != nil {
 		t.Fatal(err)
 	}
-	cookies := recorder.Result().Cookies()
-	if len(cookies) != 1 {
-		t.Fatalf("got %d cookies, want 1", len(cookies))
+	var cookie *http.Cookie
+	for _, c := range recorder.Result().Cookies() {
+		if c.Name == sessionName {
+			cookie = c
+		}
 	}
-	cookie := cookies[0]
+	if cookie == nil {
+		t.Fatal("the session cookie is missing")
+	}
 	if !cookie.HttpOnly {
 		t.Error("cookie is readable from scripts, want HttpOnly")
 	}

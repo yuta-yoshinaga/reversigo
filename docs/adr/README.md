@@ -7,6 +7,7 @@ ADRs record decisions with meaningful alternatives and long-term consequences. E
 | ADR | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-clean-architecture.md) | Clean Architecture and server entrypoint | Accepted | 2026-12-26 |
+| [0002](0002-game-cookie.md) | Keep the unfinished game in a cookie | Accepted | 2026-12-27 |
 
 ## ADR Litmus Test
 

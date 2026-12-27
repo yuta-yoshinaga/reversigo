@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -207,8 +208,9 @@ func TestFrontControllerRecreatesDeletedSession(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET / status=%d, want 200 after session directory deletion", res.StatusCode)
 	}
-	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}, {"func": {"redraw"}}} {
-		assertGameLost(t, client, form)
+	// White's move is legal only if black's move came back from the game cookie.
+	if !play(t, client, "2,5") {
+		t.Fatal("the game did not continue after its session was deleted")
 	}
 	startTwoPlayerGame(t, client)
 	if !play(t, client, "2,4") || !play(t, client, "2,5") {
@@ -281,6 +283,12 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 	firstCookie = firstResponse.Result().Cookies()
 	if len(firstCookie) == 0 {
 		t.Fatal("first server did not issue a session cookie")
+	}
+
+	// Without the game cookie the server cannot restore the game.
+	firstCookie = slices.DeleteFunc(firstCookie, func(c *http.Cookie) bool { return c.Name == gameCookieName })
+	if len(firstCookie) != 1 {
+		t.Fatalf("got %d session cookies, want 1", len(firstCookie))
 	}
 
 	secondApp, err := NewReversiWeb("../../../public", dir)
