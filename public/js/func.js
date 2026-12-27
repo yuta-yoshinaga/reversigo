@@ -47,6 +47,8 @@ function eventsOf(response) {
 var Reversi = {
     // *** element の中に画面を作って始める。1 ページに 1 つだけ *** //
     start: function(element, options) {
+        // legacy のサーバーは追加の機能を持たないので、指定がなければ使わない
+        if (options && options.dialect == 'legacy') siteOptions.features = [];
         $.extend(siteOptions, options);
         $(element).html(REVERSI_MARKUP);
         if (!can('Moves')) $('#mRecord').prevAll().remove();
@@ -591,6 +593,7 @@ function redrawSquares() {
         drawSingle.apply(null, $(this).data('drawn'));
     });
     showMoves($('#recordModal').data('moves'));
+    $('.cur_col_msg, .cur_sts_msg').each(function() { showPlayers($(this), $(this).text()); });
 }
 
 // *** メッセージを盤の上に出す。duration ミリ秒で消える。0 なら残り、閉じるボタンが付く *** //
@@ -604,6 +607,18 @@ function viewMsgDlg(title, msg, duration) {
         ele.addClass('keep').prepend('<button type="button" class="close" aria-label="閉じる">&times;<\/button>');
     }
     return ele.appendTo('.game_msgs');
+}
+
+// *** 「プレイヤー1」の前に、その石の色を付けて文を出す *** //
+function showPlayers(ele, text) {
+    ele.empty().append(text.split(/(?=プレイヤー[12])/).map(function(part) {
+        var player = part.match(/^プレイヤー([12])/);
+        return player ? [stoneOf(player[1])[0], document.createTextNode(part)] : document.createTextNode(part);
+    }).flat());
+}
+
+function stoneOf(player) {
+    return $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
 }
 
 function squareAt(y, x) {
@@ -634,8 +649,7 @@ function showMoves(text) {
     $('#recordModal .moves').empty().append(moves.map(function(move) {
         var player = Number(move.charAt(0));
         if (!player) return $('<li class="unknown"><\/li>').text('ここまでの手は残っていません');
-        var stone = $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
-        return $('<li><\/li>').append(stone, $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
+        return $('<li><\/li>').append(stoneOf(player), $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
     }));
 }
 
@@ -768,9 +782,9 @@ function drawSingle(y, x, sts, bk, text) {
 }
 
 function curColMsg(text) {
-    $('.cur_col_msg').text(text);
+    showPlayers($('.cur_col_msg'), text);
 }
 
 function curStsMsg(text) {
-    $('.cur_sts_msg').text(text);
+    showPlayers($('.cur_sts_msg'), text);
 }

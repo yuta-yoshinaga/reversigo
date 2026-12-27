@@ -62,6 +62,29 @@ func TestContractNamesEverything(t *testing.T) {
 	}
 }
 
+// TestContractListsAssets compares the files that a host page has to load with
+// those that index.html loads, in the same order.
+func TestContractListsAssets(t *testing.T) {
+	contract, err := os.ReadFile("../docs/page-server-contract.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	index, err := os.ReadFile("../public/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loaded []string
+	for _, match := range regexp.MustCompile(`(?:src|href)="\./((?:css|js)/[^"]+)"`).FindAllStringSubmatch(string(index), -1) {
+		loaded = append(loaded, match[1])
+	}
+	if len(loaded) == 0 {
+		t.Fatal("index.html loads no files")
+	}
+	if documented := tableNames(t, string(contract), "| File |"); !slices.Equal(loaded, documented) {
+		t.Errorf("index.html loads   %v\ncontract documents %v", loaded, documented)
+	}
+}
+
 // tableNames returns the names in backquotes in the first column of the table
 // that starts with header.
 func tableNames(t *testing.T, doc, header string) []string {

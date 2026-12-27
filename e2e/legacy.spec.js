@@ -33,7 +33,7 @@ for (const [name, { form, options }] of Object.entries(VERSIONS)) {
     test.beforeEach(async ({ game, page, server }) => {
       legacy = new LegacyServer(server.url, form);
       await legacy.start();
-      await useOptions(page, { dialect: 'legacy', features: [], ...options });
+      await useOptions(page, { dialect: 'legacy', ...options });
       game.server = legacy; // The page is opened from here.
     });
 
@@ -73,7 +73,7 @@ test.describe('a server without the newer commands', () => {
   test.beforeEach(async ({ game, page, server }) => {
     legacy = new LegacyServer(server.url, VERSIONS.reversiruby.form);
     await legacy.start();
-    await useOptions(page, { dialect: 'legacy', features: [] });
+    await useOptions(page, { dialect: 'legacy' });
     game.server = legacy;
   });
 
