@@ -68,7 +68,7 @@ func post(t *testing.T, client *player, form url.Values) string {
 func startTwoPlayerGame(t *testing.T, client *player) {
 	t.Helper()
 	setting := domain.NewReversiSetting()
-	setting.SetmMode(domain.DEF_MODE_TWO)
+	setting.Mode = domain.DEF_MODE_TWO
 	para, err := json.Marshal(setting)
 	if err != nil {
 		t.Fatalf("encode setting: %v", err)
@@ -266,7 +266,7 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 	}
 	firstHandler := firstApp.Handler()
 	setting := domain.NewReversiSetting()
-	setting.SetmMode(domain.DEF_MODE_TWO)
+	setting.Mode = domain.DEF_MODE_TWO
 	para, err := json.Marshal(setting)
 	if err != nil {
 		t.Fatal(err)

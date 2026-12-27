@@ -40,82 +40,15 @@ func NewReversiPlay() *ReversiPlay {
 	return r
 }
 
-// GetmReversi returns the board.
-func (r ReversiPlay) GetmReversi() *Reversi {
-	return r.Reversi
-}
-
-// SetmReversi sets the board.
-func (r *ReversiPlay) SetmReversi(mReversi *Reversi) {
-	r.Reversi = mReversi
-}
-
 // GetmSetting returns the settings of the game.
 func (r ReversiPlay) GetmSetting() *ReversiSetting {
 	return r.Setting
-}
-
-// SetmSetting sets the settings of the game.
-func (r *ReversiPlay) SetmSetting(mSetting *ReversiSetting) {
-	r.Setting = mSetting
 }
 
 // GetmCurColor returns the player's color against the CPU, or the color to
 // move with two players.
 func (r ReversiPlay) GetmCurColor() int {
 	return r.CurColor
-}
-
-// SetmCurColor sets the player's color against the CPU, or the color to move
-// with two players.
-func (r *ReversiPlay) SetmCurColor(mCurColor int) {
-	r.CurColor = mCurColor
-}
-
-// GetmCpu returns the work area of the normal CPU for squares that are not
-// next to a corner.
-func (r ReversiPlay) GetmCpu() []*ReversiPoint {
-	return r.Cpu
-}
-
-// SetmCpu sets the work area of the normal CPU for squares that are not next
-// to a corner.
-func (r *ReversiPlay) SetmCpu(mCpu []*ReversiPoint) {
-	r.Cpu = mCpu
-}
-
-// GetmEdge returns the work area of the normal CPU for squares next to a
-// corner.
-func (r ReversiPlay) GetmEdge() []*ReversiPoint {
-	return r.Edge
-}
-
-// SetmEdge sets the work area of the normal CPU for squares next to a corner.
-func (r *ReversiPlay) SetmEdge(mEdge []*ReversiPoint) {
-	r.Edge = mEdge
-}
-
-// GetmGameEndSts returns 1 once the end of the game was announced, otherwise
-// 0.
-func (r ReversiPlay) GetmGameEndSts() int {
-	return r.GameEndSts
-}
-
-// SetmGameEndSts sets 1 once the end of the game was announced, otherwise 0.
-func (r *ReversiPlay) SetmGameEndSts(mGameEndSts int) {
-	r.GameEndSts = mGameEndSts
-}
-
-// GetmPlayLock returns 1 while a move is being processed, otherwise 0, also
-// after the end of the game.
-func (r ReversiPlay) GetmPlayLock() int {
-	return r.PlayLock
-}
-
-// SetmPlayLock sets 1 while a move is being processed, otherwise 0, also after
-// the end of the game.
-func (r *ReversiPlay) SetmPlayLock(mPlayLock int) {
-	r.PlayLock = mPlayLock
 }
 
 // ReversiPlay plays a move for the player whose turn it is, and then the moves
@@ -563,8 +496,6 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
-	case LC_MSG_ERASE:
-		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), 0, 0, "0")
 	case LC_MSG_DRAW_INFO:
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
@@ -629,8 +560,6 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 		r.CurStsMsgLocal(tmpStr)
 	case LC_MSG_CUR_STS_ERASE:
 		r.CurStsMsgLocal("")
-	case LC_MSG_MSG_DLG:
-		// Intentionally no action for message dialog notifications.
 	case LC_MSG_DRAW_ALL_RESET:
 		// Intentionally no action for full-board reset notifications.
 	}

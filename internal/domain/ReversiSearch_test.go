@@ -9,9 +9,9 @@ import (
 func playOut(t *testing.T, size int, visit func(game *ReversiPlay)) {
 	t.Helper()
 	game := NewReversiPlay()
-	game.Setting.SetmMode(DEF_MODE_TWO)
-	game.Setting.SetmMasuCnt(size)
-	game.Setting.SetmEndAnim(DEF_END_ANIM_OFF)
+	game.Setting.Mode = DEF_MODE_TWO
+	game.Setting.MasuCnt = size
+	game.Setting.EndAnim = DEF_END_ANIM_OFF
 	game.Reset()
 	for move := 0; !game.Ended(); move++ {
 		if move > size*size {
@@ -126,7 +126,7 @@ func TestSearchPlaysTheEndPerfectly(t *testing.T) {
 func TestSearchTakesTheCorner(t *testing.T) {
 	for _, size := range []int{6, 8, 16} {
 		game := NewReversiPlay()
-		game.Setting.SetmMasuCnt(size)
+		game.Setting.MasuCnt = size
 		game.Reset()
 		last := size - 1
 		for corner, line := range map[[2]int][2][2]int{
@@ -147,7 +147,7 @@ func TestSearchTakesTheCorner(t *testing.T) {
 				t.Fatalf("size %d: only %d legal moves", size, n)
 			}
 			for _, level := range []int{DEF_TYPE_FAIR, DEF_TYPE_HARD} {
-				game.Setting.SetmType(level)
+				game.Setting.Type = level
 				for range 10 {
 					saved := game.Board()
 					game.ReversiPlayCpu(REVERSI_STS_WHITE, 1, 1)

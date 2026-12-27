@@ -19,11 +19,6 @@ func (r ReversiHistory) GetPoint() *ReversiPoint {
 	return r.Point
 }
 
-// SetPoint sets the square of the move.
-func (r *ReversiHistory) SetPoint(point *ReversiPoint) {
-	r.Point = point
-}
-
 // GetColor returns the color that moved.
 func (r ReversiHistory) GetColor() int {
 	return r.Color
