@@ -92,7 +92,7 @@ func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 		t.Fatalf("end status got=%d want=%d", r.GameEndSts, 1)
 	}
 	endEvents := r.TakeEvents()
-	wantEndEvents := []ReversiEvent{{Kind: Wait, WaitMs: 0}, {Kind: ViewMsgDlg, Title: "ゲーム終了", Text: "プレイヤー1 = 2 プレイヤー2 = 2引き分けです。"}}
+	wantEndEvents := []ReversiEvent{{Kind: Wait, WaitMs: 0}, {Kind: GameResult, Sts: REVERSI_STS_NONE}, {Kind: ViewMsgDlg, Title: "ゲーム終了", Text: "プレイヤー1 = 2 プレイヤー2 = 2\n引き分けです。"}}
 	if !reflect.DeepEqual(endEvents, wantEndEvents) {
 		t.Fatalf("end events got=%+v want=%+v", endEvents, wantEndEvents)
 	}
