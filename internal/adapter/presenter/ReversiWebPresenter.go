@@ -65,6 +65,12 @@ func (p *ReversiWebPresenter) Output(events []domain.ReversiEvent) string {
 			f.Param1 = strconv.Itoa(e.Sts)
 			f.Param2 = strconv.Itoa(e.Player)
 			f.Param3 = strconv.Itoa(e.Level)
+		case domain.Moves:
+			f.Function = "Moves"
+			f.Param1 = e.Text
+			if e.CanUndo {
+				f.Param2 = "1"
+			}
 		}
 		out.Callbacks.Funcs = append(out.Callbacks.Funcs, f)
 	}

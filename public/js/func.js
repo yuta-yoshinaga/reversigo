@@ -25,6 +25,9 @@ $(document).ready(function() {
                 if (param.Function == "ViewMsgDlg") {
                     if (result && param.Param1) showResult(param.Param1, param.Param2, result);
                     else viewMsgDlg(param.Param1, param.Param2, 3000);
+                } else if (param.Function == "Moves") {
+                    showMoves(param.Param1);
+                    $('.undo').prop('disabled', !param.Param2);
                 } else if (param.Function == "LastMove") {
                     markLastMove(param.Param1, param.Param2);
                 } else if (param.Function == "DrawSingle") {
@@ -107,15 +110,15 @@ $(document).ready(function() {
         }, connectionError);
     }
 
-    function reversiPlay(y, x) {
+    // *** 対局を進める（手を打つ、待ったをする） *** //
+    function command(data) {
         if (sending || drawing) return;
         if (!gameReady) {
             startGame();
             return;
         }
         // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
-        var data = boardStale ? { func: "redraw" } : { func: "reversiPlay", y: y, x: x };
-        send(data, function(response) {
+        send(boardStale ? { func: "redraw" } : data, function(response) {
             boardStale = false;
             callbacks(response.Callbacks.Funcs);
         }, function(jqXHR) {
@@ -175,7 +178,22 @@ $(document).ready(function() {
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
         var curY = $(this).data('y');
-        reversiPlay(curY, curX);
+        command({ func: "reversiPlay", y: curY, x: curX });
+    });
+    $('.reversi_field').on('click', '.undo', function() {
+        command({ func: "undo" });
+    });
+    // *** 戦績を消す。元に戻せないので確かめる *** //
+    $('#recordModal').on('click', '.clear', function() {
+        $('#recordModal').addClass('asking').find('.keep_record').focus();
+    }).on('click', '.keep_record, .clear_record', function() {
+        if ($(this).hasClass('clear_record')) {
+            storage.removeItem('record-go');
+            showRecord();
+        }
+        $('#recordModal').removeClass('asking').find('.clear').focus();
+    }).on('hidden.bs.modal', function() {
+        $('#recordModal').removeClass('asking');
     });
     $('.reversi_field').on('click', '.reset', function() {
         if (playing()) $('#resetModal').modal('show');
@@ -443,6 +461,9 @@ function appInit() {
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
     buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
+    showMoves('');
     drawAll();
     set_masu_size_squer();
 }
@@ -461,6 +482,7 @@ function redrawSquares() {
         $(this).css('border-color', reversiSetting.BorderColor);
         drawSingle.apply(null, $(this).data('drawn'));
     });
+    showMoves($('#recordModal').data('moves'));
 }
 
 // *** メッセージを盤の上に出す。duration ミリ秒で消える。0 なら残り、閉じるボタンが付く *** //
@@ -480,6 +502,19 @@ function viewMsgDlg(title, msg, duration) {
 function markLastMove(y, x) {
     $('.last_move').removeClass('last_move');
     $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]').addClass('last_move');
+}
+
+// *** 棋譜を出す。"1e3 2f3" は、プレイヤー1がe3、プレイヤー2がf3 *** //
+function showMoves(text) {
+    var moves = text ? text.split(' ') : [];
+    $('#recordModal').data('moves', text);
+    $('#recordModal .no_moves').toggle(!moves.length);
+    $('#recordModal .moves').empty().append(moves.map(function(move) {
+        var player = Number(move.charAt(0));
+        if (!player) return $('<li class="unknown"><\/li>').text('ここまでの手は残っていません');
+        var stone = $('<span class="stone"><\/span>').css('background-color', reversiSetting['PlayerColor' + player]);
+        return $('<li><\/li>').append(stone, $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
+    }));
 }
 
 // *** 戦績（CPUの強さごとの勝ち、負け、引き分け） *** //

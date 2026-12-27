@@ -141,13 +141,15 @@ body{
 
 .game_buttons {
     display: flex;
-    gap: 24px;
+    gap: 12px;
     justify-content: center;
     padding-top: 4px;
 }
 
 .game_buttons .btn {
-    min-width: 88px;
+    min-width: 64px;
+    padding-right: 4px;
+    padding-left: 4px;
     min-height: 44px;
 }
 
@@ -171,11 +173,14 @@ body{
 }
 
 #appMenuModal .ask,
-#appMenuModal.asking .choose {
+#appMenuModal.asking .choose,
+#recordModal .ask,
+#recordModal.asking .clear {
     display: none;
 }
 
-#appMenuModal.asking .ask {
+#appMenuModal.asking .ask,
+#recordModal.asking .ask {
     display: block;
 }
 
@@ -183,4 +188,27 @@ body{
 #appMenuModal.asking .modal-body {
     pointer-events: none;
     opacity: 0.5;
+}
+
+#recordModal .moves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    max-height: 40vh;
+    padding-left: 32px;
+    overflow-y: auto;
+}
+
+#recordModal .moves .unknown {
+    grid-column: 1 / -1;
+    list-style: none;
+}
+
+#recordModal .moves .stone {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+    vertical-align: -1px;
+    border: 1px solid #888;
+    border-radius: 100%;
 }

@@ -193,11 +193,6 @@
                         </div>
                         <hr>
                     </div>
-                    <div class="col-xs-12" id="mRecord">
-                        <div>CPUとの戦績</div>
-                        <hr>
-                        <ul class="list-inline"></ul>
-                    </div>
                     <div class="clearfix"></div>
                 </div>
                 <div class="modal-footer">
@@ -210,6 +205,34 @@
                         <p id="settingsQuestion">今の対局をやめて、この設定で新しく始めますか？</p>
                         <button type="button" class="btn btn-default back">設定に戻る</button>
                         <button type="button" class="btn btn-primary start">新しく始める</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="recordModal" tabindex="-1" role="dialog" aria-labelledby="recordModalLabel">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="閉じる"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="recordModalLabel">記録</h4>
+                </div>
+                <div class="modal-body">
+                    <h5>この対局の棋譜</h5>
+                    <p class="no_moves">まだ手がありません。</p>
+                    <ol class="moves"></ol>
+                    <p class="small">列は左から a、b、c、行は上から 1、2、3 と数えます。</p>
+                    <hr>
+                    <div id="mRecord">
+                        <h5>CPUとの戦績</h5>
+                        <ul class="list-inline"></ul>
+                        <p class="small">待ったを使った対局は数えません。</p>
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm clear">戦績を消す</button>
+                    <div class="ask" role="group" aria-labelledby="clearQuestion">
+                        <p id="clearQuestion">すべての強さの戦績を消しますか？元には戻せません。</p>
+                        <button type="button" class="btn btn-default keep_record">やめる</button>
+                        <button type="button" class="btn btn-danger clear_record">消す</button>
                     </div>
                 </div>
             </div>

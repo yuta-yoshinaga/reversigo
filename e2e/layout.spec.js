@@ -52,9 +52,9 @@ for (const [name, viewport] of Object.entries({
     });
     const result = await page.locator('.game_msg.result').boundingBox();
     expect(inside(result, viewport)).toBe(true);
-    const parts = page.locator('.square-wrapper, .reset, .setting, .cur_sts_msg');
+    const parts = page.locator('.square-wrapper, .game_buttons .btn, .cur_sts_msg');
     const boxes = await parts.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(67);
+    expect(boxes).toHaveLength(69);
     expect(boxes.filter((box) => overlap(result, box))).toEqual([]);
   });
 }
@@ -63,9 +63,13 @@ test('the buttons are large enough for a finger and apart', async ({ game, page 
   await page.setViewportSize({ width: 320, height: 568 });
   await game.open();
   await game.expectScore(2, 2);
-  const [reset, setting] = [await page.locator('.reset').boundingBox(), await page.locator('.setting').boundingBox()];
-  for (const { width, height } of [reset, setting]) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-  expect(setting.x - (reset.x + reset.width)).toBeGreaterThanOrEqual(16);
+  const boxes = await page.locator('.game_buttons .btn').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
+  expect(boxes).toHaveLength(4);
+  boxes.forEach((box, i) => {
+    expect(inside(box, { width: 320, height: 568 })).toBe(true);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    if (i) expect(box.x - boxes[i - 1].right).toBeGreaterThanOrEqual(8);
+  });
 });
 
 test('a message over the board fits and leaves the squares below usable', async ({ game, page }) => {

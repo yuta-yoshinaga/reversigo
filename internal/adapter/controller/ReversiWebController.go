@@ -57,7 +57,7 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 	var response string
 	status := http.StatusOK
 	command := r.FormValue("func")
-	if session.Lost() && (command == "reset" || command == "redraw" || command == "reversiPlay") {
+	if session.Lost() && (command == "reset" || command == "redraw" || command == "reversiPlay" || command == "undo") {
 		// The page still shows the lost game, so let it start a new one with its own settings.
 		writeResponse(w, http.StatusConflict, interactor.Unknown())
 		return
@@ -90,6 +90,8 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 		y, _ := strconv.Atoi(r.FormValue("y"))
 		x, _ := strconv.Atoi(r.FormValue("x"))
 		response = interactor.Play(y, x)
+	case "undo":
+		response = interactor.Undo()
 	default:
 		response = interactor.Unknown()
 	}
