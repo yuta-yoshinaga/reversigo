@@ -157,7 +157,7 @@ func TestGameCookieKeepsEverySetting(t *testing.T) {
 	changes := map[string]func(*domain.ReversiSetting){
 		"defaults": func(*domain.ReversiSetting) {},
 		"mode":     func(s *domain.ReversiSetting) { s.SetmMode(domain.DEF_MODE_TWO) },
-		"type":     func(s *domain.ReversiSetting) { s.SetmType(domain.DEF_TYPE_EASY) },
+		"type":     func(s *domain.ReversiSetting) { s.SetmType(domain.DEF_TYPE_FAIR) },
 		"player":   func(s *domain.ReversiSetting) { s.SetmPlayer(domain.REVERSI_STS_WHITE) },
 		"assist":   func(s *domain.ReversiSetting) { s.SetmAssist(domain.DEF_ASSIST_OFF) },
 		"speed":    func(s *domain.ReversiSetting) { s.SetmGameSpd(domain.DEF_GAME_SPD_SLOW) },

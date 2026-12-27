@@ -6,6 +6,10 @@ import "slices"
 // counts work instead of time, so that the CPU plays alike on every machine.
 const searchBudget = 300_000
 
+// fairBudgetPerSquare is the budget of the fairly strong CPU for each square of
+// the board.
+const fairBudgetPerSquare = 100
+
 const (
 	searchInfinity = 1 << 30
 	// A stone more at the end of the game outweighs every estimate.
@@ -87,6 +91,16 @@ func (s *reversiSearch) square(y, x, size int) searchSquare {
 // 0. The CPU moves again while the player has to pass, so the budgets shrink to
 // keep the whole reply quick.
 func cpuBudget(move int) int { return searchBudget >> min(move, 62) }
+
+// levelBudget returns how much of budget a level uses for one move. The fairly
+// strong CPU gets a small part that grows with the board, because the same
+// budget would make it weak on a large board and nearly perfect on a small one.
+func levelBudget(level, size, budget int) int {
+	if level == DEF_TYPE_FAIR {
+		return min(budget, fairBudgetPerSquare*size*size)
+	}
+	return budget
+}
 
 // best returns the moves that lead to the best position for color, as indexes
 // into moves. It searches one move deeper each time and keeps the result of the
