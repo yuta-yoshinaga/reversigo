@@ -172,8 +172,16 @@ $(document).ready(function() {
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
-        newGame();
+        // *** 対局の途中なら確かめる。最初の 4 個より石が多ければ、手が進んでいる *** //
+        var played = $('.stone_black, .stone_white').length > 4;
+        if (gameReady && played && !resultCounted) $('#resetModal').modal('show');
+        else newGame();
     });
+    $('#resetModal').on('shown.bs.modal', function() {
+        $(this).find('.btn-default').focus();
+    }).on('hidden.bs.modal', function() {
+        $('.reset').focus();
+    }).on('click', '.btn-primary', newGame);
     $('#appMenuModal').on('click', '.btn-primary', function() {
         var playedWith = playSettings();
         reversiSetting.Mode = Number($("#mMode .active input").val());
@@ -359,6 +367,7 @@ function set_masu_size_squer() {
     var viewSize;
     viewSize = Math.min(devHeight - messageHeight, devWidth - sideMargin);
     masuSize = (viewSize / reversiSetting.MasuCnt);
+    placeMessages(devHeight - viewSize - messageHeight, (devWidth - viewSize) / 2);
     $('.reversi_field').width((Math.ceil(masuSize * reversiSetting.MasuCnt) + 1) + 'px');
     $('.reversi_field').height((Math.ceil(masuSize * reversiSetting.MasuCnt) + 1) + 'px');
     $('.reversi_field .square-wrapper').each(function() {
@@ -368,6 +377,16 @@ function set_masu_size_squer() {
     $('.reversi_field .square-wrapper .content').each(function() {
         $(this).css('line-height', (masuSize * 0.9) + 'px');
         $(this).css('font-size', Math.min(24, masuSize * 0.65) + 'px');
+    });
+}
+
+// *** メッセージを盤の下か右の空きに出す。どちらも狭ければ盤に重ねる *** //
+function placeMessages(below, beside) {
+    var isBelow = below >= 135;
+    var isBeside = !isBelow && beside >= 200;
+    $('.game_msgs').toggleClass('below', isBelow).toggleClass('beside', isBeside).css({
+        height: isBelow ? below : '',
+        width: isBeside ? Math.min(320, beside - 16) : ''
     });
 }
 
@@ -392,11 +411,9 @@ function appInit() {
     $('.reversi_field').append('<div class="cur_col_msg"><\/div>');
     $('.reversi_field').append('<div class="cur_sts_msg"><\/div>');
     // *** ボタン配置 *** //
-    $('.reversi_field').append('<div class="col-xs-3">&nbsp;<\/div>');
-    $('.reversi_field').append('<div class="col-xs-3"><button type="button" class="btn btn-primary btn-sm reset">リセット<\/button><\/div>');
-    $('.reversi_field').append('<div class="col-xs-3"><button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button><\/div>');
-    $('.reversi_field').append('<div class="col-xs-3">&nbsp;<\/div>');
-    $('.reversi_field').append('<div class="clearfix"><\/div>');
+    var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
+    buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
     drawAll();
     set_masu_size_squer();
 }

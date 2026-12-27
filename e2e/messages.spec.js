@@ -50,7 +50,7 @@ test('marks the last move', async ({ game, page }) => {
   await page.reload();
   await game.expectScore(3, 3);
   expect(await marked()).toEqual(['2,5']);
-  await page.locator('.reset').click();
+  await game.reset();
   await game.expectScore(2, 2);
   expect(await marked()).toEqual([]);
 });
@@ -77,14 +77,18 @@ test('messages of one reply do not replace each other', async ({ game, page }) =
   await expect(messages(page)).toHaveCount(0);
 });
 
-test('a new game removes the result', async ({ game, page }) => {
-  await game.open();
+test('a new game after the result starts without a question', async ({ game, page }) => {
+  await game.open({ Mode: 1, speed: 'fast' });
   await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
   await answer(page, RESULT(1));
   await game.play(2, 4);
   await expect(messages(page)).toHaveCount(1);
   await page.locator('.reset').click();
   await expect(messages(page)).toHaveCount(0);
+  await expect(page.locator('#resetModal')).toBeHidden();
+  await game.expectScore(2, 2);
 });
 
 test('the connection error goes away when the page is connected again', async ({ game, page }) => {

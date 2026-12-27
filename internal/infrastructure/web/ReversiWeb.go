@@ -2,10 +2,12 @@
 package web
 
 import (
+	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"time"
 
@@ -40,11 +42,33 @@ func NewReversiWeb(publicDir, sessionDir string) (*ReversiWeb, error) {
 	}
 	mux := http.NewServeMux()
 	c := controller.NewReversiWebController(newReversiSessionProvider(sessionDir))
-	mux.Handle("/", http.FileServer(http.Dir(publicDir)))
+	mux.Handle("/", serveAssets(http.Dir(publicDir)))
 	mux.HandleFunc("GET /version", serveVersion)
 	// Commands change the game, so accept only POST requests from the page itself.
 	mux.Handle("POST /FrontController", http.NewCrossOriginProtection().Handler(http.HandlerFunc(c.Exec)))
 	return &ReversiWeb{handler: mux, sessionDir: sessionDir}, nil
+}
+
+// serveAssets serves the files in dir and makes browsers ask whether their copy
+// is still current. Otherwise a page could run with scripts of another deploy.
+// The tag also changes when a rollback brings back an older file, for which the
+// modification time alone would tell the browser to keep its newer copy.
+func serveAssets(dir http.Dir) http.Handler {
+	files := http.FileServer(dir)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		name := path.Clean("/" + r.URL.Path)
+		if name == "/" {
+			name = "/index.html"
+		}
+		if file, err := dir.Open(name); err == nil {
+			if info, err := file.Stat(); err == nil && !info.IsDir() {
+				w.Header().Set("ETag", fmt.Sprintf(`"%x-%x"`, info.ModTime().UnixNano(), info.Size()))
+			}
+			_ = file.Close()
+		}
+		files.ServeHTTP(w, r)
+	})
 }
 
 // Handler returns the configured HTTP handler.

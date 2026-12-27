@@ -119,10 +119,40 @@ test('reset starts a new game, even when its request fails first', async ({ game
   await game.play(2, 4);
   await game.expectScore(4, 1);
   await page.route(COMMANDS, (route) => route.abort());
-  await page.locator('.reset').click();
+  await game.reset();
   await expect.poll(() => game.messages.length).toBe(1);
+  // The old game is still on the board, but it is given up already.
+  await page.locator('.reset').click();
+  await expect.poll(() => game.messages.length).toBe(2);
+  await expect(page.locator('#resetModal')).toBeHidden();
   await page.unroute(COMMANDS);
   await page.reload();
+  await game.expectScore(2, 2);
+});
+
+test('reset asks first, but only while a game is being played', async ({ game, page }) => {
+  await game.open(TWO_PLAYERS);
+  await game.expectScore(2, 2);
+  const question = page.locator('#resetModal');
+  game.commands.length = 0;
+  await page.locator('.reset').click(); // Nothing to lose yet.
+  await expect.poll(() => game.commands).toEqual(['setSetting']);
+  await expect(question).toBeHidden();
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await page.locator('.reset').click();
+  const keep = page.getByRole('button', { name: '対局を続ける' });
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(question).toBeHidden();
+  await expect(page.locator('.reset')).toBeFocused();
+  await game.play(2, 5);
+  await game.expectScore(3, 3);
+  expect(game.commands).toEqual(['setSetting', 'reversiPlay', 'reversiPlay']);
+  await page.reload(); // A continued game is worth the question too.
+  await game.expectScore(3, 3);
+  await game.reset();
   await game.expectScore(2, 2);
 });
 
@@ -133,6 +163,8 @@ test('reset during the CPU turn draws only the new game', async ({ game, page })
   await expect(game.square(2, 4).locator('.stone_black')).toBeVisible(); // The CPU answers later.
   // A real click would wait for the button to stop moving, and the CPU could finish first.
   await page.locator('.reset').dispatchEvent('click');
+  await page.locator('#resetModal .btn-primary').dispatchEvent('click');
+  await expect(page.locator('#resetModal')).toBeHidden();
   await game.expectScore(2, 2);
   // Outlast the drawing that the reset cancelled: 1 s for the CPU and 0.1 s for each stone.
   await page.waitForTimeout(2000);

@@ -89,6 +89,24 @@ body{
     pointer-events: none;
 }
 
+.game_msgs.below {
+    top: auto;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* If the space runs out, the passes are cut off, not the result. */
+.game_msgs.below .keep {
+    order: -1;
+}
+
+.game_msgs.beside {
+    right: 8px;
+    left: auto;
+    transform: none;
+}
+
 .game_msg {
     margin-bottom: 6px;
     padding: 8px 16px;
@@ -114,6 +132,23 @@ body{
 .game_msg .close:focus {
     color: #fff;
     opacity: 1;
+}
+
+.cur_col_msg,
+.cur_sts_msg {
+    white-space: nowrap;
+}
+
+.game_buttons {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    padding-top: 4px;
+}
+
+.game_buttons .btn {
+    min-width: 88px;
+    min-height: 44px;
 }
 
 .last_move .content::after {
