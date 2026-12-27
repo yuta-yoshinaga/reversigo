@@ -263,6 +263,7 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 			}
 			// 描画
 			r.SendDrawMsg(y, x)
+			r.sendLastMove()
 			// その他コマ描画
 			r.DrawUpdate(DEF_ASSIST_OFF)
 			if r.Reversi.GetGameEndSts() == 0 {
@@ -386,41 +387,7 @@ func (r *ReversiPlay) ReversiPlayEnd() {
 		r.PlayLock = 1
 		r.WaitLocal(waitTime)
 		// *** ゲーム終了メッセージ *** //
-		var tmpMsg1 string
-		var tmpMsg2 string
-		var msgStr string
-		var blk int
-		var whi int
-		blk = r.Reversi.GetBetCnt(REVERSI_STS_BLACK)
-		whi = r.Reversi.GetBetCnt(REVERSI_STS_WHITE)
-		tmpMsg1 = "プレイヤー1 = " + strconv.Itoa(blk) + " プレイヤー2 = " + strconv.Itoa(whi)
-		if r.Setting.GetmMode() == DEF_MODE_ONE {
-			if whi == blk {
-				tmpMsg2 = "引き分けです。"
-			} else if whi < blk {
-				if r.CurColor == REVERSI_STS_BLACK {
-					tmpMsg2 = "あなたの勝ちです。"
-				} else {
-					tmpMsg2 = "あなたの負けです。"
-				}
-			} else {
-				if r.CurColor == REVERSI_STS_WHITE {
-					tmpMsg2 = "あなたの勝ちです。"
-				} else {
-					tmpMsg2 = "あなたの負けです。"
-				}
-			}
-		} else {
-			if whi == blk {
-				tmpMsg2 = "引き分けです。"
-			} else if whi < blk {
-				tmpMsg2 = "プレイヤー1の勝ちです。"
-			} else {
-				tmpMsg2 = "プレイヤー2の勝ちです。"
-			}
-		}
-		msgStr = tmpMsg1 + tmpMsg2
-		r.ViewMsgDlgLocal("ゲーム終了", msgStr)
+		r.sendResult()
 		if r.Setting.GetmEndAnim() == DEF_END_ANIM_ON {
 			// *** メッセージ送信 *** //
 			r.ExecMessage(LC_MSG_CUR_COL, nil)
@@ -591,6 +558,7 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 				if r.Reversi.SetMasuSts(color, setY, setX) == 0 {
 					// 描画
 					r.SendDrawMsg(setY, setX)
+					r.sendLastMove()
 					update = 1
 				}
 			}
@@ -676,6 +644,7 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_ERASE_INFO_ALL, nil)
 	}
+	r.sendLastMove()
 	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_COL, nil)
 	// *** メッセージ送信 *** //
@@ -744,6 +713,7 @@ func (r *ReversiPlay) GameEndAnimExec() int {
 		}
 		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_ERASE_ALL, nil)
+		r.sendLastMove()
 		// *** マス描画 *** //
 		bCnt2 := 0
 		wCnt2 := 0
@@ -995,7 +965,53 @@ func (r *ReversiPlay) TakeEvents() []ReversiEvent {
 func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
 
 // Redraw records events that draw the whole board without changing the game.
-func (r *ReversiPlay) Redraw() { r.DrawUpdateForcibly(r.Setting.GetmAssist()) }
+func (r *ReversiPlay) Redraw() {
+	if !r.Ended() {
+		r.DrawUpdateForcibly(r.Setting.GetmAssist())
+		return
+	}
+	r.DrawUpdateForcibly(DEF_ASSIST_OFF)
+	// The page asks for this when it missed a reply, perhaps the one with the result.
+	r.sendResult()
+}
+
+// sendResult records the winner and the message about the end of the game.
+func (r *ReversiPlay) sendResult() {
+	black, white := r.Reversi.GetBetCnt(REVERSI_STS_BLACK), r.Reversi.GetBetCnt(REVERSI_STS_WHITE)
+	winner, text := REVERSI_STS_NONE, "引き分けです。"
+	if black != white {
+		winner = REVERSI_STS_BLACK
+		if white > black {
+			winner = REVERSI_STS_WHITE
+		}
+		switch {
+		case r.Setting.GetmMode() == DEF_MODE_TWO:
+			text = "プレイヤー" + strconv.Itoa(winner) + "の勝ちです。"
+		case winner == r.CurColor:
+			text = "あなたの勝ちです。"
+		default:
+			text = "あなたの負けです。"
+		}
+	}
+	result := ReversiEvent{Kind: GameResult, Sts: winner}
+	if r.Setting.GetmMode() == DEF_MODE_ONE {
+		result.Player, result.Level = r.CurColor, r.Setting.GetmType()
+	}
+	r.Events = append(r.Events, result)
+	r.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = "+strconv.Itoa(black)+" プレイヤー2 = "+strconv.Itoa(white)+"\n"+text)
+}
+
+// sendLastMove records the square of the last move. The end animation sorts the
+// stones, and a game restored from the cookie has no history: then there is none.
+func (r *ReversiPlay) sendLastMove() {
+	event := ReversiEvent{Kind: LastMove, Y: -1, X: -1}
+	sorted := r.Ended() && r.Setting.GetmEndAnim() == DEF_END_ANIM_ON
+	if count := r.Reversi.GetHistoryCnt(); count > 0 && !sorted {
+		point := r.Reversi.GetHistory(count - 1).GetPoint()
+		event.Y, event.X = point.GetY(), point.GetX()
+	}
+	r.Events = append(r.Events, event)
+}
 
 // applyGameSpd sets the intervals that belong to the selected game speed.
 func (r *ReversiPlay) applyGameSpd() {

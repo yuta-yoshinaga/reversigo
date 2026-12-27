@@ -15,6 +15,11 @@ const (
 	CurStsMsg ReversiEventKind = "CurStsMsg"
 	// Wait identifies a delay event.
 	Wait ReversiEventKind = "Wait"
+	// LastMove identifies the square of the last move, or -1,-1 when there is none.
+	LastMove ReversiEventKind = "LastMove"
+	// GameResult identifies the winner's color in Sts, or REVERSI_STS_NONE for a
+	// draw. In a game against the CPU, Player is the player's color and Level the CPU's level.
+	GameResult ReversiEventKind = "GameResult"
 )
 
 // ReversiEvent contains presentation-neutral values for one game drawing event.
@@ -27,4 +32,6 @@ type ReversiEvent struct {
 	Title  string
 	Text   string
 	WaitMs int
+	Player int
+	Level  int
 }

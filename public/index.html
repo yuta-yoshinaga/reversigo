@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <!-- Without this, Safari inverts light pages in dark mode, and the white stones with them. -->
+    <meta name="color-scheme" content="light dark">
     <title>Reversi</title>
     <link href="./css/bootstrap.min.css" rel="stylesheet" media="screen">
     <link href="./css/bootstrap-theme.min.css" rel="stylesheet" media="screen">
@@ -20,6 +22,7 @@
         <div class="clearfix"></div>
     </div>
     <div class="net_msg" role="status">通信中です…</div>
+    <div class="game_msgs" role="status"></div>
     <div class="modal fade" id="appMenuModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -189,6 +192,11 @@
                             <input id="borderColor" type="text" class="minicolor" data-control="wheel" value="#000000" style="height:34px;">
                         </div>
                         <hr>
+                    </div>
+                    <div class="col-xs-12" id="mRecord">
+                        <div>CPUとの戦績</div>
+                        <hr>
+                        <ul class="list-inline"></ul>
                     </div>
                     <div class="clearfix"></div>
                 </div>

@@ -77,3 +77,60 @@ body{
     border-radius: 0 0 4px 4px;
     transform: translateX(-50%);
 }
+
+.game_msgs {
+    position: fixed;
+    top: 36px;
+    left: 50%;
+    z-index: 1000;
+    width: 320px;
+    max-width: 90%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.game_msg {
+    margin-bottom: 6px;
+    padding: 8px 16px;
+    color: #fff;
+    text-align: center;
+    white-space: pre-line;
+    background-color: rgba(0, 0, 0, 0.85);
+    border-radius: 4px;
+}
+
+.game_msg.keep {
+    pointer-events: auto;
+}
+
+.game_msg .close {
+    margin-left: 8px;
+    color: #fff;
+    text-shadow: none;
+    opacity: 0.8;
+}
+
+.game_msg .close:hover,
+.game_msg .close:focus {
+    color: #fff;
+    opacity: 1;
+}
+
+.last_move .content::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24%;
+    height: 24%;
+    content: "";
+    background-color: #f00;
+    border: 1px solid #fff;
+    border-radius: 100%;
+    transform: translate(-50%, -50%);
+}
+
+/* The browser's own colors would follow dark mode, and nothing else on the page does. */
+.minicolor {
+    background-color: #fff;
+    border-color: #767676;
+}
