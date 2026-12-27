@@ -154,7 +154,7 @@ $(document).ready(function() {
     var lReversiSetting = storage.getItem('appSetting-go');
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
     else storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-    setColors(reversiSetting, new ReversiSetting());
+    setColors(reversiSetting, reversiSetting, new ReversiSetting());
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
@@ -165,6 +165,12 @@ $(document).ready(function() {
     // *** マスを用意 *** //
     appInit();
     startGame();
+    // *** 対局の途中か。最初の 4 個より石が多ければ、手が進んでいる *** //
+    function playing() {
+        // 最初の応答が来るまでは、続きの対局があるかもしれない
+        if (!gameReady) return startCommand == "resume";
+        return !resultCounted && $('.stone_black, .stone_white').length > 4;
+    }
     // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
@@ -172,9 +178,7 @@ $(document).ready(function() {
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
-        // *** 対局の途中なら確かめる。最初の 4 個より石が多ければ、手が進んでいる *** //
-        var played = $('.stone_black, .stone_white').length > 4;
-        if (gameReady && played && !resultCounted) $('#resetModal').modal('show');
+        if (playing()) $('#resetModal').modal('show');
         else newGame();
     });
     $('#resetModal').on('shown.bs.modal', function() {
@@ -182,57 +186,82 @@ $(document).ready(function() {
     }).on('hidden.bs.modal', function() {
         $('.reset').focus();
     }).on('click', '.btn-primary', newGame);
-    $('#appMenuModal').on('click', '.btn-primary', function() {
-        var playedWith = playSettings();
-        reversiSetting.Mode = Number($("#mMode .active input").val());
-        reversiSetting.Type = Number($("#mType .active input").val());
-        reversiSetting.Player = Number($("#mPlayer .active input").val());
-        reversiSetting.Assist = Number($("#mAssist .active input").val());
-        reversiSetting.GameSpd = Number($("#mGameSpd .active input").val());
-        if (reversiSetting.GameSpd == DEF_GAME_SPD_FAST) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
-        } else if (reversiSetting.GameSpd == DEF_GAME_SPD_MID) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
-        } else if (reversiSetting.GameSpd == DEF_GAME_SPD_SLOW) {
-            reversiSetting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
-            reversiSetting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
+    // *** 設定画面で選んだ値を読む *** //
+    function chosenSetting() {
+        var setting = $.extend({}, reversiSetting);
+        setting.Mode = Number($("#mMode .active input").val());
+        setting.Type = Number($("#mType .active input").val());
+        setting.Player = Number($("#mPlayer .active input").val());
+        setting.Assist = Number($("#mAssist .active input").val());
+        setting.GameSpd = Number($("#mGameSpd .active input").val());
+        if (setting.GameSpd == DEF_GAME_SPD_FAST) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
+        } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
+        } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
+            setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
+            setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
         }
-        reversiSetting.EndAnim = Number($("#mEndAnim .active input").val());
-        reversiSetting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
-        if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_6) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_6_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_8) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_8_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_10) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_10_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_12) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_12_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_14) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_14_VAL;
-        } else if (reversiSetting.MasuCntMenu == DEF_MASU_CNT_16) {
-            reversiSetting.MasuCnt = DEF_MASU_CNT_16_VAL;
+        setting.EndAnim = Number($("#mEndAnim .active input").val());
+        setting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
+        if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
+            setting.MasuCnt = DEF_MASU_CNT_6_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_8) {
+            setting.MasuCnt = DEF_MASU_CNT_8_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_10) {
+            setting.MasuCnt = DEF_MASU_CNT_10_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_12) {
+            setting.MasuCnt = DEF_MASU_CNT_12_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_14) {
+            setting.MasuCnt = DEF_MASU_CNT_14_VAL;
+        } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
+            setting.MasuCnt = DEF_MASU_CNT_16_VAL;
         }
-
-        reversiSetting.Theme = $("#mTheme .active input").val();
-        set_theme(reversiSetting.Theme);
-
-        setColors({
+        setting.Theme = $("#mTheme .active input").val();
+        setColors(setting, {
             PlayerColor1: $('#mPlayerColor1 input').val(),
             PlayerColor2: $('#mPlayerColor2 input').val(),
             BackGroundColor: $('#mBackGroundColor input').val(),
             BorderColor: $('#mBorderColor input').val()
         }, reversiSetting);
+        return setting;
+    }
 
+    // *** 選んだ設定を保存して使う *** //
+    function applySetting(setting) {
+        var newPlay = playSettings(setting) !== playSettings(reversiSetting);
+        reversiSetting = setting;
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-        if (playSettings() === playedWith) {
+        $('#appMenuModal').modal('hide');
+        set_theme(reversiSetting.Theme);
+        if (!newPlay) {
             // *** 見た目だけの変更なら対局を続ける *** //
             redrawSquares();
             return;
         }
         appInit();
         newGame();
+    }
+
+    $('#appMenuModal').on('click', '.apply', function() {
+        var setting = chosenSetting();
+        if (playing() && playSettings(setting) !== playSettings(reversiSetting)) {
+            // *** まだ保存しない。保存すると、再読み込みで今の対局を続けられなくなる *** //
+            $('#appMenuModal').addClass('asking').find('.back').focus();
+            // *** 「適用」を続けて 2 回押しても、確認に答えたことにしない *** //
+            var start = $('#appMenuModal .start').prop('disabled', true);
+            setTimeout(function() { start.prop('disabled', false); }, 700);
+        } else {
+            applySetting(setting);
+        }
+    });
+    $('#appMenuModal').on('click', '.start', function() {
+        applySetting(chosenSetting());
+    });
+    $('#appMenuModal').on('click', '.back', function() {
+        $('#appMenuModal').removeClass('asking').find('.apply').focus();
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
         // *** デフォルト設定（適用するまで反映しない） *** //
@@ -241,6 +270,7 @@ $(document).ready(function() {
     // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
         // *** 適用せずに閉じたら元の設定に戻す *** //
+        $('#appMenuModal').removeClass('asking');
         set_menu_ui(reversiSetting);
     });
 
@@ -340,22 +370,21 @@ function set_menu_ui(setting) {
 }
 
 // *** 対局の進み方に関わる設定（テーマと色は含まない） *** //
-function playSettings() {
-    var s = reversiSetting;
+function playSettings(s) {
     return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
 }
 
 // *** 色を設定する。色として読めない値の代わりに fallback の色を使う *** //
-function setColors(colors, fallback) {
+function setColors(setting, colors, fallback) {
     ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
         var valid = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
-        reversiSetting[key] = valid ? colors[key] : fallback[key];
+        setting[key] = valid ? colors[key] : fallback[key];
     });
 }
 
 function set_theme(theme) {
     $('head link[href*="/css/theme/"]').remove();
-    $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
+    $('<link rel="stylesheet" media="screen">').attr('href', './css/theme/' + encodeURIComponent(theme) + '/bootstrap.min.css').appendTo('head');
 }
 
 function set_masu_size_squer() {
