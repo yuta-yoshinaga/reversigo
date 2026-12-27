@@ -27,6 +27,8 @@ Setting input is validated in the domain before it is applied. Invalid setting i
 
 For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` and their response formats stay unchanged.
 
+`GET /version` returns the commit the running binary was built from, or `unknown` when it was built without git (as in the Docker image). `.github/workflows/verify-deploy.yml` compares it with the branch after every push and once a day.
+
 ## Layer responsibilities
 
 - **Domain** owns the board, settings, turn progression, and game rules. `ReversiPlay` records rendering instructions as events; it does not serialize the HTTP response.

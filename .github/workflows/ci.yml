@@ -75,3 +75,14 @@ jobs:
       - name: Show coverage
         if: always()
         run: go tool cover -func=coverage.out
+
+  docker-image:
+    name: Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image
+        run: docker build -t reversigo .
+      - name: Serve the page and start a game
+        run: scripts/smoke-image.sh reversigo
