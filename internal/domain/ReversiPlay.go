@@ -1177,3 +1177,6 @@ func (r *ReversiPlay) TakeEvents() []ReversiEvent {
 
 // Play executes a move using the game rules.
 func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
+
+// Redraw records events that draw the whole board without changing the game.
+func (r *ReversiPlay) Redraw() { r.DrawUpdateForcibly(r.Setting.GetmAssist()) }

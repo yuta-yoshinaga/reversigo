@@ -21,16 +21,18 @@ The package dependency rule is checked by `internal/architecture_test.go`.
 
 ## Data flow
 
-The adapter controller handles `/FrontController`: it opens the session through `ReversiSessionProvider`, gets the game through `ReversiSession`, parses the form, and dispatches `setSetting`, `reset`, `reversiPlay`, or an unknown command to the interactor. The interactor applies the operation to the domain game and asks the presenter to transform recorded domain events into the existing JSON response. The controller then saves through `ReversiSession` and writes the response. `infrastructure/web` implements the session interfaces with Gorilla filesystem sessions and gob.
+The adapter controller handles `/FrontController`: it opens the session through `ReversiSessionProvider`, gets the game through `ReversiSession`, parses the form, and dispatches `setSetting`, `reset`, `redraw`, `reversiPlay`, or an unknown command to the interactor. The interactor applies the operation to the domain game and asks the presenter to transform recorded domain events into the existing JSON response. The controller then saves through `ReversiSession` and writes the response. `infrastructure/web` implements the session interfaces with Gorilla filesystem sessions and gob.
 
 Setting input is validated in the domain before it is applied. Invalid setting input returns HTTP 400 and leaves the current game unchanged.
 
 For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` and their response formats stay unchanged.
 
+`GET /version` returns the commit the running binary was built from, or `unknown` when it was built without git (as in the Docker image). `.github/workflows/verify-deploy.yml` compares it with the branch after every push and once a day.
+
 ## Layer responsibilities
 
 - **Domain** owns the board, settings, turn progression, and game rules. `ReversiPlay` records rendering instructions as events; it does not serialize the HTTP response.
-- **Use case** coordinates `SetSetting`, `Reset`, `Play`, and `Unknown` operations through `ReversiInteractorIF`. Its methods return strings as in the reference implementation. The game contract lives in `internal/domain/interfaces`; the presenter contract lives in this layer.
+- **Use case** coordinates `SetSetting`, `Reset`, `Redraw`, `Play`, and `Unknown` operations through `ReversiInteractorIF`. Its methods return strings as in the reference implementation. The game contract lives in `internal/domain/interfaces`; the presenter contract lives in this layer.
 - **Adapter** translates web form fields into use case commands and translates domain events into the current JSON shape.
 - **Infrastructure** wires the mux, serves `public/`, chooses the port, and stores sessions using Gorilla filesystem sessions and gob.
 - **Entry point** in `cmd/server/main.go` starts the server.
@@ -46,7 +48,7 @@ For a browser asset request, the web server serves the corresponding file from `
 
 ## Session and static files
 
-`infrastructure/web` implements `ReversiSessionProvider` and `ReversiSession` using Gorilla filesystem sessions and gob. It stores session files in a dedicated directory (by default `reversigo-sessions` under the operating system temporary directory). Sessions idle for 24 hours are removed by a cleanup pass every hour; a later request with an expired session cookie starts a new game. The session is server-side; the browser keeps only its session cookie. The web mux serves `public/` from the repository working directory. Run the built binary from the repository root so this relative asset directory resolves.
+`infrastructure/web` implements `ReversiSessionProvider` and `ReversiSession` using Gorilla filesystem sessions and gob. It stores session files in a dedicated directory (by default `reversigo-sessions` under the operating system temporary directory). Sessions idle for 24 hours are removed by a cleanup pass every hour; sessions are also lost when the server restarts. When a request carries a session cookie but its game is gone, `reset`, `redraw`, and `reversiPlay` return HTTP 409 with no events and change nothing. The page then tells the player and sends `setSetting`, which starts a new game with the settings on screen. When a reply to a move is lost, the page sends `redraw` before the next move, because the server may have played it. The session is server-side; the browser keeps only its session cookie. The web mux serves `public/` from the repository working directory. Run the built binary from the repository root so this relative asset directory resolves.
 
 ## Known differences from the reference project
 

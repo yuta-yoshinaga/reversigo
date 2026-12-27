@@ -15,7 +15,10 @@ import (
 	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 )
 
-const illegalMoveMessage = "そのマスには置けません。"
+const (
+	illegalMoveMessage = "そのマスには置けません。"
+	emptyResponse      = `{"Auth":"","Callbacks":{"Funcs":[]}}`
+)
 
 // newTestServer serves frontController over plain HTTP, storing sessions in a temporary directory.
 func newTestServer(t *testing.T) *httptest.Server {
@@ -80,6 +83,24 @@ func play(t *testing.T, client *player, square string) (accepted bool) {
 	return !strings.Contains(body, illegalMoveMessage)
 }
 
+// assertGameLost checks that the server reports a lost game instead of running
+// the command on a new game that the page does not show.
+func assertGameLost(t *testing.T, client *player, form url.Values) {
+	t.Helper()
+	res, err := client.PostForm(client.url, form)
+	if err != nil {
+		t.Fatalf("post %v: %v", form, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatalf("read response: %v", err)
+	}
+	if res.StatusCode != http.StatusConflict || string(body) != emptyResponse {
+		t.Fatalf("post %v for a lost game: status=%d body=%s, want 409 with no events", form, res.StatusCode, body)
+	}
+}
+
 // TestFrontControllerKeepsGameAcrossRequests plays black at (2,4) and then white at (2,5).
 // White's move is only legal once black's move, the turn and the two-player setting have all persisted.
 func TestFrontControllerKeepsGameAcrossRequests(t *testing.T) {
@@ -91,6 +112,49 @@ func TestFrontControllerKeepsGameAcrossRequests(t *testing.T) {
 	}
 	if !play(t, client, "2,5") {
 		t.Error("white's reply at (2,5) was rejected, want accepted: the game did not persist between requests")
+	}
+}
+
+// TestFrontControllerRedraw checks that redraw sends the whole current board and
+// leaves the turn unchanged, so that a page that missed a reply can catch up.
+func TestFrontControllerRedraw(t *testing.T) {
+	client := newPlayer(t, newTestServer(t))
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") {
+		t.Fatal("black's opening move was rejected")
+	}
+	var response struct {
+		Callbacks struct {
+			Funcs []struct{ Function, Param1, Param2, Param3 string }
+		}
+	}
+	body := post(t, client, url.Values{"func": {"redraw"}})
+	if err := json.Unmarshal([]byte(body), &response); err != nil {
+		t.Fatalf("parse %s: %v", body, err)
+	}
+	stones := map[string]string{}
+	turn := ""
+	for _, f := range response.Callbacks.Funcs {
+		switch f.Function {
+		case "DrawSingle":
+			stones[f.Param1+","+f.Param2] = f.Param3
+		case "CurColMsg":
+			turn = f.Param1
+		}
+	}
+	if len(stones) != 64 {
+		t.Errorf("redraw sent %d squares, want 64", len(stones))
+	}
+	for square, want := range map[string]string{"2,4": "1", "3,4": "1", "4,3": "2", "2,5": "0"} {
+		if stones[square] != want {
+			t.Errorf("square %s = %q, want %q", square, stones[square], want)
+		}
+	}
+	if !strings.Contains(turn, "プレイヤー2の番です") {
+		t.Errorf("turn = %q, want player 2", turn)
+	}
+	if !play(t, client, "2,5") {
+		t.Error("white's reply was rejected after a redraw")
 	}
 }
 
@@ -143,11 +207,9 @@ func TestFrontControllerRecreatesDeletedSession(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET / status=%d, want 200 after session directory deletion", res.StatusCode)
 	}
-	// (2,4) is already taken in the lost game, so accepting it proves that a new game started.
-	if !play(t, client, "2,4") {
-		t.Fatal("new session did not accept a legal opening move")
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}, {"func": {"redraw"}}} {
+		assertGameLost(t, client, form)
 	}
-	// The new game is against the CPU, whose replies are random, so check persistence in a two-player game.
 	startTwoPlayerGame(t, client)
 	if !play(t, client, "2,4") || !play(t, client, "2,5") {
 		t.Fatal("recreated session did not persist moves")
@@ -226,9 +288,15 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	secondHandler := secondApp.Handler()
-	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"reset"}})
-	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") || strings.Contains(secondResponse.Body.String(), illegalMoveMessage) {
-		t.Fatalf("second server response status=%d body=%s, want 200 with [SUCCESS] and accepted move", secondResponse.Code, secondResponse.Body.String())
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}, {"func": {"redraw"}}} {
+		lost := serveForm(t, secondHandler, firstCookie, form)
+		if lost.Code != http.StatusConflict || lost.Body.String() != emptyResponse {
+			t.Fatalf("post %v after a restart: status=%d body=%s, want 409 with no events", form, lost.Code, lost.Body.String())
+		}
+	}
+	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"setSetting"}, "para": {string(para)}})
+	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") {
+		t.Fatalf("setSetting after a restart: status=%d body=%s, want 200 with [SUCCESS]", secondResponse.Code, secondResponse.Body.String())
 	}
 	secondCookie := secondResponse.Result().Cookies()
 	if len(secondCookie) == 0 {

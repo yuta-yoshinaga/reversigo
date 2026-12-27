@@ -9,6 +9,8 @@ type ReversiGame interface {
 	GetmSetting() *domain.ReversiSetting
 	// Reset restores the game to its initial state.
 	Reset()
+	// Redraw records events that draw the whole board without changing the game.
+	Redraw()
 	// Play makes a move at the given board coordinates.
 	Play(y, x int)
 	// TakeEvents returns and clears events produced by the game.
