@@ -3,6 +3,7 @@ const { test, expect } = require('./fixtures');
 const SCREENS = {
   phone: { width: 390, height: 844, square: '47.5px' },
   'phone on its side': { width: 844, height: 390, square: '36.25px' },
+  'small phone on its side': { width: 568, height: 320, square: '27.5px' },
   desktop: { width: 1280, height: 720, square: '77.5px' },
 };
 
@@ -31,14 +32,51 @@ test('the hints fit the squares of the largest board on a phone', async ({ game,
   expect(size).toBeLessThan(23.75);
 });
 
-test('messages fit on a small phone and leave the squares below usable', async ({ game, page }) => {
+const inside = (box, { width, height }) => box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
+const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const [name, viewport] of Object.entries({
+  'small phone': { width: 320, height: 568 },
+  phone: { width: 390, height: 664 }, // The bars of the browser take the rest.
+  'phone on its side': { width: 844, height: 390 },
+  desktop: { width: 1280, height: 720 },
+})) {
+  test(`the result covers neither the board nor the buttons on a ${name}`, async ({ game, page }) => {
+    await page.setViewportSize(viewport);
+    await game.open();
+    await game.expectScore(2, 2);
+    await page.evaluate(() => {
+      viewMsgDlg('', 'CPUはパスです。', 3000);
+      viewMsgDlg('', 'あなたはパスです。', 3000);
+      showResult('ゲーム終了', 'プレイヤー1 = 22 プレイヤー2 = 14\nあなたの勝ちです。', { Param2: '1', Param3: '2' });
+    });
+    const result = await page.locator('.game_msg.result').boundingBox();
+    expect(inside(result, viewport)).toBe(true);
+    const parts = page.locator('.square-wrapper, .reset, .setting, .cur_sts_msg');
+    const boxes = await parts.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(67);
+    expect(boxes.filter((box) => overlap(result, box))).toEqual([]);
+  });
+}
+
+test('the buttons are large enough for a finger and apart', async ({ game, page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
+  await game.open();
+  await game.expectScore(2, 2);
+  const [reset, setting] = [await page.locator('.reset').boundingBox(), await page.locator('.setting').boundingBox()];
+  for (const { width, height } of [reset, setting]) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  expect(setting.x - (reset.x + reset.width)).toBeGreaterThanOrEqual(16);
+});
+
+test('a message over the board fits and leaves the squares below usable', async ({ game, page }) => {
+  // No space for a message below or beside the board.
+  const viewport = { width: 360, height: 480 };
+  await page.setViewportSize(viewport);
   await game.open({ Mode: 1, speed: 'fast' });
   await game.expectScore(2, 2);
   await page.evaluate(() => viewMsgDlg('', 'プレイヤー1はパスです。', 5000));
   const box = await page.locator('.game_msg').boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(inside(box, viewport)).toBe(true);
   // A real click on a square that the message covers reaches the board.
   game.commands.length = 0;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

@@ -131,6 +131,13 @@ class Game {
     await expect(this.status()).toHaveText(`プレイヤー1 = ${black} プレイヤー2 = ${white}`);
   }
 
+  // reset gives up the game that is being played.
+  async reset() {
+    await this.page.locator('.reset').click();
+    await this.page.getByRole('button', { name: '新しく始める' }).click();
+    await expect(this.page.locator('#resetModal')).toBeHidden();
+  }
+
   async openSettings() {
     await this.page.locator('.setting').click();
     await expect(this.page.locator('#appMenuModal')).toHaveClass(/\bin\b/);
