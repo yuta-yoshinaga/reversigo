@@ -128,3 +128,9 @@ body{
     border-radius: 100%;
     transform: translate(-50%, -50%);
 }
+
+/* The browser's own colors would follow dark mode, and nothing else on the page does. */
+.minicolor {
+    background-color: #fff;
+    border-color: #767676;
+}
