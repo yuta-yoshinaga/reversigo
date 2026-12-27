@@ -29,6 +29,7 @@ PORT=8080 go run ./cmd/server
 - `internal/usecase/` coordinates game commands; `internal/usecase/presenter/` defines its output contract.
 - `internal/adapter/controller/` parses form commands and `internal/adapter/presenter/` converts events to the existing JSON response.
 - `internal/infrastructure/web/` wires the mux, serves `public/`, and persists Gorilla filesystem sessions with gob. `cmd/server/main.go` starts the server.
+- [docs/page-server-contract.md](docs/page-server-contract.md) defines the commands, settings, and reply events. Update it in the same change as the code.
 - See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md) for the full layout, request flow, and decision record. Check the ADRs and get the plan approved before changing the architecture.
 
 ## Testing

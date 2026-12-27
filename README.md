@@ -60,7 +60,7 @@ docker run --rm -p 8080:8080 reversigo
 | `internal/infrastructure/` | HTTP サーバーとセッション |
 | `public/` | 画面（HTML、CSS、jQuery） |
 
-詳しくは [docs/architecture.md](docs/architecture.md) と [設計の記録](docs/adr/README.md) を見てください。
+詳しくは [docs/architecture.md](docs/architecture.md) と [設計の記録](docs/adr/README.md)、画面とサーバーのやり取りは [docs/page-server-contract.md](docs/page-server-contract.md) を見てください。
 
 ## 開発
 

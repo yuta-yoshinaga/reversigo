@@ -25,7 +25,9 @@ The adapter controller handles `/FrontController`: it opens the session through 
 
 Setting input is validated in the domain before it is applied. Invalid setting input returns HTTP 400 and leaves the current game unchanged.
 
-For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` stay unchanged. Browsers check with the server before they use a stored file, so that a page never mixes files of two deploys. Pages stay open across a deploy, so the reply format only grows: the page ignores event kinds it does not know. `LastMove` names the square of the last move, `GameResult` the winner, the player's color and the CPU level, and `Moves` all moves of the game and whether the last one can be taken back.
+The commands, settings, events, and status codes are defined in the [contract between the page and the server](page-server-contract.md).
+
+For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` stay unchanged. Browsers check with the server before they use a stored file, so that a page never mixes files of two deploys. Pages stay open across a deploy, so the reply format only grows: the page ignores event kinds it does not know.
 
 `GET /version` returns the commit the running binary was built from, or `unknown` when it was built without git (as in the Docker image). `.github/workflows/verify-deploy.yml` compares it with the branch after every push and once a day.
 
