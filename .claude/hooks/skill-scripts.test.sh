@@ -159,6 +159,7 @@ if [[ ${GH_MODE:-} == flaky ]]; then
 fi
 if [[ "$1 $2" == 'pr merge' ]]; then echo merge >> "$GH_STATE/merged"; exit 1; fi # The reply is lost.
 if [[ "$*" == *mergeCommit* ]]; then
+  [[ ${GH_MODE:-} != silent ]] || exit 7
   [ -e "$GH_STATE/merged" ] && jq -r "${*: -1}" <<< '{"state":"MERGED","mergeCommit":{"oid":"1111111111111111111111111111111111111111"}}' || jq -r "${*: -1}" <<< '{"state":"OPEN","mergeCommit":null}'
   exit 0
 fi
@@ -169,14 +170,16 @@ if [[ "$1 $2" == 'pr view' ]]; then
   if [[ "$*" == *comments* ]]; then data='{"comments":[]}' ; fi
   jq -r "${*: -1}" <<< "$data"
 elif [[ "$1 $2" == 'pr checks' ]]; then
+  jobs='[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Backend Lint"},{"bucket":"pass","name":"Backend Tests"},{"bucket":"pass","name":"Docker Image"},{"bucket":"pass","name":"Browser Tests"}]'
   case ${GH_MODE:-green} in
-    pending) data='[{"bucket":"pending","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
-    failing) data='[{"bucket":"fail","name":"broken"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
-    cancel) data='[{"bucket":"cancel","name":"stopped"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
-    aging) data='[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
-    aging-four) data='[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"}]' ;;
-    four) data='[{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"}]' ;;
-    *) data='[{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
+    pending) data=$(jq -c '.[0].bucket="pending"' <<< "$jobs") ;;
+    failing) data=$(jq -c '.[0].bucket="fail"' <<< "$jobs") ;;
+    cancel) data=$(jq -c '.[0].bucket="cancel"' <<< "$jobs") ;;
+    four) data=$(jq -c '.[1:]' <<< "$jobs") ;;
+    others) data='[{"bucket":"pass","name":"Analyze (go)"},{"bucket":"pass","name":"CodeQL"},{"bucket":"pass","name":"Build Godoc"},{"bucket":"skipping","name":"Publish Godoc"},{"bucket":"pass","name":"Govulncheck"}]' ;;
+    aging) data=$(jq -c '.+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
+    aging-four) data=$(jq -c '.[1:]+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
+    *) data=$jobs ;;
   esac
   printf '%s\n' "$data"
 elif [[ "$1" == api ]]; then
@@ -197,6 +200,7 @@ check 'merge gate failing blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=failing GH_S
 check 'merge gate cancel blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=cancel GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate SHA mismatch blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=green GH_SHA=different bash "$merge" 12 abc123
 check 'merge gate four checks blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=four GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate blocks when only other workflows reported' 1 env PATH="$ghdir:$PATH" GH_MODE=others GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate gh failure blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=fail GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate ignores the pending age of an update' 0 env PATH="$ghdir:$PATH" GH_MODE=aging GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate does not count the age of an update' 1 env PATH="$ghdir:$PATH" GH_MODE=aging-four GH_SHA=abc123 bash "$merge" 12 abc123
@@ -221,6 +225,8 @@ land() {
   if [ "$(cat "$GH_STATE/merged" 2>/dev/null | wc -l)" = "$merges" ]; then echo "ok - $name: $merges merge(s)"; PASS=$((PASS+1)); else echo "FAIL - $name: want $merges merge(s)"; FAIL=$((FAIL+1)); fi
 }
 land 'land merges once although the reply is lost' 0 1 GH_MODE=green
+land 'land does not deny a merge it cannot see' 1 5 GH_MODE=silent
+grep -Fq 'may be merged' "$TMP/case.out" && { echo 'ok - unknown merge state reported'; PASS=$((PASS+1)); } || { echo 'FAIL - unknown merge state not reported'; FAIL=$((FAIL+1)); }
 land 'land does not merge after a failed check' 1 0 GH_MODE=failing
 land 'land does not merge while a check is pending' 1 0 GH_MODE=pending
 land 'land does not merge when the site is down' 1 0 LIVE=down

@@ -1,6 +1,6 @@
 ---
 name: land-pr
-description: Verify the merge gate for a PR (head SHA, completed checks, check-count floor, and reviews read). Use when checking whether a PR is ready to merge.
+description: Verify the merge gate for a PR (head SHA, completed checks, required jobs, and reviews read). Use when checking whether a PR is ready to merge.
 allowed-tools: Read, Grep, Glob, Bash
 argument-hint: "<pr-number>"
 ---
@@ -13,7 +13,7 @@ Run the read-only gate and review its output:
 bash .claude/skills/land-pr/scripts/merge-gate.sh <pr-number> [expected-head-sha]
 ```
 
-The gate checks that the PR head matches the expected commit, no checks are pending or failing (a pending `renovate/stability-days` does not count: it is only the age of an update), and at least five checks were reported. The floor is five because this repository's expected coverage comprises Hook Tests, Backend Lint, Backend Tests, and the Go and JavaScript CodeQL checks.
+The gate checks that the PR head matches the expected commit, no checks are pending or failing (a pending `renovate/stability-days` does not count: it is only the age of an update), and that Hook Tests, Backend Lint, Backend Tests, Docker Image and Browser Tests passed. Other workflows report checks too, so their number proves nothing.
 
 Read all review comments, including inline comments, and confirm whether outdated comments were addressed:
 
