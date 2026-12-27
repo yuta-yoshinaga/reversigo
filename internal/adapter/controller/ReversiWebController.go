@@ -63,7 +63,7 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch command {
-	case "setSetting":
+	case "setSetting", "resume":
 		s := domain.NewReversiSetting()
 		if err := json.Unmarshal([]byte(r.FormValue("para")), s); err != nil {
 			log.Printf("parse setting: %v", err)
@@ -71,8 +71,12 @@ func (c *ReversiWebController) Exec(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusBadRequest
 			break
 		}
+		apply := interactor.SetSetting
+		if command == "resume" {
+			apply = interactor.Resume
+		}
 		var err error
-		response, err = interactor.SetSetting(s)
+		response, err = apply(s)
 		if err != nil {
 			log.Printf("set setting: %v", err)
 			response = interactor.Unknown()

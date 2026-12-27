@@ -6,7 +6,10 @@ $(document).ready(function() {
     var drawing = false; // 応答の描画中
     var gameReady = false; // サーバーで画面の設定の対局が始まっている
     var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
-    var startAgain = false; // 応答を待ってから新しい対局を始める
+    // 対局の始め方（resume: 続きがあれば再開、setSetting: 新しい対局）
+    // 新しい対局を始められないまま再読み込みしても、前の対局に戻さない
+    var startCommand = sessionStorage.getItem("newGame") ? "setSetting" : "resume";
+    var startAgain = false; // 応答を待ってから対局を始める
     var timers = [];
 
     function callbacks(obj) {
@@ -65,14 +68,21 @@ $(document).ready(function() {
         viewMsgDlg('通信エラー', '通信に失敗しました。盤を押すと、もう一度つなぎます。');
     }
 
-    // *** 画面の設定で新しい対局を始める *** //
+    function newGame() {
+        startCommand = "setSetting";
+        sessionStorage.setItem("newGame", "1");
+        startGame();
+    }
+
+    // *** 画面の設定で対局を始める *** //
     function startGame() {
         stopDrawing();
         gameReady = false;
         startAgain = sending;
         if (sending) return;
-        send({ func: "setSetting", para: $.stringify(reversiSetting) }, function(response) {
+        send({ func: startCommand, para: $.stringify(reversiSetting) }, function(response) {
             gameReady = true;
+            sessionStorage.removeItem("newGame");
             boardStale = false;
             callbacks(response.Callbacks.Funcs);
         }, connectionError);
@@ -93,7 +103,7 @@ $(document).ready(function() {
             if (jqXHR.status == 409) {
                 viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。');
                 appInit();
-                startGame();
+                newGame();
             } else {
                 boardStale = true;
                 connectionError();
@@ -149,7 +159,7 @@ $(document).ready(function() {
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
-        startGame();
+        newGame();
     });
     $('#appMenuModal').on('click', '.btn-primary', function() {
         reversiSetting.Mode = Number($("#mMode .active input").val());
@@ -193,7 +203,7 @@ $(document).ready(function() {
 
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
         appInit();
-        startGame();
+        newGame();
         console.log(reversiSetting);
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {

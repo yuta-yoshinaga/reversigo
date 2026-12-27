@@ -8,10 +8,7 @@
 // /
 // / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
 // /
-// / - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-// /   著作権侵害にあたりますので、これを禁止します。
-// / - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-// /   当社は一切その責任を負いません。
+// / MIT License (see LICENSE)
 // /
 // //////////////////////////////////////////////////////////////////////////////
 // Package domain リバーシに関する構造体をまとめるパッケージ。
@@ -381,14 +378,9 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 			r.ReversiPlayEnd()
 		}
 	}
-	if pass == 1 {
-		if r.Setting.GetmMode() == DEF_MODE_ONE {
-			// CPU対戦
-			if r.Setting.GetmAssist() == DEF_ASSIST_ON {
-				// *** メッセージ送信 *** //
-				r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
-			}
-		}
+	if pass == 1 && r.Setting.GetmAssist() == DEF_ASSIST_ON {
+		// 同じプレイヤーが続けて置くので、置ける場所を描き直す
+		r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
 	}
 	if update == 1 {
 		waitTime := 0
@@ -863,16 +855,7 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 func (r *ReversiPlay) Reset() {
 	r.PassEnaB = 0
 	r.PassEnaW = 0
-	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2) // CPU対戦時のインターバル(msec)
-	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2) // CPU対戦時のインターバル(msec)
-	} else {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2) // CPU対戦時のインターバル(msec)
-	}
+	r.applyGameSpd()
 	r.CurColor = r.Setting.GetmPlayer()
 	if r.Setting.GetmMode() == DEF_MODE_TWO {
 		r.CurColor = REVERSI_STS_BLACK
@@ -1180,3 +1163,17 @@ func (r *ReversiPlay) Play(y, x int) { r.ReversiPlay(y, x) }
 
 // Redraw records events that draw the whole board without changing the game.
 func (r *ReversiPlay) Redraw() { r.DrawUpdateForcibly(r.Setting.GetmAssist()) }
+
+// applyGameSpd sets the intervals that belong to the selected game speed.
+func (r *ReversiPlay) applyGameSpd() {
+	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2) // CPU対戦時のインターバル(msec)
+	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2) // CPU対戦時のインターバル(msec)
+	} else {
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL) // 描画のインターバル(msec)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2) // CPU対戦時のインターバル(msec)
+	}
+}
