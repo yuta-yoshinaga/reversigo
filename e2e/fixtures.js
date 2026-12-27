@@ -104,8 +104,36 @@ class Game {
     return this.page.locator(`.square-wrapper[data-y="${y}"][data-x="${x}"]`);
   }
 
-  play(y, x) {
-    return this.square(y, x).click();
+  // idle waits until the page has drawn the last reply. Before that, it ignores the board and the undo button.
+  async idle() {
+    await expect(this.page.locator('.reversi_field')).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+  }
+
+  async play(y, x) {
+    await this.idle();
+    await this.square(y, x).click();
+  }
+
+  // playAnywhere plays one of the moves that the hints show.
+  async playAnywhere() {
+    await this.idle();
+    await this.page.locator('.cell_back_blue, .cell_back_red').first().click();
+  }
+
+  // finish plays a game to its end and returns the message with the result.
+  async finish() {
+    const result = this.page.locator('.game_msg.result');
+    for (let move = 0; move < 32 && !(await result.count()); move++) {
+      await this.playAnywhere();
+      await this.idle();
+    }
+    await expect(result).toContainText('ゲーム終了');
+    return result;
+  }
+
+  async undo() {
+    await this.idle();
+    await this.page.locator('.undo').click();
   }
 
   // stones returns the drawn stones as "y,x" with their color.
@@ -127,7 +155,9 @@ class Game {
     return this.page.locator('.cur_col_msg');
   }
 
+  // expectScore looks at the finished drawing, so a new game with the same score is not mistaken for the old one.
   async expectScore(black, white) {
+    await this.idle();
     await expect(this.status()).toHaveText(`プレイヤー1 = ${black} プレイヤー2 = ${white}`);
   }
 
