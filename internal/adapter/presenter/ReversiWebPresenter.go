@@ -56,6 +56,15 @@ func (p *ReversiWebPresenter) Output(events []domain.ReversiEvent) string {
 		case domain.Wait:
 			f.Function = "Wait"
 			f.Param1 = strconv.Itoa(e.WaitMs)
+		case domain.LastMove:
+			f.Function = "LastMove"
+			f.Param1 = strconv.Itoa(e.Y)
+			f.Param2 = strconv.Itoa(e.X)
+		case domain.GameResult:
+			f.Function = "GameResult"
+			f.Param1 = strconv.Itoa(e.Sts)
+			f.Param2 = strconv.Itoa(e.Player)
+			f.Param3 = strconv.Itoa(e.Level)
 		}
 		out.Callbacks.Funcs = append(out.Callbacks.Funcs, f)
 	}

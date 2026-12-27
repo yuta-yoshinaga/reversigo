@@ -17,7 +17,7 @@ test('plays a two-player game', async ({ game }) => {
   await game.expectScore(3, 3);
   expect(await game.stones()).toBe(AFTER_WHITE);
   await game.play(0, 0);
-  await expect.poll(() => game.dialogs).toEqual(['エラー\nそのマスには置けません。']);
+  await expect.poll(() => game.messages).toEqual(['エラー\nそのマスには置けません。']);
 });
 
 test('the CPU answers a move', async ({ game }) => {
@@ -51,7 +51,7 @@ test('ignores moves until the CPU has finished', async ({ game, page }) => {
   );
   expect(clicks).toBe(40);
   expect(game.commands).toEqual(['reversiPlay']);
-  expect(game.dialogs).toEqual([]);
+  expect(game.messages).toEqual([]);
 });
 
 test.describe('continues the game', () => {
@@ -74,7 +74,7 @@ test.describe('continues the game', () => {
     await server.restart();
     await game.play(2, 5);
     await game.expectScore(3, 3);
-    expect(game.dialogs).toEqual([]);
+    expect(game.messages).toEqual([]);
   });
 
   test('after a server restart and a reload', async ({ game, server, page }) => {
@@ -90,8 +90,8 @@ test.describe('continues the game', () => {
       await route.abort();
     });
     await game.play(2, 5);
-    await expect.poll(() => game.dialogs.length).toBe(1);
-    expect(game.dialogs[0]).toContain('通信に失敗しました');
+    await expect.poll(() => game.messages.length).toBe(1);
+    expect(game.messages[0]).toContain('通信に失敗しました');
     await page.unroute(COMMANDS);
     await game.expectScore(4, 1);
     await game.play(2, 5);
@@ -108,8 +108,8 @@ test('starts again when the game cannot be restored', async ({ game, server, con
   await context.clearCookies({ name: 'reversi-game' });
   await server.restart();
   await game.play(2, 5);
-  await expect.poll(() => game.dialogs.length).toBe(1);
-  expect(game.dialogs[0]).toContain('対局が切れました');
+  await expect.poll(() => game.messages.length).toBe(1);
+  expect(game.messages[0]).toContain('対局が切れました');
   await game.expectScore(2, 2);
 });
 
@@ -120,7 +120,7 @@ test('reset starts a new game, even when its request fails first', async ({ game
   await game.expectScore(4, 1);
   await page.route(COMMANDS, (route) => route.abort());
   await page.locator('.reset').click();
-  await expect.poll(() => game.dialogs.length).toBe(1);
+  await expect.poll(() => game.messages.length).toBe(1);
   await page.unroute(COMMANDS);
   await page.reload();
   await game.expectScore(2, 2);
@@ -143,7 +143,7 @@ test('reset during the CPU turn draws only the new game', async ({ game, page })
 test('a finished game shows the result and is not continued', async ({ game, page }) => {
   await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
   await game.expectScore(2, 2);
-  const over = () => game.dialogs.some((message) => message.startsWith('ゲーム終了'));
+  const over = () => game.messages.some((message) => message.startsWith('ゲーム終了'));
   for (let move = 0; move < 32 && !over(); move++) {
     const next = page.locator('.cell_back_blue, .cell_back_red').first();
     const before = await game.status().textContent();

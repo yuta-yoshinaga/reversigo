@@ -2,6 +2,7 @@ package web
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -87,9 +88,9 @@ func TestIndexPageAssetsExist(t *testing.T) {
 	}
 }
 
-// TestSettingStorageKey checks that the client saves its settings under the
-// key it reads at startup.
-func TestSettingStorageKey(t *testing.T) {
+// TestStorageKeys checks that the client saves its settings and its record
+// under the keys it reads at startup.
+func TestStorageKeys(t *testing.T) {
 	server := newTestServer(t)
 	response, err := http.Get(server.URL + "/js/func.js")
 	if err != nil {
@@ -103,12 +104,10 @@ func TestSettingStorageKey(t *testing.T) {
 	counts := map[string]int{}
 	call := regexp.MustCompile(`storage\.(getItem|setItem)\(['"]([^'"]+)['"]`)
 	for _, match := range call.FindAllStringSubmatch(string(body), -1) {
-		counts[match[1]]++
-		if match[2] != "appSetting-go" {
-			t.Errorf("%s uses key %q, want %q", match[1], match[2], "appSetting-go")
-		}
+		counts[match[1]+" "+match[2]]++
 	}
-	if counts["getItem"] != 1 || counts["setItem"] != 2 {
-		t.Errorf("storage calls = %v, want 1 getItem and 2 setItem", counts)
+	want := map[string]int{"getItem appSetting-go": 1, "setItem appSetting-go": 2, "getItem record-go": 1, "setItem record-go": 1}
+	if !maps.Equal(counts, want) {
+		t.Errorf("storage calls = %v, want %v", counts, want)
 	}
 }

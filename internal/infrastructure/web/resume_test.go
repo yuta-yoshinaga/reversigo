@@ -106,6 +106,12 @@ func TestResume(t *testing.T) {
 		board := send(t, client, url.Values{"func": {"redraw"}})
 		if restarts {
 			restart(t, client)
+			// The cookie does not hold the last move, so only its mark is missing.
+			const marked, unmarked = `"LastMove","Param1":"2","Param2":"4"`, `"LastMove","Param1":"-1","Param2":"-1"`
+			if !strings.Contains(board, marked) {
+				t.Fatal("redraw does not mark the last move")
+			}
+			board = strings.Replace(board, marked, unmarked, 1)
 		}
 		if got := send(t, client, settingForm(t, "resume", two)); got != board {
 			t.Errorf("restart=%v: resume did not draw the current game", restarts)

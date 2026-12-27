@@ -59,6 +59,7 @@ class Game {
   constructor(page, server) {
     this.page = page;
     this.server = server;
+    this.messages = []; // Everything the page told the player, also what is gone again.
     this.dialogs = [];
     this.commands = [];
     this.errors = [];
@@ -78,6 +79,18 @@ class Game {
   // speed is 'fast', 'normal' or 'slow': the CPU waits for 0, 0.5 or 1 second.
   async open({ speed = 'normal', ...settings } = {}) {
     Object.assign(settings, SPEEDS[speed]);
+    await this.page.exposeFunction('recordMessage', (text) => this.messages.push(text));
+    await this.page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        new MutationObserver((changes) => {
+          for (const { addedNodes } of changes) {
+            for (const node of addedNodes) {
+              recordMessage([...node.querySelectorAll('strong, div')].map((e) => e.textContent).join('\n'));
+            }
+          }
+        }).observe(document.querySelector('.game_msgs'), { childList: true });
+      });
+    });
     await this.page.addInitScript((values) => {
       if (localStorage.getItem('appSetting-go')) return;
       document.addEventListener('DOMContentLoaded', () => {
@@ -150,6 +163,7 @@ const test = base.extend({
     const game = new Game(page, server);
     await use(game);
     expect(game.errors, 'errors in the page').toEqual([]);
+    expect(game.dialogs, 'dialogs that block the page').toEqual([]);
   },
 });
 

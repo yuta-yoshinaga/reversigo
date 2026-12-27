@@ -11,9 +11,11 @@ $(document).ready(function() {
     var startCommand = sessionStorage.getItem("newGame") ? "setSetting" : "resume";
     var startAgain = false; // 応答を待ってから対局を始める
     var timers = [];
+    var resultCounted = false; // この対局の結果を戦績に数えた
 
     function callbacks(obj) {
         var wait_time = 0;
+        var result = findResult(obj);
         drawing = true;
         Object.keys(obj).forEach(function(key) {
             if (obj[key].Function == "Wait") {
@@ -21,7 +23,10 @@ $(document).ready(function() {
             }
             timers.push(setTimeout(function(param) {
                 if (param.Function == "ViewMsgDlg") {
-                    viewMsgDlg(param.Param1, param.Param2);
+                    if (result && param.Param1) showResult(param.Param1, param.Param2, result);
+                    else viewMsgDlg(param.Param1, param.Param2, 3000);
+                } else if (param.Function == "LastMove") {
+                    markLastMove(param.Param1, param.Param2);
                 } else if (param.Function == "DrawSingle") {
                     drawSingle(param.Param1, param.Param2, param.Param3, param.Param4, param.Param5);
                 } else if (param.Function == "CurColMsg") {
@@ -32,6 +37,10 @@ $(document).ready(function() {
             }, wait_time, obj[key]));
         });
         timers.push(setTimeout(stopDrawing, wait_time));
+    }
+
+    function findResult(funcs) {
+        return funcs.filter(function(param) { return param.Function == "GameResult"; })[0];
     }
 
     function stopDrawing() {
@@ -56,6 +65,13 @@ $(document).ready(function() {
             $('.net_msg').hide();
             sending = false;
         }).done(function(response) {
+            $('.game_msg.connection').remove();
+            // 描画の前や途中でリセットしても数える。描き直しで同じ結果が届いても、数えるのは 1 回だけ
+            var result = findResult(response.Callbacks.Funcs);
+            if (result && !resultCounted) {
+                resultCounted = true;
+                countResult(result);
+            }
             if (startAgain) startGame();
             else onSuccess(response);
         }).fail(function(jqXHR) {
@@ -65,7 +81,8 @@ $(document).ready(function() {
     }
 
     function connectionError() {
-        viewMsgDlg('通信エラー', '通信に失敗しました。盤を押すと、もう一度つなぎます。');
+        $('.game_msg.connection').remove();
+        viewMsgDlg('通信エラー', '通信に失敗しました。盤を押すと、もう一度つなぎます。', 0).addClass('connection');
     }
 
     function newGame() {
@@ -77,6 +94,7 @@ $(document).ready(function() {
     // *** 画面の設定で対局を始める *** //
     function startGame() {
         stopDrawing();
+        $('.game_msg').remove();
         gameReady = false;
         startAgain = sending;
         if (sending) return;
@@ -84,6 +102,7 @@ $(document).ready(function() {
             gameReady = true;
             sessionStorage.removeItem("newGame");
             boardStale = false;
+            resultCounted = false;
             callbacks(response.Callbacks.Funcs);
         }, connectionError);
     }
@@ -101,9 +120,9 @@ $(document).ready(function() {
             callbacks(response.Callbacks.Funcs);
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
-                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。');
                 appInit();
                 newGame();
+                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
             } else {
                 boardStale = true;
                 connectionError();
@@ -139,6 +158,10 @@ $(document).ready(function() {
     // *** 設定値をメニューに反映 *** //
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
+    showRecord();
+    $('.game_msgs').on('click', '.close', function() {
+        $(this).parent().remove();
+    });
     // *** マスを用意 *** //
     appInit();
     startGame();
@@ -394,8 +417,77 @@ function redrawSquares() {
     });
 }
 
-function viewMsgDlg(title, msg) {
-    alert(title + '\n' + msg);
+// *** メッセージを盤の上に出す。duration ミリ秒で消える。0 なら残り、閉じるボタンが付く *** //
+function viewMsgDlg(title, msg, duration) {
+    var ele = $('<div class="game_msg"><\/div>');
+    if (title) ele.append($('<strong><\/strong>').text(title));
+    ele.append($('<div><\/div>').text(msg));
+    if (duration) {
+        setTimeout(function() { ele.remove(); }, duration);
+    } else {
+        ele.addClass('keep').prepend('<button type="button" class="close" aria-label="閉じる">&times;<\/button>');
+    }
+    return ele.appendTo('.game_msgs');
+}
+
+// *** 直前に置かれた石に印を付ける（-1 なら印を消す） *** //
+function markLastMove(y, x) {
+    $('.last_move').removeClass('last_move');
+    $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]').addClass('last_move');
+}
+
+// *** 戦績（CPUの強さごとの勝ち、負け、引き分け） *** //
+var RECORD_LEVELS = ['弱い', '普通', '強い'];
+
+function loadRecord() {
+    var saved = null;
+    try {
+        saved = JSON.parse(storage.getItem('record-go'));
+    } catch (e) {
+        // 読めない戦績は 0 から数え直す
+    }
+    return RECORD_LEVELS.map(function(_, level) {
+        var counts = saved && saved[level] || {};
+        var clean = {};
+        ['win', 'lose', 'draw'].forEach(function(key) {
+            clean[key] = Number.isInteger(counts[key]) && counts[key] >= 0 ? counts[key] : 0;
+        });
+        return clean;
+    });
+}
+
+// *** 結果を数える。別のタブが設定を変えることがあるので、画面の設定ではなく結果の値を使う *** //
+function countResult(result) {
+    var player = Number(result.Param2); // 二人対戦なら 0
+    var record = loadRecord();
+    var counts = record[Number(result.Param3)];
+    if (!player || !counts) return;
+    var winner = Number(result.Param1);
+    counts[winner == REVERSI_STS_NONE ? 'draw' : winner == player ? 'win' : 'lose']++;
+    try {
+        storage.setItem('record-go', JSON.stringify(record));
+    } catch (e) {
+        return; // 保存できなくても、結果の表示は続ける
+    }
+    showRecord();
+}
+
+function showResult(title, msg, result) {
+    var level = Number(result.Param3);
+    if (Number(result.Param2) && RECORD_LEVELS[level]) msg += '\n戦績 ' + recordText(level);
+    $('.game_msg.result').remove();
+    viewMsgDlg(title, msg, 0).addClass('result');
+}
+
+function recordText(level) {
+    var counts = loadRecord()[level];
+    return RECORD_LEVELS[level] + ': ' + counts.win + '勝 ' + counts.lose + '敗 ' + counts.draw + '分';
+}
+
+function showRecord() {
+    $('#mRecord ul').empty().append(RECORD_LEVELS.map(function(_, level) {
+        return $('<li><\/li>').text(recordText(level));
+    }));
 }
 
 function drawSingle(y, x, sts, bk, text) {
