@@ -38,7 +38,7 @@ reversigo stays the source of the page and keeps serving its own copy. The relea
    | `undo` | Has no undo button |
    | `Moves` | Has no move list |
    | `GameResult` | Shows the result, but keeps no record |
-   | `LastMove` | Does not mark or announce the last move |
+   | `LastMove` | Does not mark or announce the last move. This needs no option |
 
    Without both `Moves` and `GameResult`, the record button is hidden.
 4. **No bundler.** The files stay as they are, including jQuery and Bootstrap, because the other versions use older ones.

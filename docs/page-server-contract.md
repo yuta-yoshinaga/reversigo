@@ -87,11 +87,46 @@ As of 2026-12-27, from the code of the `develop` branches:
 | Commands | All six | `setSetting`, `reset`, `reversiPlay` | Same as PHP | Same as PHP |
 | Events | All eight | `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait` | Same as PHP | Same as PHP |
 | Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP |
-| `funcs` | List | List | Object with the keys `"0"`, `"1"`, … | Same as Ruby |
+| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events |
 | Setting names | `Mode` | `mMode` | `mMode` | `mMode` |
 | `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string |
 | Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events |
 
 ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`.
 
-To run the page of reversigo on another version, these differences must be handled in the page or in that server, and the buttons for commands the server lacks must be hidden. The page also starts with `resume`, which the other servers do not know.
+The page of reversigo can speak this older form. Its host page starts it with options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `url` | `./FrontController` | Where commands are sent |
+| `assets` | `./` | The directory that contains `css/theme/` |
+| `storage` | `go` | The end of the `localStorage` names |
+| `headers` | none | Headers for each command, such as a CSRF token |
+| `para` | `json` | `json` sends the settings as a JSON string, `fields` as form fields |
+| `dialect` | `current` | `legacy` uses the reply names and setting names of the other versions, and accepts `funcs` as a list or an object |
+| `features` | all | What the server knows, of `resume`, `redraw`, `undo`, `Moves` and `GameResult` |
+
+For ReversiPython, for example:
+
+```js
+Reversi.start('#reversi', {
+    assets: '/static/reversi/', storage: 'python', dialect: 'legacy', features: [],
+    headers: { 'X-CSRFToken': token }
+});
+```
+
+Without a feature the page does the following:
+
+| Missing | Page |
+|---|---|
+| `resume` | Starts with `setSetting`, so a reload starts a new game |
+| `redraw` | Starts a new game after a lost reply, and tells the player |
+| `undo` or `Moves` | Has no undo button |
+| `Moves` | Has no move list |
+| `GameResult` | Keeps no record. With `legacy`, the message titled `ゲーム終了` still counts as the end of the game |
+
+Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.
+
+These servers do not report a lost session. They answer with a game whose board does not match the page, so they refuse its moves. With `legacy`, the page takes the refusal of a square it shows as legal as a lost game and starts a new one. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, these servers also show no hints until the next move.
+
+`e2e/legacy-server.js` imitates them for the browser tests; the page has not been tried with the real ones.

@@ -25,7 +25,7 @@ The adapter controller handles `/FrontController`: it opens the session through 
 
 Setting input is validated in the domain before it is applied. Invalid setting input returns HTTP 400 and leaves the current game unchanged.
 
-`public/index.html` holds only the document head, the scripts, and a call of `Reversi.start(element, options)`. The script creates the rest of the page from `public/js/markup.js`. The options name what differs between sites: `url` for the commands, `assets` for the directory that contains `css/theme/`, and `storage` for the end of the `localStorage` names (see [ADR-0004](adr/0004-shared-page.md)).
+`public/index.html` holds only the document head, the scripts, and a call of `Reversi.start(element, options)`. The script creates the rest of the page from `public/js/markup.js`. The options name what differs between sites and servers. They are listed in the contract below, and [ADR-0004](adr/0004-shared-page.md) explains why they exist.
 
 The commands, settings, events, and status codes are defined in the [contract between the page and the server](page-server-contract.md).
 
