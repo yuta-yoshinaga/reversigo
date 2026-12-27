@@ -13,7 +13,7 @@ $(document).ready(function() {
     var timers = [];
     var resultCounted = false; // この対局の結果を戦績に数えた
 
-    function callbacks(obj) {
+    function callbacks(obj, undone) {
         var wait_time = 0;
         var result = findResult(obj);
         drawing = true;
@@ -27,9 +27,11 @@ $(document).ready(function() {
                     else viewMsgDlg(param.Param1, param.Param2, 3000);
                 } else if (param.Function == "Moves") {
                     showMoves(param.Param1);
+                    // 押せなくなったボタンに残ると、キー操作の位置が失われる
+                    if (!param.Param2 && $('.undo').is(':focus')) $('.square-wrapper[tabindex="0"]').focus();
                     $('.undo').prop('disabled', !param.Param2);
                 } else if (param.Function == "LastMove") {
-                    markLastMove(param.Param1, param.Param2);
+                    markLastMove(param.Param1, param.Param2, undone);
                 } else if (param.Function == "DrawSingle") {
                     drawSingle(param.Param1, param.Param2, param.Param3, param.Param4, param.Param5);
                 } else if (param.Function == "CurColMsg") {
@@ -118,12 +120,16 @@ $(document).ready(function() {
             return;
         }
         // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
-        send(boardStale ? { func: "redraw" } : data, function(response) {
+        var sent = boardStale ? { func: "redraw" } : data;
+        send(sent, function(response) {
             boardStale = false;
-            callbacks(response.Callbacks.Funcs);
+            callbacks(response.Callbacks.Funcs, sent.func == "undo");
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
+                var focused = $('.square-wrapper:focus');
+                var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
                 appInit();
+                if (at) squareAt(at[0], at[1]).focus();
                 newGame();
                 viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
             } else {
@@ -179,6 +185,24 @@ $(document).ready(function() {
         var curX = $(this).data('x');
         var curY = $(this).data('y');
         command({ func: "reversiPlay", y: curY, x: curX });
+    });
+    // *** 盤のキー操作。Tab で止まるのは、最後にいた 1 マスだけ *** //
+    $('.reversi_field').on('focus', '.square-wrapper', function() {
+        $('.square-wrapper[tabindex="0"]').attr('tabindex', -1);
+        $(this).attr('tabindex', 0);
+    }).on('keydown', '.square-wrapper', function(e) {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        var y = $(this).data('y');
+        var x = $(this).data('x');
+        var last = reversiSetting.MasuCnt - 1;
+        var target = {
+            ArrowUp: [y - 1, x], ArrowDown: [y + 1, x], ArrowLeft: [y, x - 1], ArrowRight: [y, x + 1],
+            Home: [y, 0], End: [y, last]
+        }[e.key];
+        if (target) squareAt(target[0], target[1]).focus();
+        else if ((e.key == 'Enter' || e.key == ' ') && !e.originalEvent.repeat) $(this).click();
+        else if (e.key != 'Enter' && e.key != ' ') return;
+        e.preventDefault(); // 矢印とスペースで画面を動かさない
     });
     $('.reversi_field').on('click', '.undo', function() {
         command({ func: "undo" });
@@ -289,6 +313,7 @@ $(document).ready(function() {
     $('#appMenuModal').on('hidden.bs.modal', function() {
         // *** 適用せずに閉じたら元の設定に戻す *** //
         $('#appMenuModal').removeClass('asking');
+        $('.setting').focus(); // 盤ごと作り直されたあとも、キー操作の位置を保つ
         set_menu_ui(reversiSetting);
     });
 
@@ -377,6 +402,7 @@ function set_menu_ui(setting) {
     ele = $('#mEndAnim input[value="' + Number(setting.EndAnim) + '"]').parent().addClass('active');
     ele = $('#mMasuCntMenu input[value="' + Number(setting.MasuCntMenu) + '"]').parent().addClass('active');
     ele = $('#mTheme input[value="' + setting.Theme + '"]').parent().addClass('active');
+    $('#appMenuModal .appMenuGrp .active input').prop('checked', true);
     ele = $('#mPlayerColor1 input').attr('value', setting.PlayerColor1);
     ele = $('#mPlayerColor1 input').minicolors('value', setting.PlayerColor1);
     ele = $('#mPlayerColor2 input').attr('value', setting.PlayerColor2);
@@ -439,12 +465,13 @@ function placeMessages(below, beside) {
 
 function appInit() {
     $('.reversi_field').empty();
+    var board = $('<div class="board" role="grid" aria-label="盤。矢印キーで動き、Enter で石を置きます"><\/div>').appendTo('.reversi_field');
     for (var i = 0; i < reversiSetting.MasuCnt; i++) {
-        var row = $('<div class="my_row"><\/div>');
+        var row = $('<div class="my_row" role="row"><\/div>');
         row.addClass('pos_row' + String(i));
-        $('.reversi_field').append(row);
+        board.append(row);
         for (var j = 0; j < reversiSetting.MasuCnt; j++) {
-            var ele = $('<div class="square-wrapper"><div class="spacer"><div class="content"><\/div><\/div><\/div>');
+            var ele = $('<div class="square-wrapper" role="gridcell" tabindex="-1"><div class="spacer"><div class="content"><\/div><\/div><\/div>');
             ele.addClass('pos_x' + String(j));
             ele.addClass('pos_y' + String(i));
             ele.attr('data-x', String(j));
@@ -465,6 +492,7 @@ function appInit() {
     buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
     showMoves('');
     drawAll();
+    board.find('.square-wrapper').first().attr('tabindex', 0);
     set_masu_size_squer();
 }
 
@@ -498,10 +526,24 @@ function viewMsgDlg(title, msg, duration) {
     return ele.appendTo('.game_msgs');
 }
 
+function squareAt(y, x) {
+    return $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
+}
+
+// *** マスの名前。左上が a1 *** //
+function squareName(y, x) {
+    return String.fromCharCode(97 + Number(x)) + (Number(y) + 1);
+}
+
 // *** 直前に置かれた石に印を付ける（-1 なら印を消す） *** //
-function markLastMove(y, x) {
+function markLastMove(y, x, undone) {
     $('.last_move').removeClass('last_move');
-    $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]').addClass('last_move');
+    var square = squareAt(y, x).addClass('last_move');
+    var sts = square.length ? square.data('drawn')[2] : 0;
+    var text = '';
+    if (undone) text = '待ったをしました。' + (sts ? '直前の手は プレイヤー' + sts + 'の ' + squareName(y, x) + ' です' : '');
+    else if (sts) text = 'プレイヤー' + sts + 'が ' + squareName(y, x) + ' に置きました';
+    $('.last_move_text').text(text);
 }
 
 // *** 棋譜を出す。"1e3 2f3" は、プレイヤー1がe3、プレイヤー2がf3 *** //
@@ -572,9 +614,11 @@ function showRecord() {
 }
 
 function drawSingle(y, x, sts, bk, text) {
-    var tgtEle = $('.reversi_field .square-wrapper[data-x="' + x + '"][data-y="' + y + '"]');
+    var tgtEle = squareAt(y, x);
     var tgtEle2 = tgtEle.find('.content');
     tgtEle.data('drawn', [y, x, sts, bk, text]);
+    var state = Number(sts) ? 'プレイヤー' + sts + 'の石' : Number(bk) ? '置けます' : '空き';
+    tgtEle.attr('aria-label', squareName(y, x) + ' ' + state);
     // *** 石の状態変更 *** //
     if (sts == REVERSI_STS_NONE) {
         tgtEle2.removeClass('stone_white');

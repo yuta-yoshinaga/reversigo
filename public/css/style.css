@@ -212,3 +212,16 @@ body{
     border: 1px solid #888;
     border-radius: 100%;
 }
+
+/* Two lines, so that one of them stands out from any color of the squares. */
+.square-wrapper:focus {
+    z-index: 1;
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #000;
+}
+
+.square-wrapper:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}
