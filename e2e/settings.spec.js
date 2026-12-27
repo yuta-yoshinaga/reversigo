@@ -48,3 +48,71 @@ for (const [name, close] of Object.entries(CLOSE)) {
     await expect(game.square(0, 0)).toHaveCSS('width', '62px');
   });
 }
+
+test('changing only the theme and the colors keeps the game', async ({ game, page }) => {
+  await game.open({ Mode: 1, speed: 'fast' });
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  const stones = await game.stones();
+  const hints = await page.locator('.cell_back_blue, .cell_back_red').count();
+  game.commands.length = 0;
+  await game.openSettings();
+  await game.choose('mTheme', 'Darkly');
+  await page.locator('#playerColor2').fill('#ff0000');
+  await page.locator('#backGrdColor').fill('#004000');
+  await game.apply();
+  await expect(page.locator('.stone_white').first()).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  await expect(game.square(0, 0)).toHaveCSS('background-color', 'rgb(0, 64, 0)');
+  await expect(page.locator('head link[href*="/theme/"]')).toHaveAttribute('href', './css/theme/Darkly/bootstrap.min.css');
+  await game.expectScore(4, 1);
+  expect(await game.stones()).toBe(stones);
+  await expect(page.locator('.cell_back_blue, .cell_back_red')).toHaveCount(hints);
+  expect(game.commands).toEqual([]);
+  await game.play(2, 5);
+  await game.expectScore(3, 3);
+  await page.reload();
+  await game.expectScore(3, 3);
+  await expect(page.locator('.stone_white').first()).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+});
+
+test('changing how the game is played starts a new game', async ({ game }) => {
+  await game.open({ Mode: 1, speed: 'fast' });
+  await game.expectScore(2, 2);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await game.openSettings();
+  await game.choose('mAssist', '0');
+  await game.apply();
+  await game.expectScore(2, 2);
+});
+
+test('an unreadable color keeps the previous one', async ({ game, page }) => {
+  // An older version could store such a value.
+  await game.open({ BackGroundColor: '', PlayerColor2: '#ff0000' });
+  await game.expectScore(2, 2);
+  await expect(game.square(0, 0)).toHaveCSS('background-color', 'rgb(0, 255, 0)');
+  await game.openSettings();
+  await page.locator('#backGrdColor').fill('');
+  await page.locator('#playerColor2').fill('red');
+  await game.apply();
+  await expect(game.square(0, 0)).toHaveCSS('background-color', 'rgb(0, 255, 0)');
+  await expect(page.locator('.stone_white').first()).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+});
+
+test('new colors apply while the CPU is still answering', async ({ game, page }) => {
+  await game.open({ speed: 'slow' });
+  await game.expectScore(2, 2);
+  await game.openSettings();
+  await page.locator('#playerColor2').fill('#ff0000');
+  // Both clicks fit into the second that the CPU waits.
+  await page.evaluate(() => {
+    document.querySelector('.square-wrapper[data-y="2"][data-x="4"]').click();
+    document.querySelector('#appMenuModal .btn-primary').click();
+  });
+  await game.expectScore(3, 3);
+  for (const stone of await page.locator('.stone_white').all()) {
+    await expect(stone).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  }
+  expect(game.commands).toEqual(['resume', 'reversiPlay']);
+});
