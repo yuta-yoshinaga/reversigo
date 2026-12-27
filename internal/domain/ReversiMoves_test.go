@@ -35,10 +35,10 @@ func TestUndoTakesBackEveryTurn(t *testing.T) {
 	} {
 		for round := range 20 {
 			game := NewReversiPlay()
-			game.Setting.SetmMode(side.mode)
-			game.Setting.SetmPlayer(side.player)
-			game.Setting.SetmType(DEF_TYPE_EASY)
-			game.Setting.SetmMasuCnt(6)
+			game.Setting.Mode = side.mode
+			game.Setting.Player = side.player
+			game.Setting.Type = DEF_TYPE_EASY
+			game.Setting.MasuCnt = 6
 			game.Reset()
 			var seen []position
 			for !game.Ended() {
@@ -94,7 +94,7 @@ func TestUndoneGameDoesNotCount(t *testing.T) {
 	for _, mode := range []int{DEF_MODE_ONE, DEF_MODE_TWO} {
 		for _, undone := range []bool{false, true} {
 			game := NewReversiPlay()
-			game.Setting.SetmMode(mode)
+			game.Setting.Mode = mode
 			game.Reset()
 			game.Undone = undone
 			game.GameEndSts = 1
@@ -114,7 +114,7 @@ func TestUndoneGameDoesNotCount(t *testing.T) {
 
 func TestMovesEvent(t *testing.T) {
 	game := NewReversiPlay()
-	game.Setting.SetmMode(DEF_MODE_TWO)
+	game.Setting.Mode = DEF_MODE_TWO
 	game.Reset()
 	check := func(text string, canUndo bool) {
 		t.Helper()

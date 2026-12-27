@@ -57,8 +57,8 @@ func send(t *testing.T, client *player, form url.Values) string {
 func twoPlayerSetting(t *testing.T, size int) url.Values {
 	t.Helper()
 	setting := domain.NewReversiSetting()
-	setting.SetmMode(domain.DEF_MODE_TWO)
-	setting.SetmMasuCnt(size)
+	setting.Mode = domain.DEF_MODE_TWO
+	setting.MasuCnt = size
 	para, err := json.Marshal(setting)
 	if err != nil {
 		t.Fatalf("encode setting: %v", err)

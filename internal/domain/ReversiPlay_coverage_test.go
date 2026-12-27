@@ -29,28 +29,28 @@ func TestReversiPlayCoverageHistoryCopyAndEdges(t *testing.T) {
 	p := NewReversiPoint()
 	p.SetX(3)
 	p.SetY(5)
-	h.SetPoint(p)
+	h.Point = p
 	if h.GetPoint().GetX() != 3 || h.GetPoint().GetY() != 5 {
 		t.Errorf("history point got=(%d,%d) want=(3,5)", h.GetPoint().GetX(), h.GetPoint().GetY())
 	}
 	// Every option differs from its default, so a field Copy forgets is detected.
 	src, dst := NewReversiSetting(), NewReversiSetting()
-	src.SetmMode(DEF_MODE_TWO)
-	src.SetmType(DEF_TYPE_EASY)
-	src.SetmPlayer(REVERSI_STS_WHITE)
-	src.SetmAssist(DEF_ASSIST_OFF)
-	src.SetmGameSpd(DEF_GAME_SPD_FAST)
-	src.SetmEndAnim(DEF_END_ANIM_OFF)
-	src.SetmMasuCnt(6)
-	src.SetmMasuCntMenu(6)
+	src.Mode = DEF_MODE_TWO
+	src.Type = DEF_TYPE_EASY
+	src.Player = REVERSI_STS_WHITE
+	src.Assist = DEF_ASSIST_OFF
+	src.GameSpd = DEF_GAME_SPD_FAST
+	src.EndAnim = DEF_END_ANIM_OFF
+	src.MasuCnt = 6
+	src.MasuCntMenu = 6
 	src.SetmPlayCpuInterVal(17)
 	src.SetmPlayDrawInterVal(19)
-	src.SetmEndDrawInterVal(23)
-	src.SetmEndInterVal(29)
-	src.SetmPlayerColor1("red")
-	src.SetmPlayerColor2("blue")
-	src.SetmBackGroundColor("green")
-	src.SetmBorderColor("black")
+	src.EndDrawInterVal = 23
+	src.EndInterVal = 29
+	src.PlayerColor1 = "red"
+	src.PlayerColor2 = "blue"
+	src.BackGroundColor = "green"
+	src.BorderColor = "black"
 	dst.Copy(src)
 	if dst.Mode != src.Mode || dst.Type != src.Type || dst.Player != src.Player || dst.Assist != src.Assist || dst.GameSpd != src.GameSpd || dst.EndAnim != src.EndAnim || dst.MasuCnt != 6 || dst.MasuCntMenu != 6 || dst.PlayCpuInterVal != 17 || dst.PlayDrawInterVal != 19 || dst.EndDrawInterVal != 23 || dst.EndInterVal != 29 || dst.PlayerColor1 != "red" || dst.PlayerColor2 != "blue" || dst.BackGroundColor != "green" || dst.BorderColor != "black" {
 		t.Errorf("copied setting got=%+v want all source options", dst)
@@ -78,15 +78,15 @@ func TestReversiPlayCoverageHistoryCopyAndEdges(t *testing.T) {
 
 func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 	r := NewReversiPlay()
-	r.SetmCurColor(REVERSI_STS_BLACK)
-	r.Setting.SetmMode(DEF_MODE_TWO)
+	r.CurColor = REVERSI_STS_BLACK
+	r.Setting.Mode = DEF_MODE_TWO
 	r.ReversiPlayPass(REVERSI_STS_BLACK)
 	passEvents := r.TakeEvents()
 	wantPassEvents := []ReversiEvent{{Kind: ViewMsgDlg, Title: "", Text: "プレイヤー1はパスです。"}}
 	if !reflect.DeepEqual(passEvents, wantPassEvents) {
 		t.Fatalf("pass events got=%+v want=%+v", passEvents, wantPassEvents)
 	}
-	r.Setting.SetmEndAnim(DEF_END_ANIM_OFF)
+	r.Setting.EndAnim = DEF_END_ANIM_OFF
 	r.ReversiPlayEnd()
 	if r.GameEndSts != 1 {
 		t.Fatalf("end status got=%d want=%d", r.GameEndSts, 1)
@@ -101,8 +101,8 @@ func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 	if got := len(r.Events); got != eventsBeforeRepeatedEnd {
 		t.Fatalf("event count after repeated end got=%d want=%d", got, eventsBeforeRepeatedEnd)
 	}
-	r.SetmGameEndSts(1)
-	r.SetmPlayLock(1)
+	r.GameEndSts = 1
+	r.PlayLock = 1
 	r.Reset()
 	if r.PlayLock != 0 || r.GameEndSts != 0 || r.CurColor != REVERSI_STS_BLACK {
 		t.Fatalf("reset state got lock=%d end=%d color=%d want lock=0 end=0 color=%d", r.PlayLock, r.GameEndSts, r.CurColor, REVERSI_STS_BLACK)
@@ -111,8 +111,8 @@ func TestReversiPlayCoveragePassEndAndReset(t *testing.T) {
 
 func TestReversiPlayCoverageMovesAndCpu(t *testing.T) {
 	r := NewReversiPlay()
-	r.Setting.SetmMode(DEF_MODE_TWO)
-	r.SetmCurColor(REVERSI_STS_BLACK)
+	r.Setting.Mode = DEF_MODE_TWO
+	r.CurColor = REVERSI_STS_BLACK
 	r.ReversiPlay(2, 4)
 	if got := r.Reversi.GetMasuSts(2, 4); got != REVERSI_STS_BLACK {
 		t.Errorf("played square got=%d want black(%d)", got, REVERSI_STS_BLACK)
@@ -129,7 +129,7 @@ func TestReversiPlayCoverageMovesAndCpu(t *testing.T) {
 	}
 
 	cpu := NewReversiPlay()
-	cpu.Setting.SetmType(DEF_TYPE_EASY)
+	cpu.Setting.Type = DEF_TYPE_EASY
 	if got := cpu.ReversiPlayCpu(REVERSI_STS_WHITE, 0, searchBudget); got != 0 {
 		t.Errorf("disabled CPU result got=%d want=0", got)
 	}

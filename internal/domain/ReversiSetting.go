@@ -58,29 +58,14 @@ func (r ReversiSetting) GetmMode() int {
 	return r.Mode
 }
 
-// SetmMode sets the game mode, DEF_MODE_ONE or DEF_MODE_TWO.
-func (r *ReversiSetting) SetmMode(mMode int) {
-	r.Mode = mMode
-}
-
 // GetmType returns the level of the CPU, one of the DEF_TYPE values.
 func (r ReversiSetting) GetmType() int {
 	return r.Type
 }
 
-// SetmType sets the level of the CPU, one of the DEF_TYPE values.
-func (r *ReversiSetting) SetmType(mType int) {
-	r.Type = mType
-}
-
 // GetmPlayer returns the player's color against the CPU.
 func (r ReversiSetting) GetmPlayer() int {
 	return r.Player
-}
-
-// SetmPlayer sets the player's color against the CPU.
-func (r *ReversiSetting) SetmPlayer(mPlayer int) {
-	r.Player = mPlayer
 }
 
 // GetmAssist returns whether to mark the legal moves, DEF_ASSIST_ON or
@@ -89,22 +74,10 @@ func (r ReversiSetting) GetmAssist() int {
 	return r.Assist
 }
 
-// SetmAssist sets whether to mark the legal moves, DEF_ASSIST_ON or
-// DEF_ASSIST_OFF.
-func (r *ReversiSetting) SetmAssist(mAssist int) {
-	r.Assist = mAssist
-}
-
 // GetmGameSpd returns the game speed, one of the DEF_GAME_SPD values without a
 // VAL suffix.
 func (r ReversiSetting) GetmGameSpd() int {
 	return r.GameSpd
-}
-
-// SetmGameSpd sets the game speed, one of the DEF_GAME_SPD values without a
-// VAL suffix.
-func (r *ReversiSetting) SetmGameSpd(mGameSpd int) {
-	r.GameSpd = mGameSpd
 }
 
 // GetmEndAnim returns whether to show the end animation, DEF_END_ANIM_ON or
@@ -113,30 +86,9 @@ func (r ReversiSetting) GetmEndAnim() int {
 	return r.EndAnim
 }
 
-// SetmEndAnim sets whether to show the end animation, DEF_END_ANIM_ON or
-// DEF_END_ANIM_OFF.
-func (r *ReversiSetting) SetmEndAnim(mEndAnim int) {
-	r.EndAnim = mEndAnim
-}
-
-// GetmMasuCntMenu returns the position of MasuCnt in the menu of the page.
-func (r ReversiSetting) GetmMasuCntMenu() int {
-	return r.MasuCntMenu
-}
-
-// SetmMasuCntMenu sets the position of MasuCnt in the menu of the page.
-func (r *ReversiSetting) SetmMasuCntMenu(mMasuCntMenu int) {
-	r.MasuCntMenu = mMasuCntMenu
-}
-
 // GetmMasuCnt returns the number of squares on each side of the board.
 func (r ReversiSetting) GetmMasuCnt() int {
 	return r.MasuCnt
-}
-
-// SetmMasuCnt sets the number of squares on each side of the board.
-func (r *ReversiSetting) SetmMasuCnt(mMasuCnt int) {
-	r.MasuCnt = mMasuCnt
 }
 
 // GetmPlayCpuInterVal returns the delay before the CPU moves, in milliseconds.
@@ -167,62 +119,10 @@ func (r ReversiSetting) GetmEndDrawInterVal() int {
 	return r.EndDrawInterVal
 }
 
-// SetmEndDrawInterVal sets the delay between the steps of the end animation,
-// in milliseconds.
-func (r *ReversiSetting) SetmEndDrawInterVal(mEndDrawInterVal int) {
-	r.EndDrawInterVal = mEndDrawInterVal
-}
-
 // GetmEndInterVal returns the delay before the end animation starts, in
 // milliseconds.
 func (r ReversiSetting) GetmEndInterVal() int {
 	return r.EndInterVal
-}
-
-// SetmEndInterVal sets the delay before the end animation starts, in
-// milliseconds.
-func (r *ReversiSetting) SetmEndInterVal(mEndInterVal int) {
-	r.EndInterVal = mEndInterVal
-}
-
-// GetmPlayerColor1 returns the color of the black stones on the page.
-func (r ReversiSetting) GetmPlayerColor1() string {
-	return r.PlayerColor1
-}
-
-// SetmPlayerColor1 sets the color of the black stones on the page.
-func (r *ReversiSetting) SetmPlayerColor1(mPlayerColor1 string) {
-	r.PlayerColor1 = mPlayerColor1
-}
-
-// GetmPlayerColor2 returns the color of the white stones on the page.
-func (r ReversiSetting) GetmPlayerColor2() string {
-	return r.PlayerColor2
-}
-
-// SetmPlayerColor2 sets the color of the white stones on the page.
-func (r *ReversiSetting) SetmPlayerColor2(mPlayerColor2 string) {
-	r.PlayerColor2 = mPlayerColor2
-}
-
-// GetmBackGroundColor returns the color of the board on the page.
-func (r ReversiSetting) GetmBackGroundColor() string {
-	return r.BackGroundColor
-}
-
-// SetmBackGroundColor sets the color of the board on the page.
-func (r *ReversiSetting) SetmBackGroundColor(mBackGroundColor string) {
-	r.BackGroundColor = mBackGroundColor
-}
-
-// GetmBorderColor returns the color of the lines on the page.
-func (r ReversiSetting) GetmBorderColor() string {
-	return r.BorderColor
-}
-
-// SetmBorderColor sets the color of the lines on the page.
-func (r *ReversiSetting) SetmBorderColor(mBorderColor string) {
-	r.BorderColor = mBorderColor
 }
 
 // Reset restores the default settings.

@@ -56,9 +56,9 @@ func settingForm(t *testing.T, command string, change func(*domain.ReversiSettin
 func TestGameContinuesAfterEveryRestart(t *testing.T) {
 	for _, size := range []int{6, 8} {
 		change := func(s *domain.ReversiSetting) {
-			s.SetmMode(domain.DEF_MODE_TWO)
-			s.SetmMasuCnt(size)
-			s.SetmGameSpd(domain.DEF_GAME_SPD_SLOW)
+			s.Mode = domain.DEF_MODE_TWO
+			s.MasuCnt = size
+			s.GameSpd = domain.DEF_GAME_SPD_SLOW
 		}
 		steady, restarted := newPlayer(t, newTestServer(t)), newPlayer(t, newTestServer(t))
 		start := settingForm(t, "setSetting", change)
@@ -96,7 +96,7 @@ func TestGameContinuesAfterEveryRestart(t *testing.T) {
 }
 
 func TestResume(t *testing.T) {
-	two := func(s *domain.ReversiSetting) { s.SetmMode(domain.DEF_MODE_TWO) }
+	two := func(s *domain.ReversiSetting) { s.Mode = domain.DEF_MODE_TWO }
 	for _, restarts := range []bool{false, true} {
 		client := newPlayer(t, newTestServer(t))
 		// A first visit has no game to continue.
@@ -118,7 +118,7 @@ func TestResume(t *testing.T) {
 			t.Errorf("restart=%v: white's reply was rejected after resume", restarts)
 		}
 		// The page draws the board from its own settings, so other settings need a new game.
-		larger := func(s *domain.ReversiSetting) { two(s); s.SetmMasuCnt(10) }
+		larger := func(s *domain.ReversiSetting) { two(s); s.MasuCnt = 10 }
 		if got, want := send(t, client, settingForm(t, "resume", larger)), send(t, client, settingForm(t, "setSetting", larger)); got != want {
 			t.Errorf("restart=%v: resume with another board size did not start a new game", restarts)
 		}
@@ -156,13 +156,13 @@ func TestStoredGameWinsOverCookie(t *testing.T) {
 func TestGameCookieKeepsEverySetting(t *testing.T) {
 	changes := map[string]func(*domain.ReversiSetting){
 		"defaults": func(*domain.ReversiSetting) {},
-		"mode":     func(s *domain.ReversiSetting) { s.SetmMode(domain.DEF_MODE_TWO) },
-		"type":     func(s *domain.ReversiSetting) { s.SetmType(domain.DEF_TYPE_FAIR) },
-		"player":   func(s *domain.ReversiSetting) { s.SetmPlayer(domain.REVERSI_STS_WHITE) },
-		"assist":   func(s *domain.ReversiSetting) { s.SetmAssist(domain.DEF_ASSIST_OFF) },
-		"speed":    func(s *domain.ReversiSetting) { s.SetmGameSpd(domain.DEF_GAME_SPD_SLOW) },
-		"end":      func(s *domain.ReversiSetting) { s.SetmEndAnim(domain.DEF_END_ANIM_OFF) },
-		"size":     func(s *domain.ReversiSetting) { s.SetmMasuCnt(10) },
+		"mode":     func(s *domain.ReversiSetting) { s.Mode = domain.DEF_MODE_TWO },
+		"type":     func(s *domain.ReversiSetting) { s.Type = domain.DEF_TYPE_FAIR },
+		"player":   func(s *domain.ReversiSetting) { s.Player = domain.REVERSI_STS_WHITE },
+		"assist":   func(s *domain.ReversiSetting) { s.Assist = domain.DEF_ASSIST_OFF },
+		"speed":    func(s *domain.ReversiSetting) { s.GameSpd = domain.DEF_GAME_SPD_SLOW },
+		"end":      func(s *domain.ReversiSetting) { s.EndAnim = domain.DEF_END_ANIM_OFF },
+		"size":     func(s *domain.ReversiSetting) { s.MasuCnt = 10 },
 	}
 	for name, change := range changes {
 		setting := domain.NewReversiSetting()
@@ -278,7 +278,7 @@ func TestCookiesSecure(t *testing.T) {
 
 func TestGameCookie(t *testing.T) {
 	server := newTestServer(t)
-	largest := func(s *domain.ReversiSetting) { s.SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL) }
+	largest := func(s *domain.ReversiSetting) { s.MasuCnt = domain.DEF_MASU_CNT_MAX_VAL }
 	res, err := http.PostForm(server.URL+"/FrontController", settingForm(t, "setSetting", largest))
 	if err != nil {
 		t.Fatal(err)
@@ -375,13 +375,13 @@ func TestOldGameCookie(t *testing.T) {
 // TestLargestGameFitsCookie plays the largest board to the end.
 func TestLargestGameFitsCookie(t *testing.T) {
 	game := domain.NewReversiPlay()
-	game.GetmSetting().SetmMode(domain.DEF_MODE_TWO)
-	game.GetmSetting().SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL)
+	game.GetmSetting().Mode = domain.DEF_MODE_TWO
+	game.GetmSetting().MasuCnt = domain.DEF_MASU_CNT_MAX_VAL
 	game.Reset()
 	longest := ""
 	for !game.Ended() {
 		longest = encodeGame(game)
-		next := game.GetmReversi().GetPoint(game.GetmCurColor(), 0)
+		next := game.Reversi.GetPoint(game.GetmCurColor(), 0)
 		game.Play(next.GetY(), next.GetX())
 	}
 	if len(longest) < 400 || len(longest) > 1024 {
@@ -395,13 +395,13 @@ func TestLargestGameFitsCookie(t *testing.T) {
 
 func BenchmarkRestoreLargestGame(b *testing.B) {
 	game := domain.NewReversiPlay()
-	game.GetmSetting().SetmMode(domain.DEF_MODE_TWO)
-	game.GetmSetting().SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL)
+	game.GetmSetting().Mode = domain.DEF_MODE_TWO
+	game.GetmSetting().MasuCnt = domain.DEF_MASU_CNT_MAX_VAL
 	game.Reset()
 	longest := ""
 	for !game.Ended() {
 		longest = encodeGame(game)
-		next := game.GetmReversi().GetPoint(game.GetmCurColor(), 0)
+		next := game.Reversi.GetPoint(game.GetmCurColor(), 0)
 		game.Play(next.GetY(), next.GetX())
 	}
 	for b.Loop() {
