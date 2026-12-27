@@ -95,6 +95,7 @@ test.describe('changing how the game is played', () => {
 
   test('a double click on a small phone does not answer the question', async ({ game, page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
+    await expect(game.square(0, 0)).toHaveCSS('width', '38.75px'); // The squares have stopped moving.
     await game.play(2, 4);
     await game.expectScore(4, 1);
     game.commands.length = 0;

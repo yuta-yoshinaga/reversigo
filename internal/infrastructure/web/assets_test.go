@@ -106,11 +106,11 @@ func TestStorageKeys(t *testing.T) {
 		t.Fatalf("read func.js: %v", err)
 	}
 	counts := map[string]int{}
-	call := regexp.MustCompile(`storage\.(getItem|setItem)\(['"]([^'"]+)['"]`)
+	call := regexp.MustCompile(`storage\.(getItem|setItem|removeItem)\(['"]([^'"]+)['"]`)
 	for _, match := range call.FindAllStringSubmatch(string(body), -1) {
 		counts[match[1]+" "+match[2]]++
 	}
-	want := map[string]int{"getItem appSetting-go": 1, "setItem appSetting-go": 2, "getItem record-go": 1, "setItem record-go": 1}
+	want := map[string]int{"getItem appSetting-go": 1, "setItem appSetting-go": 2, "getItem record-go": 1, "setItem record-go": 1, "removeItem record-go": 1}
 	if !maps.Equal(counts, want) {
 		t.Errorf("storage calls = %v, want %v", counts, want)
 	}

@@ -7,6 +7,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -106,12 +107,9 @@ func TestResume(t *testing.T) {
 		board := send(t, client, url.Values{"func": {"redraw"}})
 		if restarts {
 			restart(t, client)
-			// The cookie does not hold the last move, so only its mark is missing.
-			const marked, unmarked = `"LastMove","Param1":"2","Param2":"4"`, `"LastMove","Param1":"-1","Param2":"-1"`
-			if !strings.Contains(board, marked) {
-				t.Fatal("redraw does not mark the last move")
-			}
-			board = strings.Replace(board, marked, unmarked, 1)
+		}
+		if !strings.Contains(board, `"LastMove","Param1":"2","Param2":"4"`) || !strings.Contains(board, `"Moves","Param1":"1e3","Param2":"1"`) {
+			t.Fatal("redraw does not send the moves")
 		}
 		if got := send(t, client, settingForm(t, "resume", two)); got != board {
 			t.Errorf("restart=%v: resume did not draw the current game", restarts)
@@ -210,6 +208,12 @@ func TestInvalidGameCookie(t *testing.T) {
 		app.Handler().ServeHTTP(w, r)
 		return w
 	}
+	played := "2.1.2.1.1.1.1.6.0.1312"
+	for _, valid := range []string{start, played} {
+		if w := post(valid, url.Values{"func": {"redraw"}}); w.Code != http.StatusOK {
+			t.Fatalf("valid cookie %s: status=%d body=%.200s, want 200", valid, w.Code, w.Body)
+		}
+	}
 	if w := post(start, move(1, 3)); w.Code != http.StatusOK || strings.Contains(w.Body.String(), illegalMoveMessage) {
 		t.Fatalf("valid cookie: status=%d body=%.200s, want the move accepted", w.Code, w.Body)
 	}
@@ -228,6 +232,13 @@ func TestInvalidGameCookie(t *testing.T) {
 		"unknown stone":    strings.Replace(start, "12", "13", 1),
 		"no turn":          strings.Replace(start, ".6.1.", ".6.0.", 1),
 		"empty board":      start[:18] + strings.Repeat("0", 36),
+		"unknown version":  "3" + played[1:],
+		"illegal move":     played + "00",
+		"half a move":      played + "1",
+		"not a digit":      played + "+1",
+		"outside":          played + "zz",
+		"moves, bad flag":  strings.Replace(played, ".6.0.", ".6.x.", 1),
+		"moves, bad type":  strings.Replace(played, ".2.", ".9.", 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if w := post(value, move(1, 3)); w.Code != http.StatusConflict {
@@ -288,4 +299,114 @@ func TestGameCookie(t *testing.T) {
 		return
 	}
 	t.Fatal("the game cookie is missing")
+}
+
+// TestUndoAfterRestart checks that undo works after a restart, and that the
+// server still knows about it after another one.
+func TestUndoAfterRestart(t *testing.T) {
+	client := newPlayer(t, newTestServer(t))
+	undo := url.Values{"func": {"undo"}}
+	startTwoPlayerGame(t, client)
+	send(t, client, move(2, 4))
+	before := send(t, client, url.Values{"func": {"redraw"}})
+	send(t, client, move(2, 5))
+	restart(t, client)
+	if got := send(t, client, undo); got != before {
+		t.Errorf("undo after a restart: got %.300s, want %.300s", got, before)
+	}
+	restart(t, client)
+	target, err := url.Parse(client.url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cookie := range client.Jar.Cookies(target) {
+		if cookie.Name == gameCookieName {
+			if game, err := decodeGame(cookie.Value); err != nil || !game.Undone {
+				t.Errorf("game cookie %q: error=%v, want a game with an undo", cookie.Value, err)
+			}
+			return
+		}
+	}
+	t.Fatal("the game cookie is missing")
+}
+
+// TestOldGameCookie continues a game that v1.4.0 started. Its moves are not known.
+func TestOldGameCookie(t *testing.T) {
+	const opening = "1.1.2.1.1.1.1.6.1.000000000000001200002100000000000000"
+	const old = "1.1.2.1.1.1.1.6.2.000000000100001100002100000000000000"
+	fresh, err := decodeGame(opening)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := encodeGame(fresh), "2.1.2.1.1.1.1.6.0."; got != want {
+		t.Errorf("a game without a move becomes %s, want %s", got, want)
+	}
+	game, err := decodeGame(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := encodeGame(game); got != old {
+		t.Errorf("encodeGame() = %s, want %s", got, old)
+	}
+	game.Play(1, 4)
+	board := game.Board()
+	again, err := decodeGame(encodeGame(game))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(again.Board(), board) || again.GetmCurColor() != game.GetmCurColor() {
+		t.Error("the game changed in the cookie")
+	}
+	game.TakeEvents()
+	game.Undo()
+	if !slices.Equal(game.Board(), board) || game.Undone {
+		t.Error("undo changed a game whose moves are not known")
+	}
+	events := game.TakeEvents()
+	if last := events[slices.IndexFunc(events, func(e domain.ReversiEvent) bool { return e.Kind == domain.Moves })]; last.CanUndo || !strings.HasPrefix(last.Text, "… 2e2") {
+		t.Errorf("Moves = %+v, want an ellipsis, the new moves and no undo", last)
+	}
+	game.Reset()
+	if game.Partial {
+		t.Error("a new game has unknown moves")
+	}
+}
+
+// TestLargestGameFitsCookie plays the largest board to the end.
+func TestLargestGameFitsCookie(t *testing.T) {
+	game := domain.NewReversiPlay()
+	game.GetmSetting().SetmMode(domain.DEF_MODE_TWO)
+	game.GetmSetting().SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL)
+	game.Reset()
+	longest := ""
+	for !game.Ended() {
+		longest = encodeGame(game)
+		next := game.GetmReversi().GetPoint(game.GetmCurColor(), 0)
+		game.Play(next.GetY(), next.GetX())
+	}
+	if len(longest) < 400 || len(longest) > 1024 {
+		t.Errorf("the longest cookie has %d bytes, want 400 to 1024", len(longest))
+	}
+	restored, err := decodeGame(longest)
+	if err != nil || encodeGame(restored) != longest {
+		t.Errorf("restore the longest game: %v", err)
+	}
+}
+
+func BenchmarkRestoreLargestGame(b *testing.B) {
+	game := domain.NewReversiPlay()
+	game.GetmSetting().SetmMode(domain.DEF_MODE_TWO)
+	game.GetmSetting().SetmMasuCnt(domain.DEF_MASU_CNT_MAX_VAL)
+	game.Reset()
+	longest := ""
+	for !game.Ended() {
+		longest = encodeGame(game)
+		next := game.GetmReversi().GetPoint(game.GetmCurColor(), 0)
+		game.Play(next.GetY(), next.GetX())
+	}
+	for b.Loop() {
+		if _, err := decodeGame(longest); err != nil {
+			b.Fatal(err)
+		}
+	}
 }

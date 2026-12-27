@@ -113,7 +113,7 @@ func TestControllerLostGame(t *testing.T) {
 		command    string
 		wantStatus int
 		wantSaves  int
-	}{{"reversiPlay", http.StatusConflict, 0}, {"reset", http.StatusConflict, 0}, {"redraw", http.StatusConflict, 0}, {"setSetting", http.StatusOK, 1}, {"what", http.StatusOK, 1}} {
+	}{{"reversiPlay", http.StatusConflict, 0}, {"reset", http.StatusConflict, 0}, {"redraw", http.StatusConflict, 0}, {"undo", http.StatusConflict, 0}, {"setSetting", http.StatusOK, 1}, {"what", http.StatusOK, 1}} {
 		t.Run(tc.command, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay(), lost: true}
 			form := url.Values{"func": {tc.command}, "y": {"2"}, "x": {"4"}, "para": {`{"Mode":1}`}}

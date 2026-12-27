@@ -22,6 +22,8 @@ type ReversiInteractorIF interface {
 	Redraw() string
 	// Play makes a move and returns the formatted response.
 	Play(y, x int) string
+	// Undo takes back the last move and returns the formatted response.
+	Undo() string
 	// Unknown returns the formatted response for an unknown command.
 	Unknown() string
 }
@@ -67,6 +69,11 @@ func (i *reversiInteractor) Redraw() string {
 
 func (i *reversiInteractor) Play(y, x int) string {
 	i.game.Play(y, x)
+	return i.presenter.Output(i.game.TakeEvents())
+}
+
+func (i *reversiInteractor) Undo() string {
+	i.game.Undo()
 	return i.presenter.Output(i.game.TakeEvents())
 }
 

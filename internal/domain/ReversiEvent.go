@@ -18,20 +18,24 @@ const (
 	// LastMove identifies the square of the last move, or -1,-1 when there is none.
 	LastMove ReversiEventKind = "LastMove"
 	// GameResult identifies the winner's color in Sts, or REVERSI_STS_NONE for a
-	// draw. In a game against the CPU, Player is the player's color and Level the CPU's level.
+	// draw. In a game that counts for the record, Player is the player's color and
+	// Level the CPU's level. Otherwise both are 0.
 	GameResult ReversiEventKind = "GameResult"
+	// Moves lists all moves of the game in Text. CanUndo reports whether the last one can be taken back.
+	Moves ReversiEventKind = "Moves"
 )
 
 // ReversiEvent contains presentation-neutral values for one game drawing event.
 type ReversiEvent struct {
-	Kind   ReversiEventKind
-	Y      int
-	X      int
-	Sts    int
-	Bk     int
-	Title  string
-	Text   string
-	WaitMs int
-	Player int
-	Level  int
+	Kind    ReversiEventKind
+	Y       int
+	X       int
+	Sts     int
+	Bk      int
+	Title   string
+	Text    string
+	WaitMs  int
+	Player  int
+	Level   int
+	CanUndo bool
 }

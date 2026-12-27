@@ -29,6 +29,8 @@ func (g *fakeGame) CanContinue(*domain.ReversiSetting) bool {
 
 func (g *fakeGame) Redraw() { g.calls = append(g.calls, "redraw") }
 
+func (g *fakeGame) Undo() { g.calls = append(g.calls, "undo") }
+
 func (g *fakeGame) Play(y, x int) {
 	g.calls = append(g.calls, "play")
 	g.plays = append(g.plays, [2]int{y, x})
@@ -133,6 +135,18 @@ func TestInteractorRedraw(t *testing.T) {
 		t.Fatalf("Redraw() = %q, want ok", got)
 	}
 	if !reflect.DeepEqual(g.calls, []string{"redraw", "take"}) || !reflect.DeepEqual(p.events[0], events) {
+		t.Fatalf("calls=%v events=%v", g.calls, p.events)
+	}
+}
+
+func TestInteractorUndo(t *testing.T) {
+	events := []domain.ReversiEvent{{Kind: domain.Moves, Text: "1e3"}}
+	g := &fakeGame{setting: domain.NewReversiSetting(), events: events}
+	p := &fakePresenter{}
+	if got := NewReversiInteractor(g, p).Undo(); got != "ok" {
+		t.Fatalf("Undo() = %q, want ok", got)
+	}
+	if !reflect.DeepEqual(g.calls, []string{"undo", "take"}) || !reflect.DeepEqual(p.events[0], events) {
 		t.Fatalf("calls=%v events=%v", g.calls, p.events)
 	}
 }
