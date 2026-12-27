@@ -86,3 +86,13 @@ test('a message over the board fits and leaves the squares below usable', async 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(() => game.commands).toEqual(['reversiPlay']);
 });
+
+test('the settings keep their rows on a desktop, although some need two lines', async ({ game, page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await game.open();
+  await game.openSettings();
+  const tops = await page.locator('#appMenuModal .appMenuGrp').evaluateAll((all) => all.slice(0, 6).map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(tops.slice(0, 3)).toEqual(Array(3).fill(tops[0]));
+  expect(tops.slice(3)).toEqual(Array(3).fill(tops[3]));
+  expect(tops[3]).toBeGreaterThan(tops[0]);
+});

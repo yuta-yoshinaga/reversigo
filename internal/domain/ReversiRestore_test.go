@@ -20,7 +20,7 @@ func TestRestoreRejectsInvalidState(t *testing.T) {
 		change func(s *ReversiSetting, board *[]int, turn *int)
 	}{
 		{"invalid setting", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmMode(5) }},
-		{"invalid type", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmType(3) }},
+		{"invalid type", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmType(4) }},
 		{"negative type", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmType(-1) }},
 		{"board does not match the size", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmMasuCnt(6) }},
 		{"unknown stone", func(_ *ReversiSetting, b *[]int, _ *int) { (*b)[0] = 3 }},
@@ -62,7 +62,7 @@ func TestRestoreSurvivesUnreachableBoards(t *testing.T) {
 		}
 		setting.SetmMasuCnt(size)
 		setting.SetmMode(rng.Intn(2))
-		setting.SetmType(rng.Intn(3))
+		setting.SetmType(rng.Intn(4))
 		setting.SetmPlayer(1 + rng.Intn(2))
 		board, empty := make([]int, size*size), rng.Float64()
 		for square := range board {

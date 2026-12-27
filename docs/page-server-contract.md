@@ -28,7 +28,7 @@ The page sends every command as a form with `POST /FrontController`. The field `
 | Field | Values |
 |---|---|
 | `Mode` | 0 against the CPU, 1 two players |
-| `Type` | CPU level: 0 weak, 1 normal, 2 strong |
+| `Type` | CPU level: 0 weak, 1 normal, 3 fairly strong, 2 strong |
 | `Player` | Color of the player against the CPU: 1 black, 2 white |
 | `Assist` | 1 marks the legal squares, 0 does not |
 | `GameSpd` | 0 fast, 1 normal, 2 slow. The server derives `PlayCpuInterVal` and `PlayDrawInterVal` from it |
@@ -126,7 +126,7 @@ Then it starts the page with options:
 | `headers` | none | Headers for each command, such as a CSRF token |
 | `para` | `json` | `json` sends the settings as a JSON string, `fields` as form fields |
 | `dialect` | `current` | `legacy` uses the reply names and setting names of the other versions, and accepts `funcs` as a list or an object |
-| `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `Moves` and `GameResult` |
+| `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `Moves`, `GameResult` and `Type3` |
 
 For ReversiPython, for example:
 
@@ -145,6 +145,7 @@ Without a feature the page does the following:
 | `redraw` | Starts a new game after a lost reply, and tells the player |
 | `undo` or `Moves` | Has no undo button |
 | `Moves` | Has no move list |
+| `Type3` | Does not offer the fairly strong CPU |
 | `GameResult` | Keeps no record. With `legacy`, the message titled `ゲーム終了` still counts as the end of the game |
 
 Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.

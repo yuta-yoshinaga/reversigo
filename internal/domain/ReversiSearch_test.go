@@ -142,18 +142,20 @@ func TestSearchTakesTheCorner(t *testing.T) {
 			if len(moves) != 1 || [2]int{moves[0].GetY(), moves[0].GetX()} != corner {
 				t.Errorf("size %d: %d moves from %v, want only the corner %v", size, len(moves), *moves[0], corner)
 			}
-			// The strong CPU must play it, too.
-			game.Setting.SetmType(DEF_TYPE_HARD)
+			// The levels that look ahead must play it, too.
 			if n := game.Reversi.GetPointCnt(REVERSI_STS_WHITE); n < 4 {
 				t.Fatalf("size %d: only %d legal moves", size, n)
 			}
-			for range 10 {
-				saved := game.Board()
-				game.ReversiPlayCpu(REVERSI_STS_WHITE, 1, 1)
-				if game.Reversi.GetMasuSts(corner[0], corner[1]) != REVERSI_STS_WHITE {
-					t.Errorf("size %d: the strong CPU did not take the corner %v", size, corner)
+			for _, level := range []int{DEF_TYPE_FAIR, DEF_TYPE_HARD} {
+				game.Setting.SetmType(level)
+				for range 10 {
+					saved := game.Board()
+					game.ReversiPlayCpu(REVERSI_STS_WHITE, 1, 1)
+					if game.Reversi.GetMasuSts(corner[0], corner[1]) != REVERSI_STS_WHITE {
+						t.Errorf("size %d: level %d did not take the corner %v", size, level, corner)
+					}
+					game.Reversi.setBoard(saved)
 				}
-				game.Reversi.setBoard(saved)
 			}
 		}
 	}
@@ -191,6 +193,22 @@ func TestCPUBudgetLimitsTheReply(t *testing.T) {
 	}
 	if first := cpuBudget(0); first != searchBudget || total > 2*searchBudget {
 		t.Errorf("first move %d, all moves %d; want %d and at most twice that", first, total, searchBudget)
+	}
+}
+
+// TestLevelBudget checks how far each level looks ahead, and that a later move
+// of the same reply never gets more.
+func TestLevelBudget(t *testing.T) {
+	for _, test := range []struct{ level, size, budget, want int }{
+		{DEF_TYPE_HARD, 8, searchBudget, searchBudget},
+		{DEF_TYPE_FAIR, 6, searchBudget, 3_600},
+		{DEF_TYPE_FAIR, 8, searchBudget, 6_400},
+		{DEF_TYPE_FAIR, 16, searchBudget, 25_600},
+		{DEF_TYPE_FAIR, 16, 1_000, 1_000},
+	} {
+		if got := levelBudget(test.level, test.size, test.budget); got != test.want {
+			t.Errorf("level %d, size %d, budget %d: %d, want %d", test.level, test.size, test.budget, got, test.want)
+		}
 	}
 }
 

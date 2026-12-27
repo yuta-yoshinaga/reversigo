@@ -15,6 +15,11 @@ var DEF_TYPE_NOR int = 1
 // DEF_TYPE_HARD is the strong CPU, which looks ahead.
 var DEF_TYPE_HARD int = 2
 
+// DEF_TYPE_FAIR is the CPU between DEF_TYPE_NOR and DEF_TYPE_HARD, which looks
+// ahead less far than the strong one. It was added last, and the other levels
+// kept their values, because players have records and settings with them.
+var DEF_TYPE_FAIR int = 3
+
 // DEF_ASSIST_OFF is the setting that hides the legal moves.
 var DEF_ASSIST_OFF int = 0
 

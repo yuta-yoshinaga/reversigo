@@ -9,7 +9,7 @@ var siteOptions = {
     headers: {}, // 命令に付けるヘッダー
     para: 'json', // 設定の送り方（json: JSON の文字列、fields: フォームの項目）
     dialect: 'current', // 応答と設定の項目名（current、legacy）
-    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult'] // サーバーが対応しているもの
+    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'] // サーバーが対応しているもの
 };
 
 function can(feature) {
@@ -51,6 +51,7 @@ var Reversi = {
         if (options && options.dialect == 'legacy') siteOptions.features = [];
         $.extend(siteOptions, options);
         $(element).html(REVERSI_MARKUP);
+        if (!can('Type3')) $('#mType input[value="3"]').parent().remove();
         if (!can('Moves')) $('#mRecord').prevAll().remove();
         if (!can('GameResult')) $('#mRecord').prev('hr').addBack().nextAll().addBack().remove();
         $(startPage);
@@ -654,7 +655,8 @@ function showMoves(text) {
 }
 
 // *** 戦績（CPUの強さごとの勝ち、負け、引き分け） *** //
-var RECORD_LEVELS = ['弱い', '普通', '強い'];
+// 並びは設定の Type の値。あとから足した「やや強い」は 3
+var RECORD_LEVELS = ['弱い', '普通', '強い', 'やや強い'];
 
 function loadRecord() {
     var saved = null;
@@ -702,7 +704,8 @@ function recordText(level) {
 }
 
 function showRecord() {
-    $('#mRecord ul').empty().append(RECORD_LEVELS.map(function(_, level) {
+    var levels = can('Type3') ? [0, 1, 3, 2] : [0, 1, 2]; // 弱い順
+    $('#mRecord ul').empty().append(levels.map(function(level) {
         return $('<li><\/li>').text(recordText(level));
     }));
 }

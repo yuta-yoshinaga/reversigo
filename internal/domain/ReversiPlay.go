@@ -258,7 +258,7 @@ func (r *ReversiPlay) ReversiPlayPass(color int) {
 
 // ReversiPlayCpu plays one move for the CPU and returns 1 if it moved. It does
 // nothing and returns 0 if cpuEna is 0. The budget limits the search of the
-// strong CPU.
+// levels that look ahead.
 func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	update := 0
 	var setY int
@@ -271,8 +271,8 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 			if pInfo != nil {
 				setY = pInfo.GetY()
 				setX = pInfo.GetX()
-				if r.Setting.GetmType() == DEF_TYPE_HARD {
-					moves := r.searchMoves(color, budget)
+				if level := r.Setting.GetmType(); level == DEF_TYPE_HARD || level == DEF_TYPE_FAIR {
+					moves := r.searchMoves(color, levelBudget(level, r.Setting.GetmMasuCnt(), budget))
 					move := moves[rand.Intn(len(moves))]
 					setY, setX = move.GetY(), move.GetX()
 				} else if r.Setting.GetmType() == DEF_TYPE_NOR {
@@ -397,8 +397,7 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	return update
 }
 
-// searchMoves returns the equally good moves of the strong CPU, which looks
-// ahead. They come from the moves the rules allow, so they are always legal.
+// searchMoves returns the moves that are equally good after looking ahead. They come from the moves the rules allow, so they are always legal.
 func (r *ReversiPlay) searchMoves(color int, budget int) []*ReversiPoint {
 	size := r.Setting.GetmMasuCnt()
 	search := newReversiSearch(r.Board(), size, budget)

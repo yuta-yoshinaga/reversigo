@@ -109,6 +109,12 @@ test.describe('a server without the newer commands', () => {
     await expect(page.locator('#resetModal')).toBeHidden();
   });
 
+  test('offers only the levels these servers know', async ({ game, page }) => {
+    await game.open();
+    await game.openSettings();
+    await expect(page.locator('#mType label')).toHaveText(['弱い', '普通', '強い']);
+  });
+
   test('starts a new game after a reload', async ({ game, page }) => {
     await game.open(TWO_PLAYERS);
     await game.expectScore(2, 2);
@@ -163,7 +169,7 @@ for (const { missing, buttons, moves, record } of [
   { missing: ['GameResult'], buttons: ['リセット', '設定', '記録', '待った'], moves: 1, record: 0 },
 ]) {
   test(`shows only what works without ${missing}`, async ({ game, page }) => {
-    const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult'].filter((feature) => !missing.includes(feature));
+    const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'].filter((feature) => !missing.includes(feature));
     await useOptions(page, { features });
     await game.open(TWO_PLAYERS);
     await game.expectScore(2, 2);
