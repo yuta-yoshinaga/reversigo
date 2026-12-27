@@ -3,6 +3,15 @@ set -uo pipefail
 pr=${1:?usage: merge-gate.sh <pr-number> [expected-head-sha]}
 expected=${2:-$(git rev-parse HEAD 2>/dev/null)}
 fail=0
+# The connection to GitHub fails now and then, so one failure is no answer.
+gh() {
+  local out try
+  for try in 1 2 3; do
+    if out=$(command gh "$@"); then printf '%s\n' "$out"; return 0; fi
+    [ "$try" = 3 ] || sleep "${GATE_RETRY_WAIT:-2}"
+  done
+  return 1
+}
 say() { printf '  %-6s %s\n' "$1" "$2"; }
 echo "merge gate: PR #$pr"
 if ! head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid 2>/dev/null); then
@@ -13,7 +22,9 @@ if [ -n "$head" ] && [ "$head" = "$expected" ]; then say ok "head matches ($head
 if ! checks=$(gh pr checks "$pr" --json bucket,name 2>/dev/null); then
   say FAIL 'cannot read checks (gh command failed)'; echo 'VERDICT: BLOCKED'; exit 1
 fi
-if ! parsed=$(printf '%s' "$checks" | python3 -c 'import json,sys; c=json.load(sys.stdin); print(sum(x.get("bucket")=="pending" for x in c)); print(", ".join(x.get("name","") for x in c if x.get("bucket") not in ("pass","skipping","pending"))); print(len(c))' 2>/dev/null); then
+# Renovate keeps this mark pending until an update is some days old. It only
+# concerns its own merges, and a person who merges earlier has decided that.
+if ! parsed=$(printf '%s' "$checks" | python3 -c 'import json,sys; c=[x for x in json.load(sys.stdin) if not (x.get("name")=="renovate/stability-days" and x.get("bucket")=="pending")]; print(sum(x.get("bucket")=="pending" for x in c)); print(", ".join(x.get("name","") for x in c if x.get("bucket") not in ("pass","skipping","pending"))); print(len(c))' 2>/dev/null); then
   say FAIL 'cannot parse checks returned by gh'; echo 'VERDICT: BLOCKED'; exit 1
 fi
 pending=$(printf '%s\n' "$parsed" | sed -n '1p')
@@ -28,6 +39,6 @@ if [ "$total" -ge 5 ] 2>/dev/null; then say ok "check count meets floor ($total 
 if ! comments=$(gh pr view "$pr" --json comments --jq '[.comments[]]|length' 2>/dev/null); then say FAIL 'cannot retrieve review comments'; fail=1; else say note "$comments review comment(s) -- read them all"; fi
 # Review bodies can contain findings even when the review state is not blocking.
 if ! reviews=$(gh pr view "$pr" --json reviews --jq '[.reviews[]]|length' 2>/dev/null); then say FAIL 'cannot retrieve PR reviews'; fail=1; else say note "$reviews PR review(s) -- read their bodies"; fi
-if ! gh api "repos/{owner}/{repo}/pulls/$pr/comments" --jq '.[]|"  inline: \(.path):\(.line // "outdated") \(.user.login)"' 2>/dev/null; then say FAIL 'cannot retrieve inline review comments'; fail=1; fi
+if ! inline=$(gh api "repos/{owner}/{repo}/pulls/$pr/comments" --jq '.[]|"  inline: \(.path):\(.line // "outdated") \(.user.login)"' 2>/dev/null); then say FAIL 'cannot retrieve inline review comments'; fail=1; elif [ -n "$inline" ]; then printf '%s\n' "$inline"; fi
 if [ "$fail" -ne 0 ]; then echo 'VERDICT: BLOCKED'; exit 1; fi
 echo 'VERDICT: gate passed -- report result; merge only on explicit current-session instruction'

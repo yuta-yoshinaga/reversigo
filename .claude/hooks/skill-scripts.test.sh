@@ -152,6 +152,16 @@ cat > "$ghdir/gh" <<'GH'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${GH_MODE:-} == fail ]]; then exit 7; fi
+# Every call fails the first time.
+if [[ ${GH_MODE:-} == flaky ]]; then
+  key="$GH_STATE/$(printf '%s' "$*" | md5sum | cut -c1-32)"
+  [ -e "$key" ] || { touch "$key"; exit 7; }
+fi
+if [[ "$1 $2" == 'pr merge' ]]; then echo merge >> "$GH_STATE/merged"; exit 1; fi # The reply is lost.
+if [[ "$*" == *mergeCommit* ]]; then
+  [ -e "$GH_STATE/merged" ] && jq -r "${*: -1}" <<< '{"state":"MERGED","mergeCommit":{"oid":"1111111111111111111111111111111111111111"}}' || jq -r "${*: -1}" <<< '{"state":"OPEN","mergeCommit":null}'
+  exit 0
+fi
 if [[ "$1 $2" == 'pr view' ]]; then
   data='{}'
   if [[ "$*" == *headRefOid* ]]; then data="{\"headRefOid\":\"${GH_SHA:-abc123}\"}"; fi
@@ -163,6 +173,8 @@ elif [[ "$1 $2" == 'pr checks' ]]; then
     pending) data='[{"bucket":"pending","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
     failing) data='[{"bucket":"fail","name":"broken"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
     cancel) data='[{"bucket":"cancel","name":"stopped"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
+    aging) data='[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
+    aging-four) data='[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"}]' ;;
     four) data='[{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"}]' ;;
     *) data='[{"bucket":"pass","name":"one"},{"bucket":"pass","name":"two"},{"bucket":"pass","name":"three"},{"bucket":"pass","name":"four"},{"bucket":"pass","name":"five"}]' ;;
   esac
@@ -172,6 +184,8 @@ elif [[ "$1" == api ]]; then
 fi
 GH
 chmod +x "$ghdir/gh"
+export GH_STATE="$TMP/gh-state" GATE_RETRY_WAIT=0
+mkdir -p "$GH_STATE"
 merge="$repo/.claude/skills/land-pr/scripts/merge-gate.sh"
 check 'merge gate all green and reviews shown' 0 env PATH="$ghdir:$PATH" GH_MODE=green GH_SHA=abc123 bash "$merge" 12 abc123
 # Assertions against observable output make the jq interpolation regression fail.
@@ -184,6 +198,33 @@ check 'merge gate cancel blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=cancel GH_SHA
 check 'merge gate SHA mismatch blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=green GH_SHA=different bash "$merge" 12 abc123
 check 'merge gate four checks blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=four GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate gh failure blocks' 1 env PATH="$ghdir:$PATH" GH_MODE=fail GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate ignores the pending age of an update' 0 env PATH="$ghdir:$PATH" GH_MODE=aging GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate does not count the age of an update' 1 env PATH="$ghdir:$PATH" GH_MODE=aging-four GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate survives a failed connection' 0 env PATH="$ghdir:$PATH" GH_MODE=flaky GH_SHA=abc123 bash "$merge" 12 abc123
+
+# land.sh with a fake GitHub, site and browser.
+mkdir -p "$repo/scripts" "$repo/e2e" "$TMP/landbin"
+cp "$ROOT/scripts/land.sh" "$ROOT/scripts/verify-deploy.sh" "$repo/scripts/"
+cat > "$TMP/landbin/node" <<'NODE'
+#!/usr/bin/env bash
+[[ ${LIVE:-works} != down ]] || exit 1
+touch "$3/ready"
+while [ ! -e "$3/deployed" ]; do sleep 0.1; done
+[[ ${LIVE:-works} == works ]]
+NODE
+printf '#!/usr/bin/env bash\necho 1111111111111111111111111111111111111111\n' > "$TMP/landbin/curl"
+chmod +x "$TMP"/landbin/*
+land() {
+  local name=$1 expected=$2 merges=$3; shift 3
+  rm -f "$GH_STATE"/*
+  check "$name" "$expected" env PATH="$ghdir:$TMP/landbin:$PATH" LAND_WAIT=0 LAND_TIMEOUT=1 GH_SHA=abc123 "$@" bash "$repo/scripts/land.sh" 12 abc123 https://site.invalid
+  if [ "$(cat "$GH_STATE/merged" 2>/dev/null | wc -l)" = "$merges" ]; then echo "ok - $name: $merges merge(s)"; PASS=$((PASS+1)); else echo "FAIL - $name: want $merges merge(s)"; FAIL=$((FAIL+1)); fi
+}
+land 'land merges once although the reply is lost' 0 1 GH_MODE=green
+land 'land does not merge after a failed check' 1 0 GH_MODE=failing
+land 'land does not merge while a check is pending' 1 0 GH_MODE=pending
+land 'land does not merge when the site is down' 1 0 LIVE=down
+land 'land reports a page that broke' 1 1 LIVE=broken
 
 mutate="$repo/.claude/skills/mutation-proof/scripts/mutate.sh"
 printf 'const state = "ORIGINAL"\n' > "$TMP/sample.go"
