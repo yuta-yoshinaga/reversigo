@@ -41,7 +41,7 @@ func (w *orderedWriter) Write(b []byte) (int, error) {
 	return w.ResponseRecorder.Write(b)
 }
 func TestControllerCommandsAndSaveBeforeWrite(t *testing.T) {
-	for _, tc := range []struct{ name, command, want string }{{"reset", "reset", "[SUCCESS]"}, {"play", "reversiPlay", "[SUCCESS]"}, {"setting", "setSetting", "[SUCCESS]"}, {"unknown", "what", "\"Auth\":\"\""}} {
+	for _, tc := range []struct{ name, command, want string }{{"reset", "reset", "[SUCCESS]"}, {"play", "reversiPlay", "[SUCCESS]"}, {"redraw", "redraw", "[SUCCESS]"}, {"setting", "setSetting", "[SUCCESS]"}, {"unknown", "what", "\"Auth\":\"\""}} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay()}
 			c := NewReversiWebController(testProvider{s})
@@ -113,7 +113,7 @@ func TestControllerLostGame(t *testing.T) {
 		command    string
 		wantStatus int
 		wantSaves  int
-	}{{"reversiPlay", http.StatusConflict, 0}, {"reset", http.StatusConflict, 0}, {"setSetting", http.StatusOK, 1}, {"what", http.StatusOK, 1}} {
+	}{{"reversiPlay", http.StatusConflict, 0}, {"reset", http.StatusConflict, 0}, {"redraw", http.StatusConflict, 0}, {"setSetting", http.StatusOK, 1}, {"what", http.StatusOK, 1}} {
 		t.Run(tc.command, func(t *testing.T) {
 			s := &testSession{game: domain.NewReversiPlay(), lost: true}
 			form := url.Values{"func": {tc.command}, "y": {"2"}, "x": {"4"}, "para": {`{"Mode":1}`}}

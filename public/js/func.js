@@ -1,12 +1,11 @@
 var reversiSetting = new ReversiSetting();
-var reversiSettingBk = reversiSetting;
-var settingApplied = false;
 var storage = localStorage;
 
 $(document).ready(function() {
     var sending = false; // 応答待ち
     var drawing = false; // 応答の描画中
-    var gameReady = false; // 画面の盤とサーバーの対局が一致している
+    var gameReady = false; // サーバーで画面の設定の対局が始まっている
+    var boardStale = false; // 応答を受け取れず、盤が古いかもしれない
     var startAgain = false; // 応答を待ってから新しい対局を始める
     var timers = [];
 
@@ -63,7 +62,7 @@ $(document).ready(function() {
     }
 
     function connectionError() {
-        viewMsgDlg('通信エラー', '通信に失敗しました。もう一度お試しください。');
+        viewMsgDlg('通信エラー', '通信に失敗しました。盤を押すと、もう一度つなぎます。');
     }
 
     // *** 画面の設定で新しい対局を始める *** //
@@ -74,6 +73,7 @@ $(document).ready(function() {
         if (sending) return;
         send({ func: "setSetting", para: $.stringify(reversiSetting) }, function(response) {
             gameReady = true;
+            boardStale = false;
             callbacks(response.Callbacks.Funcs);
         }, connectionError);
     }
@@ -84,7 +84,10 @@ $(document).ready(function() {
             startGame();
             return;
         }
-        send({ func: "reversiPlay", y: y, x: x }, function(response) {
+        // 応答だけが失われた手はサーバーで進んでいるので、先に盤を描き直す
+        var data = boardStale ? { func: "redraw" } : { func: "reversiPlay", y: y, x: x };
+        send(data, function(response) {
+            boardStale = false;
             callbacks(response.Callbacks.Funcs);
         }, function(jqXHR) {
             if (jqXHR.status == 409) {
@@ -92,6 +95,7 @@ $(document).ready(function() {
                 appInit();
                 startGame();
             } else {
+                boardStale = true;
                 connectionError();
             }
         });
@@ -132,7 +136,8 @@ $(document).ready(function() {
     if (reversiSetting.BackGroundColor === undefined) reversiSetting.BackGroundColor = '#00ff00';
     if (reversiSetting.BorderColor === undefined) reversiSetting.BorderColor = '#000000';
     // *** 設定値をメニューに反映 *** //
-    set_menu_ui();
+    set_menu_ui(reversiSetting);
+    set_theme(reversiSetting.Theme);
     // *** マスを用意 *** //
     appInit();
     startGame();
@@ -145,10 +150,6 @@ $(document).ready(function() {
     });
     $('.reversi_field').on('click', '.reset', function() {
         startGame();
-    });
-    $('.reversi_field').on('click', '.setting', function() {
-        reversiSettingBk = reversiSetting;
-        settingApplied = false;
     });
     $('#appMenuModal').on('click', '.btn-primary', function() {
         reversiSetting.Mode = Number($("#mMode .active input").val());
@@ -182,11 +183,8 @@ $(document).ready(function() {
             reversiSetting.MasuCnt = DEF_MASU_CNT_16_VAL;
         }
 
-        var oldTheme = reversiSetting.Theme;
         reversiSetting.Theme = $("#mTheme .active input").val();
-        $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-        var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-        $('head').append(addEle);
+        set_theme(reversiSetting.Theme);
 
         reversiSetting.PlayerColor1 = $('#mPlayerColor1 input').val();
         reversiSetting.PlayerColor2 = $('#mPlayerColor2 input').val();
@@ -194,22 +192,18 @@ $(document).ready(function() {
         reversiSetting.BorderColor = $('#mBorderColor input').val();
 
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
-        settingApplied = true;
         appInit();
         startGame();
         console.log(reversiSetting);
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
-        // *** デフォルト設定 *** //
-        reversiSetting = new ReversiSetting();
-        set_menu_ui();
+        // *** デフォルト設定（適用するまで反映しない） *** //
+        set_menu_ui(new ReversiSetting());
     });
     // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
         // *** 適用せずに閉じたら元の設定に戻す *** //
-        if (settingApplied) return;
-        reversiSetting = reversiSettingBk;
-        set_menu_ui();
+        set_menu_ui(reversiSetting);
     });
 
     var rs_timer = false;
@@ -284,31 +278,32 @@ function cnvRgbToHex(r, g, b) {
     return hex;
 }
 
-function set_menu_ui() {
+function set_menu_ui(setting) {
     $('#appMenuModal .appMenuGrp label').each(function() {
         $(this).removeClass('active');
     });
     var ele;
-    ele = $('#mMode input[value="' + Number(reversiSetting.Mode) + '"]').parent().addClass('active');
-    ele = $('#mType input[value="' + Number(reversiSetting.Type) + '"]').parent().addClass('active');
-    ele = $('#mPlayer input[value="' + Number(reversiSetting.Player) + '"]').parent().addClass('active');
-    ele = $('#mAssist input[value="' + Number(reversiSetting.Assist) + '"]').parent().addClass('active');
-    ele = $('#mGameSpd input[value="' + Number(reversiSetting.GameSpd) + '"]').parent().addClass('active');
-    ele = $('#mEndAnim input[value="' + Number(reversiSetting.EndAnim) + '"]').parent().addClass('active');
-    ele = $('#mMasuCntMenu input[value="' + Number(reversiSetting.MasuCntMenu) + '"]').parent().addClass('active');
-    ele = $('#mTheme input[value="' + reversiSetting.Theme + '"]').parent().addClass('active');
-    ele = $('#mPlayerColor1 input').attr('value', reversiSetting.PlayerColor1);
-    ele = $('#mPlayerColor1 input').minicolors('value', reversiSetting.PlayerColor1);
-    ele = $('#mPlayerColor2 input').attr('value', reversiSetting.PlayerColor2);
-    ele = $('#mPlayerColor2 input').minicolors('value', reversiSetting.PlayerColor2);
-    ele = $('#mBackGroundColor input').attr('value', reversiSetting.BackGroundColor);
-    ele = $('#mBackGroundColor input').minicolors('value', reversiSetting.BackGroundColor);
-    ele = $('#mBorderColor input').attr('value', reversiSetting.BorderColor);
-    ele = $('#mBorderColor input').minicolors('value', reversiSetting.BorderColor);
-    var oldTheme = reversiSetting.Theme;
-    $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-    var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-    $('head').append(addEle);
+    ele = $('#mMode input[value="' + Number(setting.Mode) + '"]').parent().addClass('active');
+    ele = $('#mType input[value="' + Number(setting.Type) + '"]').parent().addClass('active');
+    ele = $('#mPlayer input[value="' + Number(setting.Player) + '"]').parent().addClass('active');
+    ele = $('#mAssist input[value="' + Number(setting.Assist) + '"]').parent().addClass('active');
+    ele = $('#mGameSpd input[value="' + Number(setting.GameSpd) + '"]').parent().addClass('active');
+    ele = $('#mEndAnim input[value="' + Number(setting.EndAnim) + '"]').parent().addClass('active');
+    ele = $('#mMasuCntMenu input[value="' + Number(setting.MasuCntMenu) + '"]').parent().addClass('active');
+    ele = $('#mTheme input[value="' + setting.Theme + '"]').parent().addClass('active');
+    ele = $('#mPlayerColor1 input').attr('value', setting.PlayerColor1);
+    ele = $('#mPlayerColor1 input').minicolors('value', setting.PlayerColor1);
+    ele = $('#mPlayerColor2 input').attr('value', setting.PlayerColor2);
+    ele = $('#mPlayerColor2 input').minicolors('value', setting.PlayerColor2);
+    ele = $('#mBackGroundColor input').attr('value', setting.BackGroundColor);
+    ele = $('#mBackGroundColor input').minicolors('value', setting.BackGroundColor);
+    ele = $('#mBorderColor input').attr('value', setting.BorderColor);
+    ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
+}
+
+function set_theme(theme) {
+    $('head link[href*="/css/theme/"]').remove();
+    $('head').append('<link href="./css/theme/' + theme + '/bootstrap.min.css" rel="stylesheet" media="screen">');
 }
 
 function set_masu_size_squer() {

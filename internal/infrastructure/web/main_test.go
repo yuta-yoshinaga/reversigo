@@ -115,6 +115,49 @@ func TestFrontControllerKeepsGameAcrossRequests(t *testing.T) {
 	}
 }
 
+// TestFrontControllerRedraw checks that redraw sends the whole current board and
+// leaves the turn unchanged, so that a page that missed a reply can catch up.
+func TestFrontControllerRedraw(t *testing.T) {
+	client := newPlayer(t, newTestServer(t))
+	startTwoPlayerGame(t, client)
+	if !play(t, client, "2,4") {
+		t.Fatal("black's opening move was rejected")
+	}
+	var response struct {
+		Callbacks struct {
+			Funcs []struct{ Function, Param1, Param2, Param3 string }
+		}
+	}
+	body := post(t, client, url.Values{"func": {"redraw"}})
+	if err := json.Unmarshal([]byte(body), &response); err != nil {
+		t.Fatalf("parse %s: %v", body, err)
+	}
+	stones := map[string]string{}
+	turn := ""
+	for _, f := range response.Callbacks.Funcs {
+		switch f.Function {
+		case "DrawSingle":
+			stones[f.Param1+","+f.Param2] = f.Param3
+		case "CurColMsg":
+			turn = f.Param1
+		}
+	}
+	if len(stones) != 64 {
+		t.Errorf("redraw sent %d squares, want 64", len(stones))
+	}
+	for square, want := range map[string]string{"2,4": "1", "3,4": "1", "4,3": "2", "2,5": "0"} {
+		if stones[square] != want {
+			t.Errorf("square %s = %q, want %q", square, stones[square], want)
+		}
+	}
+	if !strings.Contains(turn, "プレイヤー2の番です") {
+		t.Errorf("turn = %q, want player 2", turn)
+	}
+	if !play(t, client, "2,5") {
+		t.Error("white's reply was rejected after a redraw")
+	}
+}
+
 func TestFrontControllerKeepsSessionThroughCleanup(t *testing.T) {
 	dir := t.TempDir()
 	app, err := NewReversiWeb("../../../public", dir)
@@ -164,7 +207,7 @@ func TestFrontControllerRecreatesDeletedSession(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET / status=%d, want 200 after session directory deletion", res.StatusCode)
 	}
-	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}} {
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}, {"func": {"redraw"}}} {
 		assertGameLost(t, client, form)
 	}
 	startTwoPlayerGame(t, client)
@@ -245,7 +288,7 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	secondHandler := secondApp.Handler()
-	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}} {
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}, {"func": {"redraw"}}} {
 		lost := serveForm(t, secondHandler, firstCookie, form)
 		if lost.Code != http.StatusConflict || lost.Body.String() != emptyResponse {
 			t.Fatalf("post %v after a restart: status=%d body=%s, want 409 with no events", form, lost.Code, lost.Body.String())
