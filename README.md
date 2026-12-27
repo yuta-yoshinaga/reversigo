@@ -62,6 +62,8 @@ docker run --rm -p 8080:8080 reversigo
 
 詳しくは [docs/architecture.md](docs/architecture.md) と [設計の記録](docs/adr/README.md)、画面とサーバーのやり取りは [docs/page-server-contract.md](docs/page-server-contract.md) を見てください。
 
+コードの説明 (godoc) は https://yuta-yoshinaga.github.io/reversigo/ で読めます。`develop` にマージするたびに更新されます。
+
 ## 開発
 
 | コマンド | 内容 |

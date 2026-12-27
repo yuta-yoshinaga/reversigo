@@ -44,12 +44,13 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 2. Run `golangci-lint run ./...`.
 3. Format changed Go files with repository-local `goimports`.
 4. Check in-scope `internal/` package statement coverage against the 80% target.
-5. Review the diff for dead code and confirm new exported symbols have useful GoDoc comments.
+5. Review the diff for dead code and confirm new exported symbols have useful GoDoc comments. The linter only checks that they exist and start with the name.
 
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
 - Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs; Render's own status is not proof.
+- A push to `develop` also publishes the Go documentation at https://yuta-yoshinaga.github.io/reversigo/ (`.github/workflows/godoc.yml`).
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
 

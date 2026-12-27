@@ -1,17 +1,3 @@
-// //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiPlay.go
-// /	@brief			リバーシプレイクラス実装ファイル
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /	$Version:		$
-// /	$Revision:		$
-// /
-// / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
-// /
-// / MIT License (see LICENSE)
-// /
-// //////////////////////////////////////////////////////////////////////////////
-// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
 import (
@@ -19,32 +5,23 @@ import (
 	"strconv"
 )
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@class		ReversiPlay
-// /	@brief		リバーシプレイクラス
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlay runs a game: it takes the moves of the players, plays for the
+// CPU, and records the events that the page has to show.
 type ReversiPlay struct {
-	Reversi    *Reversi        //!< リバーシクラス
-	Setting    *ReversiSetting //!< リバーシ設定クラス
-	CurColor   int             //!< 現在の色
-	Cpu        []*ReversiPoint //!< CPU用ワーク
-	Edge       []*ReversiPoint //!< CPU用角マスワーク
-	GameEndSts int             //!< ゲーム終了ステータス
-	PlayLock   int             //!< プレイロック
-	Events     []ReversiEvent  //!< 描画イベント
-	Undone     bool            //!< 待ったを使った
-	Partial    bool            //!< 途中の盤から再開し、それまでの手順が分からない
+	Reversi    *Reversi        // the board
+	Setting    *ReversiSetting // the settings of the game
+	CurColor   int             // the player's color against the CPU, or the color to move with two players
+	Cpu        []*ReversiPoint // the work area of the normal CPU for squares that are not next to a corner
+	Edge       []*ReversiPoint // the work area of the normal CPU for squares next to a corner
+	GameEndSts int             // 1 once the end of the game was announced, otherwise 0
+	PlayLock   int             // 1 while a move is being processed, otherwise 0, also after the end of the game
+	Events     []ReversiEvent  // the recorded events that TakeEvents has not returned yet
+	Undone     bool            // whether a move was taken back in this game
+	Partial    bool            // whether the game was resumed from a board without its earlier moves
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コンストラクタ
-// /	@fn				NewReversiPlay() *ReversiPlay
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// NewReversiPlay returns a new game with the default settings and no recorded
+// events.
 func NewReversiPlay() *ReversiPlay {
 	r := new(ReversiPlay)
 	r.Reversi = NewReversi(DEF_MASU_CNT_MAX_VAL, DEF_MASU_CNT_MAX_VAL)
@@ -63,191 +40,87 @@ func NewReversiPlay() *ReversiPlay {
 	return r
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmReversi() *Reversi
-// /	@return			mReversi *Reversi
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmReversi returns the board.
 func (r ReversiPlay) GetmReversi() *Reversi {
 	return r.Reversi
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmReversi(mReversi *Reversi)
-// /	@param[in]		mReversi *Reversi
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmReversi sets the board.
 func (r *ReversiPlay) SetmReversi(mReversi *Reversi) {
 	r.Reversi = mReversi
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmSetting() *ReversiSetting
-// /	@return			mSetting *ReversiSetting
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmSetting returns the settings of the game.
 func (r ReversiPlay) GetmSetting() *ReversiSetting {
 	return r.Setting
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmSetting(mSetting *ReversiSetting)
-// /	@param[in]		mSetting *ReversiSetting
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmSetting sets the settings of the game.
 func (r *ReversiPlay) SetmSetting(mSetting *ReversiSetting) {
 	r.Setting = mSetting
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmCurColor() int
-// /	@return			mCurColor int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmCurColor returns the player's color against the CPU, or the color to
+// move with two players.
 func (r ReversiPlay) GetmCurColor() int {
 	return r.CurColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmCurColor(mCurColor int)
-// /	@param[in]		mCurColor int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmCurColor sets the player's color against the CPU, or the color to move
+// with two players.
 func (r *ReversiPlay) SetmCurColor(mCurColor int) {
 	r.CurColor = mCurColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmCpu() []*ReversiPoint
-// /	@return			mCpu []*ReversiPoint
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmCpu returns the work area of the normal CPU for squares that are not
+// next to a corner.
 func (r ReversiPlay) GetmCpu() []*ReversiPoint {
 	return r.Cpu
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmCpu(mCpu []*ReversiPoint)
-// /	@param[in]		mCpu []*ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmCpu sets the work area of the normal CPU for squares that are not next
+// to a corner.
 func (r *ReversiPlay) SetmCpu(mCpu []*ReversiPoint) {
 	r.Cpu = mCpu
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmEdge() []*ReversiPoint
-// /	@return			mEdge []*ReversiPoint
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmEdge returns the work area of the normal CPU for squares next to a
+// corner.
 func (r ReversiPlay) GetmEdge() []*ReversiPoint {
 	return r.Edge
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmEdge(mEdge []*ReversiPoint)
-// /	@param[in]		mEdge []*ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmEdge sets the work area of the normal CPU for squares next to a corner.
 func (r *ReversiPlay) SetmEdge(mEdge []*ReversiPoint) {
 	r.Edge = mEdge
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmGameEndSts() int
-// /	@return			mGameEndSts int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmGameEndSts returns 1 once the end of the game was announced, otherwise
+// 0.
 func (r ReversiPlay) GetmGameEndSts() int {
 	return r.GameEndSts
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmGameEndSts(mGameEndSts int)
-// /	@param[in]		mGameEndSts int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmGameEndSts sets 1 once the end of the game was announced, otherwise 0.
 func (r *ReversiPlay) SetmGameEndSts(mGameEndSts int) {
 	r.GameEndSts = mGameEndSts
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayLock() int
-// /	@return			mPlayLock int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayLock returns 1 while a move is being processed, otherwise 0, also
+// after the end of the game.
 func (r ReversiPlay) GetmPlayLock() int {
 	return r.PlayLock
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayLock(mPlayLock int)
-// /	@param[in]		mPlayLock int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayLock sets 1 while a move is being processed, otherwise 0, also after
+// the end of the game.
 func (r *ReversiPlay) SetmPlayLock(mPlayLock int) {
 	r.PlayLock = mPlayLock
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リバーシプレイ
-// /	@fn				ReversiPlay(y int, x int)
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlay plays a move for the player whose turn it is, and then the moves
+// of the CPU. Play is the entry point for callers; it also records the list of
+// moves.
 func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	update := 0
 	cpuEna := 0
@@ -341,16 +214,8 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リバーシプレイサブ
-// /	@fn				ReversiPlaySub(cpuEna int, tmpCol int)
-// /	@param[in]		cpuEna int
-// /	@param[in]		tmpCol int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlaySub lets the CPU play tmpCol until the player can move or the
+// game is over. It does nothing if cpuEna is 0.
 func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 	for move := 0; ; move++ {
 		ret := r.ReversiPlayCpu(tmpCol, cpuEna, cpuBudget(move))
@@ -373,14 +238,8 @@ func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リバーシプレイ終了
-// /	@fn				ReversiPlayEnd()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlayEnd records the end animation and the result. Only the first call
+// in a game has an effect.
 func (r *ReversiPlay) ReversiPlayEnd() {
 	if r.GameEndSts == 0 {
 		r.GameEndSts = 1
@@ -399,15 +258,7 @@ func (r *ReversiPlay) ReversiPlayEnd() {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リバーシプレイパス
-// /	@fn				ReversiPlayPass(color int)
-// /	@param[in]		color int		パス色
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlayPass records the message that color has to pass.
 func (r *ReversiPlay) ReversiPlayPass(color int) {
 	// *** パスメッセージ *** //
 	if r.Setting.GetmMode() == DEF_MODE_ONE {
@@ -425,17 +276,9 @@ func (r *ReversiPlay) ReversiPlayPass(color int) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リバーシプレイコンピューター
-// /	@fn				ReversiPlayCpu(color int, cpuEna int, budget int) int
-// /	@param[in]		color int		CPU色
-// /	@param[in]		cpuEna int		CPU有効フラグ
-// /	@param[in]		budget int		「強い」CPUが読む量の上限
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiPlayCpu plays one move for the CPU and returns 1 if it moved. It does
+// nothing and returns 0 if cpuEna is 0. The budget limits the search of the
+// strong CPU.
 func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	update := 0
 	var setY int
@@ -595,15 +438,9 @@ func (r *ReversiPlay) searchMoves(color int, budget int) []*ReversiPoint {
 	return points
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			マス描画更新
-// /	@fn				DrawUpdate(assist int)
-// /	@param[in]		assist int	アシスト設定
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// DrawUpdate records events that draw the squares changed by the last move,
+// and the messages about the turn and the stones. With DEF_ASSIST_ON it draws
+// every square with the legal moves first.
 func (r *ReversiPlay) DrawUpdate(assist int) {
 	if assist == DEF_ASSIST_ON {
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
@@ -627,15 +464,9 @@ func (r *ReversiPlay) DrawUpdate(assist int) {
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			マス描画強制更新
-// /	@fn				DrawUpdateForcibly(assist int)
-// /	@param[in]		assist int	アシスト設定
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// DrawUpdateForcibly records events that draw the whole board, the last move,
+// the list of moves, and the messages about the turn and the stones. With
+// DEF_ASSIST_ON the legal moves are marked.
 func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW_ALL, nil)
@@ -654,14 +485,9 @@ func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リセット処理
-// /	@fn				Reset()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Reset starts a new game with the current settings and records events that
+// draw it. If the player is White against the CPU, the CPU has already made a
+// random first move.
 func (r *ReversiPlay) Reset() {
 	r.applyGameSpd()
 	r.CurColor = r.Setting.GetmPlayer()
@@ -689,14 +515,9 @@ func (r *ReversiPlay) Reset() {
 	r.ExecMessage(LC_MSG_DRAW_END, nil)
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲーム終了アニメーション
-// /	@fn				GameEndAnimExec() int
-// /	@return			ウェイト時間
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GameEndAnimExec records the end animation, which clears the board and lays
+// out the stones by color. The stones on the board itself move too. It does
+// nothing if the animation is off. It always returns 0.
 func (r *ReversiPlay) GameEndAnimExec() int {
 	var bCnt int
 	var wCnt int
@@ -752,16 +573,7 @@ func (r *ReversiPlay) GameEndAnimExec() int {
 	return ret
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			描画メッセージ送信
-// /	@fn				SendDrawMsg(y int, x int)
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SendDrawMsg records an event that draws one square, like SendDrawInfoMsg.
 func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
@@ -770,16 +582,8 @@ func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	r.ExecMessage(LC_MSG_DRAW, mTmpPoint)
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			情報描画メッセージ送信
-// /	@fn				SendDrawInfoMsg(y int, x int)
-// /	@param[in]		y int			Y座標
-// /	@param[in]		x int			X座標
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SendDrawInfoMsg records an event that draws one square with its legal-move
+// mark.
 func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
@@ -788,16 +592,9 @@ func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 	r.ExecMessage(LC_MSG_DRAW_INFO, mTmpPoint)
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			メッセージ
-// /	@fn				ExecMessage(what int, msgPoint *ReversiPoint)
-// /	@param[in]		what int
-// /	@param[in]		msgPoint *ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ExecMessage records the events for one of the LC_MSG values. The values for
+// a single square need msgPoint; the others ignore it. LC_MSG_DRAW_END records
+// nothing and sets PlayLock to 0.
 func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	var dMode int
 	var dBack int
@@ -889,72 +686,29 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	}
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			メッセージダイアログ
-// /	@fn				ViewMsgDlgLocal(title string, msg string)
-// /	@param[in]		title string	タイトル
-// /	@param[in]		msg string		メッセージ
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ViewMsgDlgLocal records a ViewMsgDlg event.
 func (r *ReversiPlay) ViewMsgDlgLocal(title string, msg string) {
 	r.Events = append(r.Events, ReversiEvent{Kind: ViewMsgDlg, Title: title, Text: msg})
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			1マス描画
-// /	@fn				void DrawSingleLocal(int y, int x, int sts, int bk, String text)
-// /	@param[in]		y int		Y座標
-// /	@param[in]		x int		X座標
-// /	@param[in]		sts int 	ステータス
-// /	@param[in]		bk int		背景
-// /	@param[in]		text string	テキスト
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// DrawSingleLocal records a DrawSingle event. The stone is sts, bk is a value
+// of GetMasuStsEna, and text is the number of stones a move would capture.
 func (r *ReversiPlay) DrawSingleLocal(y int, x int, sts int, bk int, text string) {
 	r.Events = append(r.Events, ReversiEvent{Kind: DrawSingle, Y: y, X: x, Sts: sts, Bk: bk, Text: text})
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			現在の色メッセージ
-// /	@fn				CurColMsgLocal(text string)
-// /	@param[in]		text string	テキスト
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// CurColMsgLocal records a CurColMsg event.
 func (r *ReversiPlay) CurColMsgLocal(text string) {
 	r.Events = append(r.Events, ReversiEvent{Kind: CurColMsg, Text: text})
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			現在のステータスメッセージ
-// /	@fn				CurStsMsgLocal(text string)
-// /	@param[in]		text string	テキスト
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// CurStsMsgLocal records a CurStsMsg event.
 func (r *ReversiPlay) CurStsMsgLocal(text string) {
 	r.Events = append(r.Events, ReversiEvent{Kind: CurStsMsg, Text: text})
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ウェイト
-// /	@fn				WaitLocal(time int)
-// /	@param[in]		time int	ウェイト時間(msec)
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// WaitLocal records a Wait event of time milliseconds. It does not wait
+// itself.
 func (r *ReversiPlay) WaitLocal(time int) {
 	r.Events = append(r.Events, ReversiEvent{Kind: Wait, WaitMs: time})
 }

@@ -1,37 +1,12 @@
-// //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiHistory.go
-// /	@brief			リバーシ履歴クラス実装ファイル
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /	$Version:		$
-// /	$Revision:		$
-// /
-// / (c) 2020 Yuta Yoshinaga.
-// /
-// / MIT License (see LICENSE)
-// /
-// //////////////////////////////////////////////////////////////////////////////
-// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@class		ReversiHistory
-// /	@brief		リバーシ履歴クラス
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiHistory is one move of a game.
 type ReversiHistory struct {
-	Point *ReversiPoint //!< リバーシポイント
-	Color int           //!< カラー
+	Point *ReversiPoint // the square of the move
+	Color int           // the color that moved
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コンストラクタ
-// /	@fn				NewReversiHistory() *ReversiHistory {
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// NewReversiHistory returns an entry without a move.
 func NewReversiHistory() *ReversiHistory {
 	r := new(ReversiHistory)
 	r.Point = NewReversiPoint()
@@ -39,64 +14,28 @@ func NewReversiHistory() *ReversiHistory {
 	return r
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetPoint() ReversiPoint
-// /	@return			point ReversiPoint
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetPoint returns the square of the move.
 func (r ReversiHistory) GetPoint() *ReversiPoint {
 	return r.Point
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetPoint(point *ReversiPoint)
-// /	@param[in]		point *ReversiPoint
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetPoint sets the square of the move.
 func (r *ReversiHistory) SetPoint(point *ReversiPoint) {
 	r.Point = point
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetColor() int
-// /	@return			color int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetColor returns the color that moved.
 func (r ReversiHistory) GetColor() int {
 	return r.Color
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetColor(color int)
-// /	@param[in]		color int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetColor sets the color that moved.
 func (r *ReversiHistory) SetColor(color int) {
 	r.Color = color
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リセット
-// /	@fn				Reset()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Reset sets the square and the color to -1, which means that there is no
+// move.
 func (r *ReversiHistory) Reset() {
 	r.Point.SetX(-1)
 	r.Point.SetY(-1)
