@@ -16,7 +16,8 @@ expect() {
   body=$(curl -fsS --max-time 10 "$@")
   [[ $body == *"$want"* ]] || { echo "no '$want' in the reply to: $*" >&2; return 1; }
 }
-expect 'reversi_field' --retry 10 --retry-delay 1 --retry-all-errors "$base/"
+expect 'Reversi.start(' --retry 10 --retry-delay 1 --retry-all-errors "$base/"
+expect 'reversi_field' "$base/js/markup.js"
 expect 'FrontController' "$base/js/func.js"
 expect '[SUCCESS]' -d 'func=setSetting' --data-urlencode 'para={"Mode":1}' "$base/FrontController"
 echo "$image serves the page and stores a game"
