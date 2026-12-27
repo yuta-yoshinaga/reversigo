@@ -29,6 +29,6 @@ The strong CPU rated each move by its immediate effects. On 8×8 it beat random 
 
 ## Consequences
 
-- `searchBudget` sets both the strength and the reply time. Measure on Render before raising it.
+- `searchBudget` sets both the strength and the reply time. With 1,000,000, some replies on Render took 1.9 seconds. With 300,000, the CPU still won 198 of 199 games against an opponent that looks three moves ahead. Measure on Render before raising it.
 - The step from the normal to the strong level is large.
 - The analysis that only the old strong level used is removed.
