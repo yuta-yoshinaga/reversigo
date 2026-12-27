@@ -4,7 +4,7 @@ import "slices"
 
 // searchBudget limits the squares that the strong CPU looks at for one move. It
 // counts work instead of time, so that the CPU plays alike on every machine.
-const searchBudget = 1_000_000
+const searchBudget = 300_000
 
 const (
 	searchInfinity = 1 << 30
