@@ -203,7 +203,7 @@ body{
     list-style: none;
 }
 
-#recordModal .moves .stone {
+.stone {
     display: inline-block;
     width: 12px;
     height: 12px;

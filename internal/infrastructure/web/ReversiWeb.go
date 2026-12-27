@@ -46,7 +46,17 @@ func NewReversiWeb(publicDir, sessionDir string) (*ReversiWeb, error) {
 	mux.HandleFunc("GET /version", serveVersion)
 	// Commands change the game, so accept only POST requests from the page itself.
 	mux.Handle("POST /FrontController", http.NewCrossOriginProtection().Handler(http.HandlerFunc(c.Exec)))
-	return &ReversiWeb{handler: mux, sessionDir: sessionDir}, nil
+	return &ReversiWeb{handler: secureHeaders(mux), sessionDir: sessionDir}, nil
+}
+
+// secureHeaders keeps browsers from guessing file types, and from telling other
+// sites which page the player came from.
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // serveAssets serves the files in dir and makes browsers ask whether their copy

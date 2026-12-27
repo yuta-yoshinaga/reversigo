@@ -94,7 +94,29 @@ As of 2026-12-27, from the code of the `develop` branches:
 
 ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`.
 
-The page of reversigo can speak this older form. Its host page starts it with options:
+### Using the page of reversigo
+
+The page of reversigo can speak this older form. A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
+
+The host page loads these files in this order. The scripts come after the element that receives the page, or run after it was parsed:
+
+| File | Purpose |
+|---|---|
+| `css/bootstrap.min.css` | Layout, dialogs and buttons |
+| `css/bootstrap-theme.min.css` | Look of the buttons |
+| `css/jquery.minicolors.css` | Color fields; needs `css/jquery.minicolors.png` beside it |
+| `css/style.css` | Board, messages and buttons |
+| `js/jquery-3.8.0.min.js` | |
+| `js/jQuery.stringify.js` | |
+| `js/bootstrap.min.js` | Dialogs |
+| `js/jquery.minicolors.min.js` | Color fields |
+| `js/ReversiSetting.js` | Settings and their defaults |
+| `js/markup.js` | The elements of the page |
+| `js/func.js` | `Reversi.start` |
+
+The page loads `css/theme/<Theme>/bootstrap.min.css` itself, and most of these themes load a font from Google. The host page also needs what `public/index.html` has in its `<head>`: `lang="ja"`, the `viewport` for phones, and `color-scheme`, without which Safari inverts the white stones in dark mode. The icons, `manifest.json` and the `og:` tags belong to the site, not to the page.
+
+Then it starts the page with options:
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -104,13 +126,13 @@ The page of reversigo can speak this older form. Its host page starts it with op
 | `headers` | none | Headers for each command, such as a CSRF token |
 | `para` | `json` | `json` sends the settings as a JSON string, `fields` as form fields |
 | `dialect` | `current` | `legacy` uses the reply names and setting names of the other versions, and accepts `funcs` as a list or an object |
-| `features` | all | What the server knows, of `resume`, `redraw`, `undo`, `Moves` and `GameResult` |
+| `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `Moves` and `GameResult` |
 
 For ReversiPython, for example:
 
 ```js
 Reversi.start('#reversi', {
-    assets: '/static/reversi/', storage: 'python', dialect: 'legacy', features: [],
+    assets: '/static/reversi/', storage: 'python', dialect: 'legacy',
     headers: { 'X-CSRFToken': token }
 });
 ```
