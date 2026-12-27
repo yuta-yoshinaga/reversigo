@@ -15,7 +15,10 @@ import (
 	"github.com/yuta-yoshinaga/reversigo/internal/domain"
 )
 
-const illegalMoveMessage = "そのマスには置けません。"
+const (
+	illegalMoveMessage = "そのマスには置けません。"
+	emptyResponse      = `{"Auth":"","Callbacks":{"Funcs":[]}}`
+)
 
 // newTestServer serves frontController over plain HTTP, storing sessions in a temporary directory.
 func newTestServer(t *testing.T) *httptest.Server {
@@ -78,6 +81,24 @@ func play(t *testing.T, client *player, square string) (accepted bool) {
 	y, x, _ := strings.Cut(square, ",")
 	body := post(t, client, url.Values{"func": {"reversiPlay"}, "y": {y}, "x": {x}})
 	return !strings.Contains(body, illegalMoveMessage)
+}
+
+// assertGameLost checks that the server reports a lost game instead of running
+// the command on a new game that the page does not show.
+func assertGameLost(t *testing.T, client *player, form url.Values) {
+	t.Helper()
+	res, err := client.PostForm(client.url, form)
+	if err != nil {
+		t.Fatalf("post %v: %v", form, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatalf("read response: %v", err)
+	}
+	if res.StatusCode != http.StatusConflict || string(body) != emptyResponse {
+		t.Fatalf("post %v for a lost game: status=%d body=%s, want 409 with no events", form, res.StatusCode, body)
+	}
 }
 
 // TestFrontControllerKeepsGameAcrossRequests plays black at (2,4) and then white at (2,5).
@@ -143,11 +164,9 @@ func TestFrontControllerRecreatesDeletedSession(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET / status=%d, want 200 after session directory deletion", res.StatusCode)
 	}
-	// (2,4) is already taken in the lost game, so accepting it proves that a new game started.
-	if !play(t, client, "2,4") {
-		t.Fatal("new session did not accept a legal opening move")
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}} {
+		assertGameLost(t, client, form)
 	}
-	// The new game is against the CPU, whose replies are random, so check persistence in a two-player game.
 	startTwoPlayerGame(t, client)
 	if !play(t, client, "2,4") || !play(t, client, "2,5") {
 		t.Fatal("recreated session did not persist moves")
@@ -226,9 +245,15 @@ func TestFrontControllerRecreatesSessionAfterSigningKeyChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	secondHandler := secondApp.Handler()
-	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"reset"}})
-	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") || strings.Contains(secondResponse.Body.String(), illegalMoveMessage) {
-		t.Fatalf("second server response status=%d body=%s, want 200 with [SUCCESS] and accepted move", secondResponse.Code, secondResponse.Body.String())
+	for _, form := range []url.Values{move(2, 5), {"func": {"reset"}}} {
+		lost := serveForm(t, secondHandler, firstCookie, form)
+		if lost.Code != http.StatusConflict || lost.Body.String() != emptyResponse {
+			t.Fatalf("post %v after a restart: status=%d body=%s, want 409 with no events", form, lost.Code, lost.Body.String())
+		}
+	}
+	secondResponse := serveForm(t, secondHandler, firstCookie, url.Values{"func": {"setSetting"}, "para": {string(para)}})
+	if secondResponse.Code != http.StatusOK || !strings.Contains(secondResponse.Body.String(), "[SUCCESS]") {
+		t.Fatalf("setSetting after a restart: status=%d body=%s, want 200 with [SUCCESS]", secondResponse.Code, secondResponse.Body.String())
 	}
 	secondCookie := secondResponse.Result().Cookies()
 	if len(secondCookie) == 0 {

@@ -1,16 +1,23 @@
 var reversiSetting = new ReversiSetting();
 var reversiSettingBk = reversiSetting;
+var settingApplied = false;
 var storage = localStorage;
 
 $(document).ready(function() {
+    var sending = false; // 応答待ち
+    var drawing = false; // 応答の描画中
+    var gameReady = false; // 画面の盤とサーバーの対局が一致している
+    var startAgain = false; // 応答を待ってから新しい対局を始める
+    var timers = [];
+
     function callbacks(obj) {
         var wait_time = 0;
+        drawing = true;
         Object.keys(obj).forEach(function(key) {
-            console.log(obj[key]);
             if (obj[key].Function == "Wait") {
                 wait_time += Number(obj[key].Param1);
             }
-            setTimeout(function(param) {
+            timers.push(setTimeout(function(param) {
                 if (param.Function == "ViewMsgDlg") {
                     viewMsgDlg(param.Param1, param.Param2);
                 } else if (param.Function == "DrawSingle") {
@@ -20,86 +27,73 @@ $(document).ready(function() {
                 } else if (param.Function == "CurStsMsg") {
                     curStsMsg(param.Param1);
                 }
-            }, wait_time, obj[key]);
+            }, wait_time, obj[key]));
         });
+        timers.push(setTimeout(stopDrawing, wait_time));
     }
 
-    function setSetting(reversiSetting) {
-        var requestObj = $.stringify(reversiSetting);
+    function stopDrawing() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        drawing = false;
+    }
+
+    function send(data, onSuccess, onFail) {
+        sending = true;
+        var notice = setTimeout(function() {
+            $('.net_msg').show();
+        }, 500);
         $.ajax({
             url: "./FrontController",
             type: 'POST',
-            data: {
-                func: "setSetting",
-                para: requestObj,
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
-            callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
+            dataType: 'json',
+            timeout: 90000, // 停止中のサーバーは起動に時間がかかる
+            data: data,
+        }).always(function() {
+            clearTimeout(notice);
+            $('.net_msg').hide();
+            sending = false;
+        }).done(function(response) {
+            if (startAgain) startGame();
+            else onSuccess(response);
+        }).fail(function(jqXHR) {
+            if (startAgain) startGame();
+            else onFail(jqXHR);
         });
     }
 
-    function reset() {
-        $.ajax({
-            url: "./FrontController",
-            type: 'POST',
-            data: {
-                func: "reset",
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
+    function connectionError() {
+        viewMsgDlg('通信エラー', '通信に失敗しました。もう一度お試しください。');
+    }
+
+    // *** 画面の設定で新しい対局を始める *** //
+    function startGame() {
+        stopDrawing();
+        gameReady = false;
+        startAgain = sending;
+        if (sending) return;
+        send({ func: "setSetting", para: $.stringify(reversiSetting) }, function(response) {
+            gameReady = true;
             callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
-        });
+        }, connectionError);
     }
 
     function reversiPlay(y, x) {
-        $.ajax({
-            url: "./FrontController",
-            type: 'POST',
-            data: {
-                func: "reversiPlay",
-                y: y,
-                x: x,
-            },
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
-            },
-            xhrFields: { withCredentials: true },
-        }).done(function(response, textStatus, jqXHR) {
-            // 成功時処理
-            // レスポンスデータはパースされた上でresponseに渡される
-            console.log('done');
-            console.log(response);
+        if (sending || drawing) return;
+        if (!gameReady) {
+            startGame();
+            return;
+        }
+        send({ func: "reversiPlay", y: y, x: x }, function(response) {
             callbacks(response.Callbacks.Funcs);
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            // 失敗時処理
-            console.log('fall');
-        }).always(function(data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-            // doneまたはfail実行後の共通処理
+        }, function(jqXHR) {
+            if (jqXHR.status == 409) {
+                viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。');
+                appInit();
+                startGame();
+            } else {
+                connectionError();
+            }
         });
     }
 
@@ -141,8 +135,7 @@ $(document).ready(function() {
     set_menu_ui();
     // *** マスを用意 *** //
     appInit();
-    setSetting(reversiSetting);
-    //reset();
+    startGame();
     // *** クリックイベント *** //
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
@@ -151,10 +144,11 @@ $(document).ready(function() {
         reversiPlay(curY, curX);
     });
     $('.reversi_field').on('click', '.reset', function() {
-        reset();
+        startGame();
     });
     $('.reversi_field').on('click', '.setting', function() {
         reversiSettingBk = reversiSetting;
+        settingApplied = false;
     });
     $('#appMenuModal').on('click', '.btn-primary', function() {
         reversiSetting.Mode = Number($("#mMode .active input").val());
@@ -200,9 +194,9 @@ $(document).ready(function() {
         reversiSetting.BorderColor = $('#mBorderColor input').val();
 
         storage.setItem('appSetting-go', JSON.stringify(reversiSetting));
+        settingApplied = true;
         appInit();
-        setSetting(reversiSetting);
-        // reset();
+        startGame();
         console.log(reversiSetting);
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
@@ -210,14 +204,12 @@ $(document).ready(function() {
         reversiSetting = new ReversiSetting();
         set_menu_ui();
     });
-    $('#appMenuModal').on('click', '.btn-default', function() {
-        // *** キャンセル *** //
-        reversiSetting = reversiSettingBk;
-        set_menu_ui();
-    });
     // *** ダイアログクローズイベント *** //
     $('#appMenuModal').on('hidden.bs.modal', function() {
-        console.log("appMenuModal close");
+        // *** 適用せずに閉じたら元の設定に戻す *** //
+        if (settingApplied) return;
+        reversiSetting = reversiSettingBk;
+        set_menu_ui();
     });
 
     var rs_timer = false;
