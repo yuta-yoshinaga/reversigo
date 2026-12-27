@@ -133,13 +133,10 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 	if r.Reversi.GetColorEna(r.CurColor) == 0 {
 		if r.Reversi.SetMasuSts(r.CurColor, y, x) == 0 {
 			if r.Setting.GetmAssist() == DEF_ASSIST_ON {
-				// *** メッセージ送信 *** //
 				r.ExecMessage(LC_MSG_ERASE_INFO_ALL, nil)
 			}
-			// 描画
 			r.SendDrawMsg(y, x)
 			r.sendLastMove()
-			// その他コマ描画
 			r.DrawUpdate(DEF_ASSIST_OFF)
 			if r.Reversi.GetGameEndSts() == 0 {
 				if tmpCol == REVERSI_STS_BLACK {
@@ -149,26 +146,20 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 				}
 				if r.Reversi.GetColorEna(tmpCol) == 0 {
 					if r.Setting.GetmMode() == DEF_MODE_ONE {
-						// CPU対戦
 						cpuEna = 1
 					} else {
-						// 二人対戦
 						r.CurColor = tmpCol
-						// 次のプレイヤーコマ描画
 						r.DrawUpdate(r.Setting.GetmAssist())
 					}
 				} else {
-					// *** パスメッセージ *** //
 					r.ReversiPlayPass(tmpCol)
 					pass = 1
 				}
 			} else {
-				// *** ゲーム終了メッセージ *** //
 				r.ReversiPlayEnd()
 			}
 			update = 1
 		} else {
-			// *** エラーメッセージ *** //
 			r.ViewMsgDlgLocal("エラー", "そのマスには置けません。")
 		}
 	} else {
@@ -180,25 +171,21 @@ func (r *ReversiPlay) ReversiPlay(y int, x int) {
 			}
 			if r.Reversi.GetColorEna(tmpCol) == 0 {
 				if r.Setting.GetmMode() == DEF_MODE_ONE {
-					// CPU対戦
 					update = 1
 					cpuEna = 1
 				} else {
-					// 二人対戦
 					r.CurColor = tmpCol
 				}
 			} else {
-				// *** パスメッセージ *** //
 				r.ReversiPlayPass(tmpCol)
 				pass = 1
 			}
 		} else {
-			// *** ゲーム終了メッセージ *** //
 			r.ReversiPlayEnd()
 		}
 	}
 	if pass == 1 && r.Setting.GetmAssist() == DEF_ASSIST_ON {
-		// 同じプレイヤーが続けて置くので、置ける場所を描き直す
+		// The same player moves again, so draw the legal moves again.
 		r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
 	}
 	if update == 1 {
@@ -223,12 +210,10 @@ func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 		if ret == 1 {
 			if r.Reversi.GetGameEndSts() == 0 {
 				if r.Reversi.GetColorEna(r.CurColor) != 0 {
-					// *** パスメッセージ *** //
 					r.ReversiPlayPass(r.CurColor)
 					cpuEna = 1
 				}
 			} else {
-				// *** ゲーム終了メッセージ *** //
 				r.ReversiPlayEnd()
 			}
 		}
@@ -243,16 +228,12 @@ func (r *ReversiPlay) ReversiPlaySub(cpuEna int, tmpCol int) {
 func (r *ReversiPlay) ReversiPlayEnd() {
 	if r.GameEndSts == 0 {
 		r.GameEndSts = 1
-		// 終了アニメ実行
 		waitTime := r.GameEndAnimExec()
 		r.PlayLock = 1
 		r.WaitLocal(waitTime)
-		// *** ゲーム終了メッセージ *** //
 		r.sendResult()
 		if r.Setting.GetmEndAnim() == DEF_END_ANIM_ON {
-			// *** メッセージ送信 *** //
 			r.ExecMessage(LC_MSG_CUR_COL, nil)
-			// *** メッセージ送信 *** //
 			r.ExecMessage(LC_MSG_CUR_STS, nil)
 		}
 	}
@@ -260,7 +241,6 @@ func (r *ReversiPlay) ReversiPlayEnd() {
 
 // ReversiPlayPass records the message that color has to pass.
 func (r *ReversiPlay) ReversiPlayPass(color int) {
-	// *** パスメッセージ *** //
 	if r.Setting.GetmMode() == DEF_MODE_ONE {
 		if color == r.CurColor {
 			r.ViewMsgDlgLocal("", "あなたはパスです。")
@@ -286,7 +266,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	for {
 		if cpuEna == 1 {
 			cpuEna = 0
-			// *** CPU対戦 *** //
 			pCnt := r.Reversi.GetPointCnt(color)
 			pInfo := r.Reversi.GetPoint(color, rand.Intn(pCnt))
 			if pInfo != nil {
@@ -308,7 +287,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 					loop := r.Setting.GetmMasuCnt() * r.Setting.GetmMasuCnt()
 					pcnt := 0
 					othColor := opponent(color)
-					// 対戦相手のコマ数
 					othBet := r.Reversi.GetBetCnt(othColor)
 					for i := 0; i < loop; i++ {
 						r.Cpu[i].SetX(0)
@@ -320,7 +298,7 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 					for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 						for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 							if r.Reversi.GetMasuStsEna(color, i, j) != 0 {
-								// *** 角の一つ手前なら別のとこに格納 *** //
+								// Keep the squares next to a corner apart: they can give the corner away.
 								if r.Reversi.GetEdgeSideOne(i, j) == 0 {
 									r.Edge[kadocnt].SetX(j)
 									r.Edge[kadocnt].SetY(i)
@@ -330,26 +308,26 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 									r.Cpu[rcnt1].SetY(i)
 									rcnt1++
 								}
-								// *** 角に置けるなら優先的にとらせるため場所を記憶させる *** //
+								// Prefer a corner.
 								if r.Reversi.GetEdgeSideZero(i, j) == 0 {
 									cpuflg1 = 1
 									rcnt2 = (rcnt1 - 1)
 								}
-								// *** 角の二つ手前も優先的にとらせるため場所を記憶させる *** //
+								// Without a corner, prefer a square two steps from one.
 								if cpuflg1 == 0 {
 									if r.Reversi.GetEdgeSideTwo(i, j) == 0 {
 										cpuflg2 = 1
 										rcnt2 = (rcnt1 - 1)
 									}
 								}
-								// *** 角の三つ手前も優先的にとらせるため場所を記憶させる *** //
+								// Without those, prefer an edge square at least three steps from the corners.
 								if cpuflg1 == 0 && cpuflg2 == 0 {
 									if r.Reversi.GetEdgeSideThree(i, j) == 0 {
 										cpuflg0 = 1
 										rcnt2 = (rcnt1 - 1)
 									}
 								}
-								// *** パーフェクトゲームなら *** //
+								// A move that captures all opposing stones wins at once.
 								if r.Reversi.GetMasuStsCnt(color, i, j) == othBet {
 									setY = i
 									setX = j
@@ -378,7 +356,7 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 							if mem == -1 {
 								mem = rand.Intn(kadocnt)
 							}
-							// *** 置いても平気な角があればそこに置く*** //
+							// Prefer a square next to a corner that CheckEdge finds safe.
 							for i := 0; i < kadocnt; i++ {
 								if r.Reversi.CheckEdge(color, r.Edge[i].GetY(), r.Edge[i].GetX()) != 0 {
 									if cpuflg0 == 0 && cpuflg1 == 0 && cpuflg2 == 0 {
@@ -401,7 +379,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 					}
 				}
 				if r.Reversi.SetMasuSts(color, setY, setX) == 0 {
-					// 描画
 					r.SendDrawMsg(setY, setX)
 					r.sendLastMove()
 					update = 1
@@ -414,7 +391,6 @@ func (r *ReversiPlay) ReversiPlayCpu(color int, cpuEna int, budget int) int {
 	if update == 1 {
 		r.DrawUpdate(DEF_ASSIST_OFF)
 		if r.Setting.GetmAssist() == DEF_ASSIST_ON {
-			// *** メッセージ送信 *** //
 			r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
 		}
 	}
@@ -458,9 +434,7 @@ func (r *ReversiPlay) DrawUpdate(assist int) {
 			}
 		}
 	}
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_COL, nil)
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
@@ -468,20 +442,15 @@ func (r *ReversiPlay) DrawUpdate(assist int) {
 // the list of moves, and the messages about the turn and the stones. With
 // DEF_ASSIST_ON the legal moves are marked.
 func (r *ReversiPlay) DrawUpdateForcibly(assist int) {
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW_ALL, nil)
 	if assist == DEF_ASSIST_ON {
-		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_DRAW_INFO_ALL, nil)
 	} else {
-		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_ERASE_INFO_ALL, nil)
 	}
 	r.sendLastMove()
 	r.sendMoves()
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_COL, nil)
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_CUR_STS, nil)
 }
 
@@ -494,7 +463,7 @@ func (r *ReversiPlay) Reset() {
 	if r.Setting.GetmMode() == DEF_MODE_TWO {
 		r.CurColor = REVERSI_STS_BLACK
 	}
-	r.Reversi.SetMasuCnt(r.Setting.GetmMasuCnt()) // マスの数設定
+	r.Reversi.SetMasuCnt(r.Setting.GetmMasuCnt())
 	r.Reversi.Reset()
 	if r.Setting.GetmMode() == DEF_MODE_ONE {
 		if r.CurColor == REVERSI_STS_WHITE {
@@ -510,8 +479,6 @@ func (r *ReversiPlay) Reset() {
 	r.Undone = false
 	r.Partial = false
 	r.DrawUpdateForcibly(r.Setting.GetmAssist())
-	// *** 終了通知 *** //
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW_END, nil)
 }
 
@@ -525,22 +492,16 @@ func (r *ReversiPlay) GameEndAnimExec() int {
 	if r.Setting.GetmEndAnim() == DEF_END_ANIM_ON {
 		bCnt = r.Reversi.GetBetCnt(REVERSI_STS_BLACK)
 		wCnt = r.Reversi.GetBetCnt(REVERSI_STS_WHITE)
-		// *** 色、コマ数表示消去 *** //
-		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_CUR_COL_ERASE, nil)
-		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_CUR_STS_ERASE, nil)
 		r.WaitLocal(r.Setting.GetmEndInterVal())
-		// *** マス消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				r.Reversi.SetMasuStsForcibly(REVERSI_STS_NONE, i, j)
 			}
 		}
-		// *** メッセージ送信 *** //
 		r.ExecMessage(LC_MSG_ERASE_ALL, nil)
 		r.sendLastMove()
-		// *** マス描画 *** //
 		bCnt2 := 0
 		wCnt2 := 0
 		bEnd := 0
@@ -578,7 +539,6 @@ func (r *ReversiPlay) SendDrawMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
 	mTmpPoint.SetX(x)
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW, mTmpPoint)
 }
 
@@ -588,7 +548,6 @@ func (r *ReversiPlay) SendDrawInfoMsg(y int, x int) {
 	mTmpPoint := NewReversiPoint()
 	mTmpPoint.SetY(y)
 	mTmpPoint.SetX(x)
-	// *** メッセージ送信 *** //
 	r.ExecMessage(LC_MSG_DRAW_INFO, mTmpPoint)
 }
 
@@ -601,26 +560,21 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 	var dCnt int
 	switch what {
 	case LC_MSG_DRAW:
-		// *** マス描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
 	case LC_MSG_ERASE:
-		// *** マス消去 *** //
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), 0, 0, "0")
 	case LC_MSG_DRAW_INFO:
-		// *** マス情報描画 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		dBack = r.Reversi.GetMasuStsEna(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		dCnt = r.Reversi.GetMasuStsCnt(r.CurColor, msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, dBack, strconv.Itoa(dCnt))
 	case LC_MSG_ERASE_INFO:
-		// *** マス情報消去 *** //
 		dMode = r.Reversi.GetMasuSts(msgPoint.GetY(), msgPoint.GetX())
 		r.DrawSingleLocal(msgPoint.GetY(), msgPoint.GetX(), dMode, 0, "0")
 	case LC_MSG_DRAW_ALL:
-		// *** 全マス描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				dMode = r.Reversi.GetMasuSts(i, j)
@@ -630,14 +584,12 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 			}
 		}
 	case LC_MSG_ERASE_ALL:
-		// *** 全マス消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				r.DrawSingleLocal(i, j, 0, 0, "0")
 			}
 		}
 	case LC_MSG_DRAW_INFO_ALL:
-		// *** 全マス情報描画 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				dMode = r.Reversi.GetMasuSts(i, j)
@@ -647,7 +599,6 @@ func (r *ReversiPlay) ExecMessage(what int, msgPoint *ReversiPoint) {
 			}
 		}
 	case LC_MSG_ERASE_INFO_ALL:
-		// *** 全マス情報消去 *** //
 		for i := 0; i < r.Setting.GetmMasuCnt(); i++ {
 			for j := 0; j < r.Setting.GetmMasuCnt(); j++ {
 				dMode = r.Reversi.GetMasuSts(i, j)
@@ -783,13 +734,13 @@ func (r *ReversiPlay) sendLastMove() {
 // applyGameSpd sets the intervals that belong to the selected game speed.
 func (r *ReversiPlay) applyGameSpd() {
 	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2) // CPU対戦時のインターバル(msec)
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2)
 	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2) // CPU対戦時のインターバル(msec)
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2)
 	} else {
-		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL) // 描画のインターバル(msec)
-		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2) // CPU対戦時のインターバル(msec)
+		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL)
+		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2)
 	}
 }

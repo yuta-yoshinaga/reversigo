@@ -159,6 +159,8 @@ test.describe('a server without the newer commands', () => {
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('通信エラー');
     await page.unroute('**/FrontController');
+    // The page ignores moves until the new game is drawn, and its score is the same as before.
+    await page.evaluate(() => curStsMsg(''));
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('新しい対局を始めます');
     await expect(page.locator('.game_msg.connection')).toHaveCount(0);

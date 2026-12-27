@@ -227,40 +227,40 @@ func (r *ReversiSetting) SetmBorderColor(mBorderColor string) {
 
 // Reset restores the default settings.
 func (r *ReversiSetting) Reset() {
-	r.Mode = DEF_MODE_ONE                     // 現在のモード
-	r.Type = DEF_TYPE_HARD                    // 現在のタイプ
-	r.Player = REVERSI_STS_BLACK              // プレイヤーの色
-	r.Assist = DEF_ASSIST_ON                  // アシスト
-	r.GameSpd = DEF_GAME_SPD_MID              // ゲームスピード
-	r.EndAnim = DEF_END_ANIM_ON               // ゲーム終了アニメーション
-	r.MasuCntMenu = DEF_MASU_CNT_8            // マスの数
-	r.MasuCnt = DEF_MASU_CNT_8_VAL            // マスの数
-	r.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2 // CPU対戦時のインターバル(msec)
-	r.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL // 描画のインターバル(msec)
-	r.EndDrawInterVal = 100                   // 終了アニメーション描画のインターバル(msec)
-	r.EndInterVal = 500                       // 終了アニメーションのインターバル(msec)
-	r.PlayerColor1 = "#000000"                // プレイヤー1の色
-	r.PlayerColor2 = "#FFFFFF"                // プレイヤー2の色
-	r.BackGroundColor = "#00FF00"             // 背景の色
-	r.BorderColor = "#000000"                 // 枠線の色
+	r.Mode = DEF_MODE_ONE
+	r.Type = DEF_TYPE_HARD
+	r.Player = REVERSI_STS_BLACK
+	r.Assist = DEF_ASSIST_ON
+	r.GameSpd = DEF_GAME_SPD_MID
+	r.EndAnim = DEF_END_ANIM_ON
+	r.MasuCntMenu = DEF_MASU_CNT_8
+	r.MasuCnt = DEF_MASU_CNT_8_VAL
+	r.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2
+	r.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL
+	r.EndDrawInterVal = 100
+	r.EndInterVal = 500
+	r.PlayerColor1 = "#000000"
+	r.PlayerColor2 = "#FFFFFF"
+	r.BackGroundColor = "#00FF00"
+	r.BorderColor = "#000000"
 }
 
 // Copy copies all settings from s.
 func (r *ReversiSetting) Copy(s *ReversiSetting) {
-	r.Mode = s.Mode                         // 現在のモード
-	r.Type = s.Type                         // 現在のタイプ
-	r.Player = s.Player                     // プレイヤーの色
-	r.Assist = s.Assist                     // アシスト
-	r.GameSpd = s.GameSpd                   // ゲームスピード
-	r.EndAnim = s.EndAnim                   // ゲーム終了アニメーション
-	r.MasuCntMenu = s.MasuCntMenu           // マスの数
-	r.MasuCnt = s.MasuCnt                   // マスの数
-	r.PlayCpuInterVal = s.PlayCpuInterVal   // CPU対戦時のインターバル(msec)
-	r.PlayDrawInterVal = s.PlayDrawInterVal // 描画のインターバル(msec)
-	r.EndDrawInterVal = s.EndDrawInterVal   // 終了アニメーション描画のインターバル(msec)
-	r.EndInterVal = s.EndInterVal           // 終了アニメーションのインターバル(msec)
-	r.PlayerColor1 = s.PlayerColor1         // プレイヤー1の色
-	r.PlayerColor2 = s.PlayerColor2         // プレイヤー2の色
-	r.BackGroundColor = s.BackGroundColor   // 背景の色
-	r.BorderColor = s.BorderColor           // 枠線の色
+	r.Mode = s.Mode
+	r.Type = s.Type
+	r.Player = s.Player
+	r.Assist = s.Assist
+	r.GameSpd = s.GameSpd
+	r.EndAnim = s.EndAnim
+	r.MasuCntMenu = s.MasuCntMenu
+	r.MasuCnt = s.MasuCnt
+	r.PlayCpuInterVal = s.PlayCpuInterVal
+	r.PlayDrawInterVal = s.PlayDrawInterVal
+	r.EndDrawInterVal = s.EndDrawInterVal
+	r.EndInterVal = s.EndInterVal
+	r.PlayerColor1 = s.PlayerColor1
+	r.PlayerColor2 = s.PlayerColor2
+	r.BackGroundColor = s.BackGroundColor
+	r.BorderColor = s.BorderColor
 }
