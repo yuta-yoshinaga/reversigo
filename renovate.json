@@ -1,0 +1,57 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 0-8 * * 1"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "postUpdateOptions": ["gomodTidy"],
+  "vulnerabilityAlerts": { "enabled": false },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "golangci-lint in the documents",
+      "managerFilePatterns": ["/^(CLAUDE|README)\\.md$/"],
+      "matchStrings": ["golangci-lint(?:\\]\\([^)]*\\))? (?<currentValue>v[0-9.]+[0-9])"],
+      "depNameTemplate": "golangci/golangci-lint",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Go tools that a workflow installs or runs",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": [
+        "go (?:install|run) (?<depName>golang\\.org/x/tools|golang\\.org/x/vuln|go\\.abhg\\.dev/doc2go)(?:/\\S+)?@(?<currentValue>v[0-9.]+)"
+      ],
+      "datasourceTemplate": "go"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Small updates arrive as one PR",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-major updates",
+      "groupSlug": "non-major"
+    },
+    {
+      "description": "A new Go line, such as 1.28, changes go.mod and the image together",
+      "matchDepNames": ["go", "golang"],
+      "matchUpdateTypes": ["minor", "major"],
+      "groupName": "go line",
+      "groupSlug": "go-line"
+    },
+    {
+      "description": "This registry gives no release dates, so waiting for an age would hold its updates forever",
+      "matchDepNames": ["gcr.io/distroless/static-debian12"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "These run only on a production release, so no PR check tries them",
+      "matchDepNames": ["mathieudutour/github-tag-action", "ncipollo/release-action"],
+      "groupName": "release actions",
+      "groupSlug": "release-actions"
+    }
+  ]
+}

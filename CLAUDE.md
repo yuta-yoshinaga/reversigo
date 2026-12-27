@@ -6,7 +6,7 @@ Reversigo is a small Go web application that implements Reversi. The Go module i
 
 ## Required tools
 
-- Go 1.27.5 or later. Go 1.21 or later downloads the version on the `toolchain` line in `go.mod` automatically. CI uses the latest stable Go because Render always builds with it.
+- Go 1.21 or later. It downloads the version on the `toolchain` line in `go.mod` automatically. CI uses the latest stable Go because Render always builds with it.
 - golangci-lint v2.16.0, goimports, jq, and python3 for the repository hooks.
 
 ## Commands
@@ -52,6 +52,7 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 - Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends every game in progress. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs; Render's own status is not proof.
 - A push to `develop` also publishes the Go documentation at https://yuta-yoshinaga.github.io/reversigo/ (`.github/workflows/godoc.yml`).
 - A push to `master` deploys production and creates a tag and GitHub Release.
+- Renovate (`renovate.json`) opens the dependency updates every Monday, and Dependabot only the security fixes. A person merges both. No check on a pull request tries the "release actions" group.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
 
 ## Commit message format

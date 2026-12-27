@@ -25,7 +25,7 @@ jobs:
           go-version: stable
       - name: Install hook tools
         run: |
-          go install golang.org/x/tools/cmd/goimports@v0.48.0
+          go install golang.org/x/tools/cmd/goimports@v0.54.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Run hook tests
         run: |
@@ -101,7 +101,7 @@ jobs:
           go-version: stable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm test
