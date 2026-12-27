@@ -1,67 +1,37 @@
-// //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiSetting.go
-// /	@brief			アプリ設定クラス
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /	$Version:		$
-// /	$Revision:		$
-// /
-// / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
-// /
-// / MIT License (see LICENSE)
-// /
-// //////////////////////////////////////////////////////////////////////////////
-// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
 import "fmt"
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@class		ReversiSetting
-// /	@brief		アプリ設定クラス
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// ReversiSetting holds the settings of a game.
 type ReversiSetting struct {
-	Mode             int    //!< 現在のモード
-	Type             int    //!< 現在のタイプ
-	Player           int    //!< プレイヤーの色
-	Assist           int    //!< アシスト
-	GameSpd          int    //!< ゲームスピード
-	EndAnim          int    //!< ゲーム終了アニメーション
-	MasuCntMenu      int    //!< マスの数
-	MasuCnt          int    //!< マスの数
-	PlayCpuInterVal  int    //!< CPU対戦時のインターバル(msec)
-	PlayDrawInterVal int    //!< 描画のインターバル(msec)
-	EndDrawInterVal  int    //!< 終了アニメーション描画のインターバル(msec)
-	EndInterVal      int    //!< 終了アニメーションのインターバル(msec)
-	PlayerColor1     string //!< プレイヤー1の色
-	PlayerColor2     string //!< プレイヤー2の色
-	BackGroundColor  string //!< 背景の色
-	BorderColor      string //!< 枠線の色
+	Mode             int    // the game mode, DEF_MODE_ONE or DEF_MODE_TWO
+	Type             int    // the level of the CPU, one of the DEF_TYPE values
+	Player           int    // the player's color against the CPU
+	Assist           int    // whether to mark the legal moves, DEF_ASSIST_ON or DEF_ASSIST_OFF
+	GameSpd          int    // the game speed, one of the DEF_GAME_SPD values without a VAL suffix
+	EndAnim          int    // whether to show the end animation, DEF_END_ANIM_ON or DEF_END_ANIM_OFF
+	MasuCntMenu      int    // the position of MasuCnt in the menu of the page
+	MasuCnt          int    // the number of squares on each side of the board
+	PlayCpuInterVal  int    // the delay before the CPU moves, in milliseconds
+	PlayDrawInterVal int    // the delay before each changed square is drawn, in milliseconds
+	EndDrawInterVal  int    // the delay between the steps of the end animation, in milliseconds
+	EndInterVal      int    // the delay before the end animation starts, in milliseconds
+	PlayerColor1     string // the color of the black stones on the page
+	PlayerColor2     string // the color of the white stones on the page
+	BackGroundColor  string // the color of the board on the page
+	BorderColor      string // the color of the lines on the page
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			コンストラクタ
-// /	@fn				NewReversiSetting() *ReversiSetting
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// NewReversiSetting returns the default settings.
 func NewReversiSetting() *ReversiSetting {
 	r := new(ReversiSetting)
 	r.Reset()
 	return r
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			設定値を検証する
-// /	@fn			Validate() error
-// /	@return			Mode、Player、MasuCntのいずれかが無効な場合はエラー
-// /	@author			Yuta Yoshinaga
-// /	@date			2026.12.26
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Validate returns an error if a color is longer than 64 bytes, or if Mode,
+// Player or MasuCnt has a value that the game does not support. It does not
+// check the other fields.
 func (r ReversiSetting) Validate() error {
 	for _, color := range []struct {
 		name  string
@@ -83,414 +53,179 @@ func (r ReversiSetting) Validate() error {
 	return nil
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMode() int
-// /	@return			mMode int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMode returns the game mode, DEF_MODE_ONE or DEF_MODE_TWO.
 func (r ReversiSetting) GetmMode() int {
 	return r.Mode
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMode(mMode int)
-// /	@param[in]		mMode int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMode sets the game mode, DEF_MODE_ONE or DEF_MODE_TWO.
 func (r *ReversiSetting) SetmMode(mMode int) {
 	r.Mode = mMode
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmType() int
-// /	@return			mType
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmType returns the level of the CPU, one of the DEF_TYPE values.
 func (r ReversiSetting) GetmType() int {
 	return r.Type
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmType(mType int)
-// /	@param[in]		mType int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmType sets the level of the CPU, one of the DEF_TYPE values.
 func (r *ReversiSetting) SetmType(mType int) {
 	r.Type = mType
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayer() int
-// /	@return			mPlayer int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayer returns the player's color against the CPU.
 func (r ReversiSetting) GetmPlayer() int {
 	return r.Player
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayer(mPlayer int)
-// /	@param[in]		mPlayer int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayer sets the player's color against the CPU.
 func (r *ReversiSetting) SetmPlayer(mPlayer int) {
 	r.Player = mPlayer
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmAssist() int
-// /	@return			mAssist int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmAssist returns whether to mark the legal moves, DEF_ASSIST_ON or
+// DEF_ASSIST_OFF.
 func (r ReversiSetting) GetmAssist() int {
 	return r.Assist
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmAssist(mAssist int)
-// /	@param[in]		mAssist int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmAssist sets whether to mark the legal moves, DEF_ASSIST_ON or
+// DEF_ASSIST_OFF.
 func (r *ReversiSetting) SetmAssist(mAssist int) {
 	r.Assist = mAssist
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmGameSpd() int
-// /	@return			mGameSpd int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmGameSpd returns the game speed, one of the DEF_GAME_SPD values without a
+// VAL suffix.
 func (r ReversiSetting) GetmGameSpd() int {
 	return r.GameSpd
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmGameSpd(mGameSpd int)
-// /	@param[in]		mGameSpd
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmGameSpd sets the game speed, one of the DEF_GAME_SPD values without a
+// VAL suffix.
 func (r *ReversiSetting) SetmGameSpd(mGameSpd int) {
 	r.GameSpd = mGameSpd
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmEndAnim() int
-// /	@return			mEndAnim int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmEndAnim returns whether to show the end animation, DEF_END_ANIM_ON or
+// DEF_END_ANIM_OFF.
 func (r ReversiSetting) GetmEndAnim() int {
 	return r.EndAnim
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmEndAnim(mEndAnim int)
-// /	@param[in]		mEndAnim int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmEndAnim sets whether to show the end animation, DEF_END_ANIM_ON or
+// DEF_END_ANIM_OFF.
 func (r *ReversiSetting) SetmEndAnim(mEndAnim int) {
 	r.EndAnim = mEndAnim
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuCntMenu() int
-// /	@return			mMasuCntMenu int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuCntMenu returns the position of MasuCnt in the menu of the page.
 func (r ReversiSetting) GetmMasuCntMenu() int {
 	return r.MasuCntMenu
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuCntMenu(mMasuCntMenu int)
-// /	@param[in]		mMasuCntMenu int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuCntMenu sets the position of MasuCnt in the menu of the page.
 func (r *ReversiSetting) SetmMasuCntMenu(mMasuCntMenu int) {
 	r.MasuCntMenu = mMasuCntMenu
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmMasuCnt() int
-// /	@return			mMasuCnt int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmMasuCnt returns the number of squares on each side of the board.
 func (r ReversiSetting) GetmMasuCnt() int {
 	return r.MasuCnt
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmMasuCnt(mMasuCnt int)
-// /	@param[in]		mMasuCnt int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmMasuCnt sets the number of squares on each side of the board.
 func (r *ReversiSetting) SetmMasuCnt(mMasuCnt int) {
 	r.MasuCnt = mMasuCnt
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayCpuInterVal() int
-// /	@return			mPlayCpuInterVal int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayCpuInterVal returns the delay before the CPU moves, in milliseconds.
 func (r ReversiSetting) GetmPlayCpuInterVal() int {
 	return r.PlayCpuInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayCpuInterVal(mPlayCpuInterVal int)
-// /	@param[in]		mPlayCpuInterVal int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayCpuInterVal sets the delay before the CPU moves, in milliseconds.
 func (r *ReversiSetting) SetmPlayCpuInterVal(mPlayCpuInterVal int) {
 	r.PlayCpuInterVal = mPlayCpuInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayDrawInterVal() int
-// /	@return			mPlayDrawInterVal int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayDrawInterVal returns the delay before each changed square is drawn,
+// in milliseconds.
 func (r ReversiSetting) GetmPlayDrawInterVal() int {
 	return r.PlayDrawInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayDrawInterVal(mPlayDrawInterVal int)
-// /	@param[in]		mPlayDrawInterVal int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayDrawInterVal sets the delay before each changed square is drawn, in
+// milliseconds.
 func (r *ReversiSetting) SetmPlayDrawInterVal(mPlayDrawInterVal int) {
 	r.PlayDrawInterVal = mPlayDrawInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmEndDrawInterVal() int
-// /	@return			mEndDrawInterVal int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmEndDrawInterVal returns the delay between the steps of the end
+// animation, in milliseconds.
 func (r ReversiSetting) GetmEndDrawInterVal() int {
 	return r.EndDrawInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmEndDrawInterVal(mEndDrawInterVal int)
-// /	@param[in]		mEndDrawInterVal int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmEndDrawInterVal sets the delay between the steps of the end animation,
+// in milliseconds.
 func (r *ReversiSetting) SetmEndDrawInterVal(mEndDrawInterVal int) {
 	r.EndDrawInterVal = mEndDrawInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmEndInterVal() int
-// /	@return			mEndInterVal int
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmEndInterVal returns the delay before the end animation starts, in
+// milliseconds.
 func (r ReversiSetting) GetmEndInterVal() int {
 	return r.EndInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmEndInterVal(mEndInterVal int)
-// /	@param[in]		mEndInterVal int
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmEndInterVal sets the delay before the end animation starts, in
+// milliseconds.
 func (r *ReversiSetting) SetmEndInterVal(mEndInterVal int) {
 	r.EndInterVal = mEndInterVal
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayerColor1() string
-// /	@return			mPlayerColor1 string
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayerColor1 returns the color of the black stones on the page.
 func (r ReversiSetting) GetmPlayerColor1() string {
 	return r.PlayerColor1
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayerColor1(mPlayerColor1 string)
-// /	@param[in]		mPlayerColor1 string
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayerColor1 sets the color of the black stones on the page.
 func (r *ReversiSetting) SetmPlayerColor1(mPlayerColor1 string) {
 	r.PlayerColor1 = mPlayerColor1
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmPlayerColor2() string
-// /	@return			mPlayerColor2 string
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmPlayerColor2 returns the color of the white stones on the page.
 func (r ReversiSetting) GetmPlayerColor2() string {
 	return r.PlayerColor2
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmPlayerColor2(mPlayerColor2 string)
-// /	@param[in]		mPlayerColor2 string
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmPlayerColor2 sets the color of the white stones on the page.
 func (r *ReversiSetting) SetmPlayerColor2(mPlayerColor2 string) {
 	r.PlayerColor2 = mPlayerColor2
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmBackGroundColor() string
-// /	@return			mBackGroundColor string
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmBackGroundColor returns the color of the board on the page.
 func (r ReversiSetting) GetmBackGroundColor() string {
 	return r.BackGroundColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmBackGroundColor(mBackGroundColor string)
-// /	@param[in]		mBackGroundColor string
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmBackGroundColor sets the color of the board on the page.
 func (r *ReversiSetting) SetmBackGroundColor(mBackGroundColor string) {
 	r.BackGroundColor = mBackGroundColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			ゲッター
-// /	@fn				GetmBorderColor() string
-// /	@return			mBorderColor string
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// GetmBorderColor returns the color of the lines on the page.
 func (r ReversiSetting) GetmBorderColor() string {
 	return r.BorderColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			セッター
-// /	@fn				SetmBorderColor(mBorderColor string)
-// /	@param[in]		mBorderColor string
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// SetmBorderColor sets the color of the lines on the page.
 func (r *ReversiSetting) SetmBorderColor(mBorderColor string) {
 	r.BorderColor = mBorderColor
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リセット
-// /	@fn				Reset()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Reset restores the default settings.
 func (r *ReversiSetting) Reset() {
 	r.Mode = DEF_MODE_ONE                     // 現在のモード
 	r.Type = DEF_TYPE_HARD                    // 現在のタイプ
@@ -510,14 +245,7 @@ func (r *ReversiSetting) Reset() {
 	r.BorderColor = "#000000"                 // 枠線の色
 }
 
-// //////////////////////////////////////////////////////////////////////////////
-// /	@brief			リセット
-// /	@fn				Reset()
-// /	@return			ありません
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /
-// //////////////////////////////////////////////////////////////////////////////
+// Copy copies all settings from s.
 func (r *ReversiSetting) Copy(s *ReversiSetting) {
 	r.Mode = s.Mode                         // 現在のモード
 	r.Type = s.Type                         // 現在のタイプ

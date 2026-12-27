@@ -1,85 +1,188 @@
-// //////////////////////////////////////////////////////////////////////////////
-// /	@file			ReversiConst.go
-// /	@brief			アプリ定数クラス
-// /	@author			Yuta Yoshinaga
-// /	@date			2020.07.06
-// /	$Version:		$
-// /	$Revision:		$
-// /
-// / Copyright (c) 2020 Yuta Yoshinaga. All Rights reserved.
-// /
-// / MIT License (see LICENSE)
-// /
-// //////////////////////////////////////////////////////////////////////////////
-// Package domain リバーシに関する構造体をまとめるパッケージ。
 package domain
 
-var DEF_MODE_ONE int = 0 //!< 一人対戦
-var DEF_MODE_TWO int = 1 //!< 二人対戦
+// DEF_MODE_ONE is the mode for one player against the CPU.
+var DEF_MODE_ONE int = 0
 
-var DEF_TYPE_EASY int = 0 //!< CPU 弱い
-var DEF_TYPE_NOR int = 1  //!< CPU 普通
-var DEF_TYPE_HARD int = 2 //!< CPU 強い
+// DEF_MODE_TWO is the mode for two players.
+var DEF_MODE_TWO int = 1
 
-var DEF_COLOR_BLACK int = 0 //!< コマ色 黒
-var DEF_COLOR_WHITE int = 1 //!< コマ色 白
+// DEF_TYPE_EASY is the weak CPU, which moves at random.
+var DEF_TYPE_EASY int = 0
 
-var DEF_ASSIST_OFF int = 0 //!< アシスト OFF
-var DEF_ASSIST_ON int = 1  //!< アシスト ON
+// DEF_TYPE_NOR is the normal CPU, which prefers good squares.
+var DEF_TYPE_NOR int = 1
 
-var DEF_GAME_SPD_FAST int = 0 //!< ゲームスピード 早い
-var DEF_GAME_SPD_MID int = 1  //!< ゲームスピード 普通
-var DEF_GAME_SPD_SLOW int = 2 //!< ゲームスピード 遅い
+// DEF_TYPE_HARD is the strong CPU, which looks ahead.
+var DEF_TYPE_HARD int = 2
 
-var DEF_GAME_SPD_FAST_VAL int = 0   //!< ゲームスピード 早い
-var DEF_GAME_SPD_MID_VAL int = 50   //!< ゲームスピード 普通
-var DEF_GAME_SPD_SLOW_VAL int = 100 //!< ゲームスピード 遅い
+// DEF_COLOR_BLACK is not used by the game, which uses REVERSI_STS_BLACK.
+var DEF_COLOR_BLACK int = 0
 
-var DEF_GAME_SPD_FAST_VAL2 int = 0    //!< ゲームスピード 早い
-var DEF_GAME_SPD_MID_VAL2 int = 500   //!< ゲームスピード 普通
-var DEF_GAME_SPD_SLOW_VAL2 int = 1000 //!< ゲームスピード 遅い
+// DEF_COLOR_WHITE is not used by the game, which uses REVERSI_STS_WHITE.
+var DEF_COLOR_WHITE int = 1
 
-var DEF_END_ANIM_OFF int = 0 //!< 終了アニメーション OFF
-var DEF_END_ANIM_ON int = 1  //!< 終了アニメーション ON
+// DEF_ASSIST_OFF is the setting that hides the legal moves.
+var DEF_ASSIST_OFF int = 0
 
-var DEF_MASU_CNT_6 int = 0  //!< マス縦横6
-var DEF_MASU_CNT_8 int = 1  //!< マス縦横8
-var DEF_MASU_CNT_10 int = 2 //!< マス縦横10
-var DEF_MASU_CNT_12 int = 3 //!< マス縦横12
-var DEF_MASU_CNT_14 int = 4 //!< マス縦横14
-var DEF_MASU_CNT_16 int = 5 //!< マス縦横16
-var DEF_MASU_CNT_18 int = 6 //!< マス縦横18
-var DEF_MASU_CNT_20 int = 7 //!< マス縦横20
+// DEF_ASSIST_ON is the setting that marks the legal moves.
+var DEF_ASSIST_ON int = 1
 
-var DEF_MASU_CNT_6_VAL int = 6                     //!< マス縦横6
-var DEF_MASU_CNT_8_VAL int = 8                     //!< マス縦横8
-var DEF_MASU_CNT_10_VAL int = 10                   //!< マス縦横10
-var DEF_MASU_CNT_12_VAL int = 12                   //!< マス縦横12
-var DEF_MASU_CNT_14_VAL int = 14                   //!< マス縦横14
-var DEF_MASU_CNT_16_VAL int = 16                   //!< マス縦横16
-var DEF_MASU_CNT_18_VAL int = 18                   //!< マス縦横18
-var DEF_MASU_CNT_20_VAL int = 20                   //!< マス縦横20
-var DEF_MASU_CNT_MAX_VAL int = DEF_MASU_CNT_20_VAL //!< マス縦横最大
+// DEF_GAME_SPD_FAST is the fast game speed.
+var DEF_GAME_SPD_FAST int = 0
 
-var REVERSI_STS_NONE int = 0  //!< コマ無し
-var REVERSI_STS_BLACK int = 1 //!< 黒
-var REVERSI_STS_WHITE int = 2 //!< 白
-var REVERSI_STS_MIN int = 0   //!< ステータス最小値
-var REVERSI_STS_MAX int = 2   //!< ステータス最大値
-var REVERSI_MASU_CNT int = 8  //!< 縦横マス数
+// DEF_GAME_SPD_MID is the normal game speed.
+var DEF_GAME_SPD_MID int = 1
 
-var LC_MSG_DRAW int = 0            //!< マス描画
-var LC_MSG_ERASE int = 1           //!< マス消去
-var LC_MSG_DRAW_INFO int = 2       //!< マス情報描画
-var LC_MSG_ERASE_INFO int = 3      //!< マス情報消去
-var LC_MSG_DRAW_ALL int = 4        //!< 全マス描画
-var LC_MSG_ERASE_ALL int = 5       //!< 全マス消去
-var LC_MSG_DRAW_INFO_ALL int = 6   //!< 全マス情報描画
-var LC_MSG_ERASE_INFO_ALL int = 7  //!< 全マス情報消去
-var LC_MSG_DRAW_END int = 8        //!< 描画終わり
-var LC_MSG_CUR_COL int = 9         //!< 現在の色
-var LC_MSG_CUR_COL_ERASE int = 10  //!< 現在の色消去
-var LC_MSG_CUR_STS int = 11        //!< 現在のステータス
-var LC_MSG_CUR_STS_ERASE int = 12  //!< 現在のステータス消去
-var LC_MSG_MSG_DLG int = 13        //!< メッセージダイアログ
-var LC_MSG_DRAW_ALL_RESET int = 14 //!< 全マスビットマップインスタンスクリア
+// DEF_GAME_SPD_SLOW is the slow game speed.
+var DEF_GAME_SPD_SLOW int = 2
+
+// DEF_GAME_SPD_FAST_VAL is the PlayDrawInterVal of the fast speed.
+var DEF_GAME_SPD_FAST_VAL int = 0
+
+// DEF_GAME_SPD_MID_VAL is the PlayDrawInterVal of the normal speed.
+var DEF_GAME_SPD_MID_VAL int = 50
+
+// DEF_GAME_SPD_SLOW_VAL is the PlayDrawInterVal of the slow speed.
+var DEF_GAME_SPD_SLOW_VAL int = 100
+
+// DEF_GAME_SPD_FAST_VAL2 is the PlayCpuInterVal of the fast speed.
+var DEF_GAME_SPD_FAST_VAL2 int = 0
+
+// DEF_GAME_SPD_MID_VAL2 is the PlayCpuInterVal of the normal speed.
+var DEF_GAME_SPD_MID_VAL2 int = 500
+
+// DEF_GAME_SPD_SLOW_VAL2 is the PlayCpuInterVal of the slow speed.
+var DEF_GAME_SPD_SLOW_VAL2 int = 1000
+
+// DEF_END_ANIM_OFF is the setting that skips the end animation.
+var DEF_END_ANIM_OFF int = 0
+
+// DEF_END_ANIM_ON is the setting that shows the end animation.
+var DEF_END_ANIM_ON int = 1
+
+// DEF_MASU_CNT_6 is the menu position of a board with 6 squares on each side.
+var DEF_MASU_CNT_6 int = 0
+
+// DEF_MASU_CNT_8 is the menu position of a board with 8 squares on each side.
+var DEF_MASU_CNT_8 int = 1
+
+// DEF_MASU_CNT_10 is the menu position of a board with 10 squares on each
+// side.
+var DEF_MASU_CNT_10 int = 2
+
+// DEF_MASU_CNT_12 is the menu position of a board with 12 squares on each
+// side.
+var DEF_MASU_CNT_12 int = 3
+
+// DEF_MASU_CNT_14 is the menu position of a board with 14 squares on each
+// side.
+var DEF_MASU_CNT_14 int = 4
+
+// DEF_MASU_CNT_16 is the menu position of a board with 16 squares on each
+// side.
+var DEF_MASU_CNT_16 int = 5
+
+// DEF_MASU_CNT_18 stands for a board with 18 squares on each side, which the
+// menu of the page does not offer.
+var DEF_MASU_CNT_18 int = 6
+
+// DEF_MASU_CNT_20 stands for a board with 20 squares on each side, which the
+// menu of the page does not offer.
+var DEF_MASU_CNT_20 int = 7
+
+// DEF_MASU_CNT_6_VAL is the number of squares on each side of a 6x6 board.
+var DEF_MASU_CNT_6_VAL int = 6
+
+// DEF_MASU_CNT_8_VAL is the number of squares on each side of a 8x8 board.
+var DEF_MASU_CNT_8_VAL int = 8
+
+// DEF_MASU_CNT_10_VAL is the number of squares on each side of a 10x10 board.
+var DEF_MASU_CNT_10_VAL int = 10
+
+// DEF_MASU_CNT_12_VAL is the number of squares on each side of a 12x12 board.
+var DEF_MASU_CNT_12_VAL int = 12
+
+// DEF_MASU_CNT_14_VAL is the number of squares on each side of a 14x14 board.
+var DEF_MASU_CNT_14_VAL int = 14
+
+// DEF_MASU_CNT_16_VAL is the number of squares on each side of a 16x16 board.
+var DEF_MASU_CNT_16_VAL int = 16
+
+// DEF_MASU_CNT_18_VAL is the number of squares on each side of a 18x18 board.
+var DEF_MASU_CNT_18_VAL int = 18
+
+// DEF_MASU_CNT_20_VAL is the number of squares on each side of a 20x20 board.
+var DEF_MASU_CNT_20_VAL int = 20
+
+// DEF_MASU_CNT_MAX_VAL is the largest number of squares on each side.
+var DEF_MASU_CNT_MAX_VAL int = DEF_MASU_CNT_20_VAL
+
+// REVERSI_STS_NONE is an empty square.
+var REVERSI_STS_NONE int = 0
+
+// REVERSI_STS_BLACK is a black stone, or the color Black.
+var REVERSI_STS_BLACK int = 1
+
+// REVERSI_STS_WHITE is a white stone, or the color White.
+var REVERSI_STS_WHITE int = 2
+
+// REVERSI_STS_MIN is the smallest value of a square.
+var REVERSI_STS_MIN int = 0
+
+// REVERSI_STS_MAX is the largest value of a square.
+var REVERSI_STS_MAX int = 2
+
+// REVERSI_MASU_CNT is the usual number of squares on each side.
+var REVERSI_MASU_CNT int = 8
+
+// LC_MSG_DRAW is the message that draws one square. It does the same as
+// LC_MSG_DRAW_INFO.
+var LC_MSG_DRAW int = 0
+
+// LC_MSG_ERASE is the message that draws one square as empty.
+var LC_MSG_ERASE int = 1
+
+// LC_MSG_DRAW_INFO is the message that draws one square with its legal-move
+// mark.
+var LC_MSG_DRAW_INFO int = 2
+
+// LC_MSG_ERASE_INFO is the message that draws one square without its legal-
+// move mark.
+var LC_MSG_ERASE_INFO int = 3
+
+// LC_MSG_DRAW_ALL is the message that draws all squares. It does the same as
+// LC_MSG_DRAW_INFO_ALL.
+var LC_MSG_DRAW_ALL int = 4
+
+// LC_MSG_ERASE_ALL is the message that draws all squares as empty.
+var LC_MSG_ERASE_ALL int = 5
+
+// LC_MSG_DRAW_INFO_ALL is the message that draws all squares with the legal-
+// move marks.
+var LC_MSG_DRAW_INFO_ALL int = 6
+
+// LC_MSG_ERASE_INFO_ALL is the message that draws all squares without the
+// legal-move marks.
+var LC_MSG_ERASE_INFO_ALL int = 7
+
+// LC_MSG_DRAW_END is the message that lets the player move again.
+var LC_MSG_DRAW_END int = 8
+
+// LC_MSG_CUR_COL is the message that shows whose turn it is or which color the
+// player has.
+var LC_MSG_CUR_COL int = 9
+
+// LC_MSG_CUR_COL_ERASE is the message that clears the text of LC_MSG_CUR_COL.
+var LC_MSG_CUR_COL_ERASE int = 10
+
+// LC_MSG_CUR_STS is the message that shows the number of stones.
+var LC_MSG_CUR_STS int = 11
+
+// LC_MSG_CUR_STS_ERASE is the message that clears the text of LC_MSG_CUR_STS.
+var LC_MSG_CUR_STS_ERASE int = 12
+
+// LC_MSG_MSG_DLG is a message that has no effect.
+var LC_MSG_MSG_DLG int = 13
+
+// LC_MSG_DRAW_ALL_RESET is a message that has no effect.
+var LC_MSG_DRAW_ALL_RESET int = 14
