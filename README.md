@@ -76,7 +76,7 @@ docker run --rm -p 8080:8080 reversigo
 
 [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
 
-Ruby、PHP、Python の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
+Ruby、PHP、Python、Node.js の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 
