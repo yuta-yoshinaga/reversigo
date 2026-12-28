@@ -152,7 +152,7 @@ run_case "deny" 'git -C other -C ../docs checkout x' "deny checkout of a path un
 mkdir other/area
 git -C other branch area
 run_case "allow" 'git -C other checkout area' "allow a branch of another repository that shares its name with a directory"
-run_case "deny" $'git status\ngit push # don\'t' "deny the second git command of an unreadable text"
+run_case "deny" $'git status\ngit push "x' "deny the second git command of an unreadable text"
 
 if [ "$failures" -ne 0 ]; then
   echo "Total failures: ${failures}" >&2
