@@ -207,3 +207,58 @@ test('new colors apply while the CPU is still answering', async ({ game, page })
   }
   expect(game.commands).toEqual(['resume', 'reversiPlay']);
 });
+
+test.describe('saved settings that are damaged', () => {
+  // openWith loads the page with this text as the saved settings.
+  async function openWith(game, page, text) {
+    await page.addInitScript((value) => localStorage.setItem('appSetting-go', value), text);
+    await page.goto(game.server.url);
+  }
+
+  const DEFAULTS = { Mode: 0, Type: 2, Player: 1, Assist: 1, GameSpd: 1, EndAnim: 1, MasuCntMenu: 1, MasuCnt: 8, PlayCpuInterVal: 500,
+    PlayDrawInterVal: 50, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Cerulean', PlayerColor1: '#000000', PlayerColor2: '#ffffff',
+    BackGroundColor: '#00ff00', BorderColor: '#000000' };
+
+  // sentSettings loads the page and returns the settings that it sends.
+  async function sentSettings(game, page, text) {
+    const request = page.waitForRequest('**/FrontController');
+    await openWith(game, page, text);
+    const sent = JSON.parse(new URLSearchParams((await request).postData()).get('para'));
+    await game.expectScore(2, 2);
+    expect(game.errors).toEqual([]);
+    return sent;
+  }
+
+  for (const text of ['{broken', '', 'null', '[]', '"x"', '5', '{}']) {
+    test(`starts with the defaults: ${text || 'empty'}`, async ({ game, page }) => {
+      expect(await sentSettings(game, page, text)).toEqual(DEFAULTS);
+      await expect(page.locator('.square-wrapper')).toHaveCount(64);
+      await game.play(2, 4);
+      await game.expectScore(3, 3);
+    });
+  }
+
+  for (const damage of [
+    { Theme: 'a"b' }, { Theme: 'Nope' }, { Theme: 5 }, { Theme: null },
+    { Mode: 9, Type: -1, Player: 0, Assist: 2, GameSpd: 'x', EndAnim: null, MasuCntMenu: 1.5 },
+    { Theme: { toString: 1 }, PlayerColor1: ['#000000'], BorderColor: { toString: 1 } },
+    { MasuCnt: 1000 }, { MasuCnt: 7 }, { PlayCpuInterVal: 1e9, PlayDrawInterVal: 'x', EndDrawInterVal: -1, EndInterVal: null },
+  ]) {
+    test(`replaces only the damaged values: ${JSON.stringify(damage)}`, async ({ game, page }) => {
+      const sent = await sentSettings(game, page, JSON.stringify({ ...DEFAULTS, PlayerColor2: '#ff0000', ...damage }));
+      expect(sent).toEqual({ ...DEFAULTS, PlayerColor2: '#ff0000' });
+      await expect(page.locator('.square-wrapper')).toHaveCount(64);
+      await game.openSettings();
+      await expect(game.chosen('mTheme')).toHaveValue('Cerulean');
+      await expect(game.chosen('mMasuCntMenu')).toHaveValue('1');
+    });
+  }
+
+  test('keeps every value that the dialog can store', async ({ game, page }) => {
+    const chosen = { Mode: 1, Type: 3, Player: 2, Assist: 0, GameSpd: 2, EndAnim: 0, MasuCntMenu: 0, MasuCnt: 6, PlayCpuInterVal: 1000,
+      PlayDrawInterVal: 100, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Yeti', PlayerColor1: '#111111', PlayerColor2: '#ff0000',
+      BackGroundColor: '#222222', BorderColor: '#333333' };
+    expect(await sentSettings(game, page, JSON.stringify(chosen))).toEqual(chosen);
+    await expect(page.locator('.square-wrapper')).toHaveCount(36);
+  });
+});
