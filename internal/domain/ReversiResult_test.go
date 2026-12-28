@@ -9,10 +9,10 @@ import (
 func endedGame(t *testing.T, mode, player, animation int) (*ReversiPlay, []ReversiEvent) {
 	t.Helper()
 	game := NewReversiPlay()
-	game.Setting.SetmMode(DEF_MODE_TWO)
-	game.Setting.SetmType(DEF_TYPE_NOR)
-	game.Setting.SetmMasuCnt(6)
-	game.Setting.SetmEndAnim(animation)
+	game.Setting.Mode = DEF_MODE_TWO
+	game.Setting.Type = DEF_TYPE_NOR
+	game.Setting.MasuCnt = 6
+	game.Setting.EndAnim = animation
 	game.Reset()
 	for move := 0; move < 40; move++ {
 		if game.Reversi.GetGameEndSts() != 0 {
@@ -26,7 +26,7 @@ func endedGame(t *testing.T, mode, player, animation int) (*ReversiPlay, []Rever
 		game.Play(point.GetY(), point.GetX())
 	}
 	if mode == DEF_MODE_ONE {
-		game.Setting.SetmMode(DEF_MODE_ONE)
+		game.Setting.Mode = DEF_MODE_ONE
 		game.CurColor = player
 	}
 	game.TakeEvents()
@@ -106,7 +106,7 @@ func TestLastMove(t *testing.T) {
 	}
 	none := [2]int{-1, -1}
 	game := NewReversiPlay()
-	game.Setting.SetmMode(DEF_MODE_TWO)
+	game.Setting.Mode = DEF_MODE_TWO
 	game.Reset()
 	if got := last(game); got != none {
 		t.Errorf("new game: %v, want none", got)
@@ -131,7 +131,7 @@ func TestLastMove(t *testing.T) {
 	// The CPU's answer replaces the player's move, and the CPU opens for a player with white.
 	for _, player := range []int{REVERSI_STS_BLACK, REVERSI_STS_WHITE} {
 		game := NewReversiPlay()
-		game.Setting.SetmPlayer(player)
+		game.Setting.Player = player
 		game.Reset()
 		if player == REVERSI_STS_BLACK {
 			game.TakeEvents()

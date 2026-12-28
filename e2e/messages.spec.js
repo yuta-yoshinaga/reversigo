@@ -107,7 +107,7 @@ test('the connection error goes away when the page is connected again', async ({
 });
 
 test.describe('record', () => {
-  const EMPTY = ['弱い: 0勝 0敗 0分', '普通: 0勝 0敗 0分', '強い: 0勝 0敗 0分'];
+  const EMPTY = ['弱い: 0勝 0敗 0分', '普通: 0勝 0敗 0分', 'やや強い: 0勝 0敗 0分', '強い: 0勝 0敗 0分'];
 
   test('counts wins, losses and draws of the chosen level', async ({ game, page }) => {
     await game.open({ Type: 1, Player: 2 });
@@ -118,22 +118,35 @@ test.describe('record', () => {
       await answer(page, RESULT(winner, 2, 1));
       await game.play(0, 0);
       await expect(messages(page)).toContainText(text);
-      expect(await record(page)).toEqual([EMPTY[0], text, EMPTY[2]]);
+      expect(await record(page)).toEqual([EMPTY[0], text, EMPTY[2], EMPTY[3]]);
       // The same game does not count twice.
       const shown = game.messages.length;
       await game.play(0, 0);
       await expect.poll(() => game.messages.length).toBe(shown + 1);
       await expect(messages(page)).toHaveCount(1);
-      expect(await record(page)).toEqual([EMPTY[0], text, EMPTY[2]]);
+      expect(await record(page)).toEqual([EMPTY[0], text, EMPTY[2], EMPTY[3]]);
       await page.unroute(COMMANDS);
-      // The page ignores moves until the new game is drawn, and its score is the same as before.
-      await page.evaluate(() => curStsMsg(''));
       await page.locator('.reset').click();
       await expect(messages(page)).toHaveCount(0);
       await game.expectScore(4, 1);
     }
     await page.reload();
-    expect(await record(page)).toEqual([EMPTY[0], '普通: 1勝 1敗 1分', EMPTY[2]]);
+    expect(await record(page)).toEqual([EMPTY[0], '普通: 1勝 1敗 1分', EMPTY[2], EMPTY[3]]);
+  });
+
+  test('keeps an older record of three levels and counts the level between normal and strong', async ({ game, page }) => {
+    await page.addInitScript(() => localStorage.setItem('record-go', '[{"win":1,"lose":0,"draw":0},{"win":2,"lose":0,"draw":0},{"win":3,"lose":0,"draw":0}]'));
+    await game.open({ MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0, speed: 'fast' });
+    await game.expectScore(2, 2);
+    await game.openSettings();
+    await expect(page.locator('#mType label')).toHaveText(['弱い', '普通', 'やや強い', '強い']);
+    await game.choose('mType', '3');
+    await game.apply();
+    await game.expectScore(2, 2);
+    const result = await game.finish();
+    await expect(result).toContainText(/やや強い: (1勝 0敗 0分|0勝 1敗 0分|0勝 0敗 1分)/);
+    const shown = await record(page);
+    expect([shown[0], shown[1], shown[3]]).toEqual(['弱い: 1勝 0敗 0分', '普通: 2勝 0敗 0分', '強い: 3勝 0敗 0分']);
   });
 
   test('does not count two-player games', async ({ game, page }) => {
@@ -168,7 +181,7 @@ test.describe('record', () => {
     await answer(page, RESULT(2, 2, 1));
     await game.play(2, 4);
     await expect(messages(page)).toContainText('普通: 1勝 0敗 0分');
-    expect(await record(page)).toEqual([EMPTY[0], '普通: 1勝 0敗 0分', EMPTY[2]]);
+    expect(await record(page)).toEqual([EMPTY[0], '普通: 1勝 0敗 0分', EMPTY[2], EMPTY[3]]);
   });
 
   test('counts a game that is reset during the end animation', async ({ game, page }) => {
@@ -179,7 +192,7 @@ test.describe('record', () => {
     await expect(game.status()).toHaveText('終了アニメ');
     await page.locator('.reset').click();
     await game.expectScore(2, 2);
-    expect(await record(page)).toEqual([EMPTY[0], EMPTY[1], '強い: 0勝 1敗 0分']);
+    expect(await record(page)).toEqual([EMPTY[0], EMPTY[1], EMPTY[2], '強い: 0勝 1敗 0分']);
   });
 
   test('counts a game that is reset before its last reply arrives', async ({ game, page }) => {
@@ -198,7 +211,7 @@ test.describe('record', () => {
     release();
     await expect.poll(() => game.commands.at(-1)).toBe('setSetting');
     await game.expectScore(2, 2);
-    expect(await record(page)).toEqual([EMPTY[0], EMPTY[1], '強い: 0勝 1敗 0分']);
+    expect(await record(page)).toEqual([EMPTY[0], EMPTY[1], EMPTY[2], '強い: 0勝 1敗 0分']);
     await expect(messages(page)).toHaveCount(0);
   });
 

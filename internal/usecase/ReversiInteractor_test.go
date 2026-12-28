@@ -65,7 +65,7 @@ func TestInteractorOrderAndSettingCopy(t *testing.T) {
 	settingEvents := []domain.ReversiEvent{{Kind: domain.CurColMsg, Text: "setting"}}
 	g.events = settingEvents
 	s := domain.NewReversiSetting()
-	s.SetmMode(domain.DEF_MODE_TWO)
+	s.Mode = domain.DEF_MODE_TWO
 	if response, err := i.SetSetting(s); err != nil || response != "ok" {
 		t.Fatal("response")
 	}

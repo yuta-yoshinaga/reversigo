@@ -1,315 +1,33 @@
-// Package test リバーシに関する構造体をまとめるパッケージ。
 package domain
 
-// Copyright Yuta Yoshinaga.
+import "testing"
 
-import (
-	"testing"
-)
-
-// TestReversi1 コンストラクタのテスト
-func TestReversi1(t *testing.T) {
+func TestNewReversi(t *testing.T) {
 	r := NewReversi(8, 8)
-	if r == nil {
-		t.Errorf("NG")
+	for _, square := range []struct{ y, x, stone int }{
+		{3, 3, REVERSI_STS_BLACK}, {3, 4, REVERSI_STS_WHITE}, {4, 3, REVERSI_STS_WHITE}, {4, 4, REVERSI_STS_BLACK}, {0, 0, REVERSI_STS_NONE},
+	} {
+		if now, old := r.GetMasuSts(square.y, square.x), r.GetMasuStsOld(square.y, square.x); now != square.stone || old != square.stone {
+			t.Errorf("square %d,%d has stone %d and had %d, want %d", square.y, square.x, now, old, square.stone)
+		}
 	}
-}
-
-// TestReversiAnz2 GetmMasuSts()のテスト
-func TestReversi2(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuSts() == nil {
-		t.Errorf("NG")
+	for _, color := range []int{REVERSI_STS_BLACK, REVERSI_STS_WHITE} {
+		if moves, stones := r.GetPointCnt(color), r.GetBetCnt(color); moves != 4 || stones != 2 {
+			t.Errorf("color %d has %d moves and %d stones, want 4 and 2", color, moves, stones)
+		}
+		if r.GetColorEna(color) != 0 {
+			t.Errorf("color %d cannot move", color)
+		}
 	}
-}
-
-// TestReversiAnz3 SetmMasuSts()のテスト
-func TestReversi3(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuSts(make([][]int, 8))
-	if r.GetmMasuSts() == nil {
-		t.Errorf("NG")
+	// Black can turn the white stone at 3,4 from above, and nothing from the corner.
+	if ena, count := r.GetMasuStsEna(REVERSI_STS_BLACK, 2, 4), r.GetMasuStsCnt(REVERSI_STS_BLACK, 2, 4); ena != 2 || count != 1 {
+		t.Errorf("square 2,4: legal %d, turns %d, want 2 and 1", ena, count)
 	}
-}
-
-// TestReversi4 GetmMasuStsOld()のテスト
-func TestReversi4(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsOld() == nil {
-		t.Errorf("NG")
+	if ena, count := r.GetMasuStsEna(REVERSI_STS_BLACK, 0, 0), r.GetMasuStsCnt(REVERSI_STS_BLACK, 0, 0); ena != 0 || count != 0 {
+		t.Errorf("square 0,0: legal %d, turns %d, want 0 and 0", ena, count)
 	}
-}
-
-// TestReversi5 SetmMasuStsOld()のテスト
-func TestReversi5(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsOld(make([][]int, 8))
-	if r.GetmMasuStsOld() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi6 GetmMasuStsEnaB()のテスト
-func TestReversi6(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsEnaB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi7 SetmMasuStsEnaB()のテスト
-func TestReversi7(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsEnaB(make([][]int, 8))
-	if r.GetmMasuStsEnaB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi8 GetmMasuStsCntB()のテスト
-func TestReversi8(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsCntB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi9 SetmMasuStsCntB()のテスト
-func TestReversi9(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsCntB(make([][]int, 8))
-	if r.GetmMasuStsCntB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi14 GetmMasuPointB()のテスト
-func TestReversi14(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuPointB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi15 SetmMasuPointB()のテスト
-func TestReversi15(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuPointB(make([]*ReversiPoint, 8))
-	if r.GetmMasuPointB() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi16 GetmMasuPointCntB()のテスト
-func TestReversi16(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuPointCntB() != 4 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi17 SetmMasuPointB()のテスト
-func TestReversi17(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuPointCntB(1)
-	if r.GetmMasuPointCntB() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi18 GetmMasuBetCntB()のテスト
-func TestReversi18(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuBetCntB() != 2 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi19 SetmMasuBetCntB()のテスト
-func TestReversi19(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuBetCntB(1)
-	if r.GetmMasuBetCntB() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi20 GetmMasuStsEnaW()のテスト
-func TestReversi20(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsEnaW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi21 SetmMasuStsEnaW()のテスト
-func TestReversi21(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsEnaW(make([][]int, 8))
-	if r.GetmMasuStsEnaW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi22 GetmMasuStsCntW()のテスト
-func TestReversi22(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuStsCntW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi23 SetmMasuStsCntW()のテスト
-func TestReversi23(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuStsCntW(make([][]int, 8))
-	if r.GetmMasuStsCntW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi28 GetmMasuPointW()のテスト
-func TestReversi28(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuPointW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi29 SetmMasuStsAnzW()のテスト
-func TestReversi29(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuPointW(make([]*ReversiPoint, 8))
-	if r.GetmMasuPointW() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi30 GetmMasuPointCntW()のテスト
-func TestReversi30(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuPointCntW() != 4 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi31 SetmMasuStsAnzW()のテスト
-func TestReversi31(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuPointCntW(1)
-	if r.GetmMasuPointCntW() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi32 GetmMasuBetCntW()のテスト
-func TestReversi32(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuBetCntW() != 2 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi33 SetmMasuBetCntW()のテスト
-func TestReversi33(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuBetCntW(1)
-	if r.GetmMasuBetCntW() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi34 GetmMasuCnt()のテスト
-func TestReversi34(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuCnt() != 8 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi35 SetmMasuCnt()のテスト
-func TestReversi35(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuCnt(1)
-	if r.GetmMasuCnt() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi36 GetmMasuCntMax()のテスト
-func TestReversi36(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuCntMax() != 8 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi37 SetmMasuCntMax()のテスト
-func TestReversi37(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuCntMax(1)
-	if r.GetmMasuCntMax() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi38 GetmMasuCntMax()のテスト
-func TestReversi38(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuHist() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi39 SetmMasuHist()のテスト
-func TestReversi39(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuHist(make([]*ReversiHistory, 0))
-	if r.GetmMasuHist() == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi40 GetmMasuHistCur()のテスト
-func TestReversi40(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.GetmMasuHistCur() != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi41 SetmMasuHistCur()のテスト
-func TestReversi41(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.SetmMasuHistCur(1)
-	if r.GetmMasuHistCur() != 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi42 Reset()のテスト
-func TestReversi42(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.Reset()
-}
-
-// TestReversi43 makeMasuSts()のテスト
-func TestReversi43(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.makeMasuSts(REVERSI_STS_BLACK)
-}
-
-// TestReversi44 revMasuSts()のテスト
-func TestReversi44(t *testing.T) {
-	r := NewReversi(8, 8)
-	r.revMasuSts(REVERSI_STS_BLACK, 0, 0)
-}
-
-// TestReversi45 checkPara()のテスト
-func TestReversi45(t *testing.T) {
-	r := NewReversi(8, 8)
-	if r.checkPara(0, 8) != 0 || r.checkPara(-1, 8) != -1 || r.checkPara(1, 8) != 0 || r.checkPara(7, 8) != 0 || r.checkPara(8, 8) != -1 {
-		t.Errorf("NG")
+	if r.GetGameEndSts() != 0 || r.GetHistoryCnt() != 0 {
+		t.Errorf("end %d after %d moves, want 0 and 0", r.GetGameEndSts(), r.GetHistoryCnt())
 	}
 }
 
@@ -364,173 +82,54 @@ func TestSetMasuCntBounds(t *testing.T) {
 	}
 }
 
-// TestReversi49 GetMasuSts()のテスト
-func TestReversi49(t *testing.T) {
+// TestSetMasuSts checks a legal move, which turns a stone, and a refused one.
+func TestSetMasuSts(t *testing.T) {
 	r := NewReversi(8, 8)
-	sts := r.GetMasuSts(0, 0)
-	if sts != REVERSI_STS_NONE {
-		t.Errorf("NG")
+	if got := r.SetMasuSts(REVERSI_STS_BLACK, 0, 0); got == 0 || r.GetMasuSts(0, 0) != REVERSI_STS_NONE {
+		t.Errorf("illegal move returned %d and left stone %d", got, r.GetMasuSts(0, 0))
+	}
+	if got := r.SetMasuSts(REVERSI_STS_BLACK, 2, 4); got != 0 {
+		t.Errorf("legal move returned %d, want 0", got)
+	}
+	if r.GetMasuSts(2, 4) != REVERSI_STS_BLACK || r.GetMasuSts(3, 4) != REVERSI_STS_BLACK || r.GetBetCnt(REVERSI_STS_BLACK) != 4 {
+		t.Errorf("stones %d and %d, %d black ones, want black, black and 4", r.GetMasuSts(2, 4), r.GetMasuSts(3, 4), r.GetBetCnt(REVERSI_STS_BLACK))
 	}
 }
 
-// TestReversi50 GetMasuStsOld()のテスト
-func TestReversi50(t *testing.T) {
+// TestSetMasuStsForcibly checks that it places a stone without turning others.
+func TestSetMasuStsForcibly(t *testing.T) {
 	r := NewReversi(8, 8)
-	sts := r.GetMasuStsOld(0, 0)
-	if sts != REVERSI_STS_NONE {
-		t.Errorf("NG")
+	if got := r.SetMasuStsForcibly(REVERSI_STS_BLACK, 2, 4); got != 0 {
+		t.Errorf("returned %d, want 0", got)
+	}
+	if r.GetMasuSts(2, 4) != REVERSI_STS_BLACK || r.GetMasuSts(3, 4) != REVERSI_STS_WHITE {
+		t.Errorf("stones %d and %d, want black and white", r.GetMasuSts(2, 4), r.GetMasuSts(3, 4))
 	}
 }
 
-// TestReversi51 GetMasuStsEna()のテスト
-func TestReversi51(t *testing.T) {
+// TestEdgeSides compares the kinds of squares with a drawing of the board.
+func TestEdgeSides(t *testing.T) {
 	r := NewReversi(8, 8)
-	sts := r.GetMasuStsEna(REVERSI_STS_BLACK, 0, 0)
-	if sts == 1 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi52 GetMasuStsCnt()のテスト
-func TestReversi52(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetMasuStsCnt(REVERSI_STS_BLACK, 0, 0)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi53 GetColorEna()のテスト
-func TestReversi53(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetColorEna(REVERSI_STS_BLACK)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi54 GetGameEndSts()のテスト
-func TestReversi54(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetGameEndSts()
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi55 SetMasuSts()のテスト
-func TestReversi55(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.SetMasuSts(REVERSI_STS_BLACK, 2, 4)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi56 SetMasuStsForcibly()のテスト
-func TestReversi56(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.SetMasuStsForcibly(REVERSI_STS_BLACK, 2, 4)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi57 SetMasuCnt()のテスト
-func TestReversi57(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.SetMasuCnt(6)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi58 GetPoint()のテスト
-func TestReversi58(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetPoint(REVERSI_STS_BLACK, 0)
-	if sts == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi59 GetPointCnt()のテスト
-func TestReversi59(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetPointCnt(REVERSI_STS_BLACK)
-	if sts == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi60 GetBetCnt()のテスト
-func TestReversi60(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetBetCnt(REVERSI_STS_BLACK)
-	if sts == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi62 GetHistory()のテスト
-func TestReversi62(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetHistory(0)
-	if sts == nil {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi63 GetHistoryCnt()のテスト
-func TestReversi63(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetHistoryCnt()
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi65 CheckEdge()のテスト
-func TestReversi65(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.CheckEdge(REVERSI_STS_BLACK, 0, 0)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi66 GetEdgeSideZero()のテスト
-func TestReversi66(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetEdgeSideZero(0, 0)
-	if sts != 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi67 GetEdgeSideOne()のテスト
-func TestReversi67(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetEdgeSideOne(0, 0)
-	if sts == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi68 GetEdgeSideTwo()のテスト
-func TestReversi68(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetEdgeSideTwo(0, 0)
-	if sts == 0 {
-		t.Errorf("NG")
-	}
-}
-
-// TestReversi69 GetEdgeSideThree()のテスト
-func TestReversi69(t *testing.T) {
-	r := NewReversi(8, 8)
-	sts := r.GetEdgeSideThree(0, 0)
-	if sts == 0 {
-		t.Errorf("NG")
+	for y, row := range []string{
+		"01233210",
+		"11....11",
+		"2.2..2.2",
+		"3......3",
+		"3......3",
+		"2.2..2.2",
+		"11....11",
+		"01233210",
+	} {
+		for x, want := range row {
+			got := '.'
+			for kind, side := range []func(y, x int) int{r.GetEdgeSideZero, r.GetEdgeSideOne, r.GetEdgeSideTwo, r.GetEdgeSideThree} {
+				if side(y, x) == 0 {
+					got = '0' + rune(kind)
+				}
+			}
+			if got != want {
+				t.Errorf("square %d,%d is %c, want %c", y, x, got, want)
+			}
+		}
 	}
 }

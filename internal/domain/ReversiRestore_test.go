@@ -19,15 +19,15 @@ func TestRestoreRejectsInvalidState(t *testing.T) {
 		name   string
 		change func(s *ReversiSetting, board *[]int, turn *int)
 	}{
-		{"invalid setting", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmMode(5) }},
-		{"invalid type", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmType(3) }},
-		{"negative type", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmType(-1) }},
-		{"board does not match the size", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmMasuCnt(6) }},
+		{"invalid setting", func(s *ReversiSetting, _ *[]int, _ *int) { s.Mode = 5 }},
+		{"invalid type", func(s *ReversiSetting, _ *[]int, _ *int) { s.Type = 4 }},
+		{"negative type", func(s *ReversiSetting, _ *[]int, _ *int) { s.Type = -1 }},
+		{"board does not match the size", func(s *ReversiSetting, _ *[]int, _ *int) { s.MasuCnt = 6 }},
 		{"unknown stone", func(_ *ReversiSetting, b *[]int, _ *int) { (*b)[0] = 3 }},
 		{"negative stone", func(_ *ReversiSetting, b *[]int, _ *int) { (*b)[0] = -1 }},
 		{"empty center", func(_ *ReversiSetting, b *[]int, _ *int) { (*b)[27] = REVERSI_STS_NONE }},
 		{"invalid turn", func(_ *ReversiSetting, _ *[]int, turn *int) { *turn = 0 }},
-		{"the CPU's turn", func(s *ReversiSetting, _ *[]int, _ *int) { s.SetmMode(DEF_MODE_ONE) }},
+		{"the CPU's turn", func(s *ReversiSetting, _ *[]int, _ *int) { s.Mode = DEF_MODE_ONE }},
 		{"no legal move", func(_ *ReversiSetting, b *[]int, _ *int) {
 			for i := range *b {
 				(*b)[i] = REVERSI_STS_BLACK
@@ -37,7 +37,7 @@ func TestRestoreRejectsInvalidState(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			setting, board, turn := NewReversiSetting(), startBoard(8), REVERSI_STS_WHITE
-			setting.SetmMode(DEF_MODE_TWO)
+			setting.Mode = DEF_MODE_TWO
 			if _, err := RestoreReversiPlay(setting, board, turn); err != nil {
 				t.Fatalf("valid state: %v", err)
 			}
@@ -60,10 +60,10 @@ func TestRestoreSurvivesUnreachableBoards(t *testing.T) {
 		if i%3 != 0 { // Keep most boards small: large ones are slow to play.
 			size = DEF_MASU_CNT_6_VAL + rng.Intn(4)
 		}
-		setting.SetmMasuCnt(size)
-		setting.SetmMode(rng.Intn(2))
-		setting.SetmType(rng.Intn(3))
-		setting.SetmPlayer(1 + rng.Intn(2))
+		setting.MasuCnt = size
+		setting.Mode = rng.Intn(2)
+		setting.Type = rng.Intn(4)
+		setting.Player = 1 + rng.Intn(2)
 		board, empty := make([]int, size*size), rng.Float64()
 		for square := range board {
 			if rng.Float64() >= empty {
@@ -92,7 +92,7 @@ func TestRestoreSurvivesUnreachableBoards(t *testing.T) {
 
 func TestBoardRoundTrip(t *testing.T) {
 	game := NewReversiPlay()
-	game.Setting.SetmMode(DEF_MODE_TWO)
+	game.Setting.Mode = DEF_MODE_TWO
 	game.Reset()
 	game.Play(2, 4)
 	copied, err := RestoreReversiPlay(game.GetmSetting(), game.Board(), game.GetmCurColor())

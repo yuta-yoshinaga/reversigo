@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"io"
 	"maps"
 	"net/http"
@@ -77,6 +78,22 @@ func TestIndexPageAssetsExist(t *testing.T) {
 			}
 		}
 	}
+
+	var manifest struct {
+		Icons []struct{ Src string }
+	}
+	if err := json.Unmarshal([]byte(fetch("/manifest.json")), &manifest); err != nil || len(manifest.Icons) == 0 {
+		t.Fatalf("manifest.json has %d icons, error %v", len(manifest.Icons), err)
+	}
+	for _, icon := range manifest.Icons {
+		fetch("/" + icon.Src)
+	}
+	// The preview picture needs a whole URL, because other sites load it.
+	picture := regexp.MustCompile(`property="og:image" content="https://reversigo\.onrender\.com(/[^"]+)"`).FindStringSubmatch(page)
+	if picture == nil {
+		t.Fatal("the page has no preview picture")
+	}
+	fetch(picture[1])
 
 	_, menu, found := strings.Cut(fetch("/js/markup.js"), `id="mTheme"`)
 	if !found {

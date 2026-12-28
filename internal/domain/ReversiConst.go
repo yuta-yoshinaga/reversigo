@@ -15,6 +15,11 @@ var DEF_TYPE_NOR int = 1
 // DEF_TYPE_HARD is the strong CPU, which looks ahead.
 var DEF_TYPE_HARD int = 2
 
+// DEF_TYPE_FAIR is the CPU between DEF_TYPE_NOR and DEF_TYPE_HARD, which looks
+// ahead less far than the strong one. It was added last, and the other levels
+// kept their values, because players have records and settings with them.
+var DEF_TYPE_FAIR int = 3
+
 // DEF_ASSIST_OFF is the setting that hides the legal moves.
 var DEF_ASSIST_OFF int = 0
 
@@ -124,9 +129,6 @@ var REVERSI_STS_WHITE int = 2
 // LC_MSG_DRAW_INFO.
 var LC_MSG_DRAW int = 0
 
-// LC_MSG_ERASE is the message that draws one square as empty.
-var LC_MSG_ERASE int = 1
-
 // LC_MSG_DRAW_INFO is the message that draws one square with its legal-move
 // mark.
 var LC_MSG_DRAW_INFO int = 2
@@ -165,9 +167,6 @@ var LC_MSG_CUR_STS int = 11
 
 // LC_MSG_CUR_STS_ERASE is the message that clears the text of LC_MSG_CUR_STS.
 var LC_MSG_CUR_STS_ERASE int = 12
-
-// LC_MSG_MSG_DLG is a message that has no effect.
-var LC_MSG_MSG_DLG int = 13
 
 // LC_MSG_DRAW_ALL_RESET is a message that has no effect.
 var LC_MSG_DRAW_ALL_RESET int = 14

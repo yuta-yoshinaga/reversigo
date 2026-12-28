@@ -26,18 +26,6 @@ async function useOptions(page, options) {
   });
 }
 
-async function finishGame(game, page) {
-  const result = page.locator('.game_msg.result');
-  for (let move = 0; move < 32 && !(await result.count()); move++) {
-    const before = await game.status().textContent();
-    await page.locator('.cell_back_blue, .cell_back_red').first().click();
-    await expect
-      .poll(async () => (await result.count()) > 0 || (await game.status().textContent()) !== before, { intervals: [50] })
-      .toBe(true);
-  }
-  return result;
-}
-
 for (const [name, { form, options }] of Object.entries(VERSIONS)) {
   test.describe(name, () => {
     let legacy;
@@ -45,7 +33,7 @@ for (const [name, { form, options }] of Object.entries(VERSIONS)) {
     test.beforeEach(async ({ game, page, server }) => {
       legacy = new LegacyServer(server.url, form);
       await legacy.start();
-      await useOptions(page, { dialect: 'legacy', features: [], ...options });
+      await useOptions(page, { dialect: 'legacy', ...options });
       game.server = legacy; // The page is opened from here.
     });
 
@@ -85,7 +73,7 @@ test.describe('a server without the newer commands', () => {
   test.beforeEach(async ({ game, page, server }) => {
     legacy = new LegacyServer(server.url, VERSIONS.reversiruby.form);
     await legacy.start();
-    await useOptions(page, { dialect: 'legacy', features: [] });
+    await useOptions(page, { dialect: 'legacy' });
     game.server = legacy;
   });
 
@@ -106,8 +94,7 @@ test.describe('a server without the newer commands', () => {
     test.slow(); // A whole game.
     await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
     await game.expectScore(2, 2);
-    const result = await finishGame(game, page);
-    await expect(result).toContainText('ゲーム終了');
+    const result = await game.finish();
     await expect(result.locator('.close')).toBeVisible();
     await expect(result).not.toContainText('戦績');
     expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
@@ -120,6 +107,12 @@ test.describe('a server without the newer commands', () => {
     await page.locator('.reset').click();
     await game.expectScore(2, 2);
     await expect(page.locator('#resetModal')).toBeHidden();
+  });
+
+  test('offers only the levels these servers know', async ({ game, page }) => {
+    await game.open();
+    await game.openSettings();
+    await expect(page.locator('#mType label')).toHaveText(['弱い', '普通', '強い']);
   });
 
   test('starts a new game after a reload', async ({ game, page }) => {
@@ -142,7 +135,7 @@ test.describe('a server without the newer commands', () => {
     await game.expectScore(4, 1);
     await context.clearCookies({ name: 'reversi-game' });
     await server.restart();
-    await page.locator('.cell_back_blue, .cell_back_red').first().click();
+    await game.playAnywhere();
     await expect.poll(() => game.messages.at(-1)).toContain('対局が切れました');
     await game.expectScore(2, 2);
     await game.play(2, 4);
@@ -159,8 +152,6 @@ test.describe('a server without the newer commands', () => {
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('通信エラー');
     await page.unroute('**/FrontController');
-    // The page ignores moves until the new game is drawn, and its score is the same as before.
-    await page.evaluate(() => curStsMsg(''));
     await game.play(2, 4);
     await expect.poll(() => game.messages.join()).toContain('新しい対局を始めます');
     await expect(page.locator('.game_msg.connection')).toHaveCount(0);
@@ -178,7 +169,7 @@ for (const { missing, buttons, moves, record } of [
   { missing: ['GameResult'], buttons: ['リセット', '設定', '記録', '待った'], moves: 1, record: 0 },
 ]) {
   test(`shows only what works without ${missing}`, async ({ game, page }) => {
-    const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult'].filter((feature) => !missing.includes(feature));
+    const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'].filter((feature) => !missing.includes(feature));
     await useOptions(page, { features });
     await game.open(TWO_PLAYERS);
     await game.expectScore(2, 2);
