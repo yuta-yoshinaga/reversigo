@@ -1,5 +1,15 @@
 const { test, expect, COMMANDS } = require('./fixtures');
 
+test('the player color settings name stones in their labels and inputs', async ({ game, page }) => {
+  await game.open();
+  await game.openSettings();
+  for (const player of [1, 2]) {
+    const name = `プレイヤー${player}の石の色`;
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
+  }
+});
+
 test('applied settings survive a reload', async ({ game, page }) => {
   await game.open();
   await game.expectScore(2, 2);
