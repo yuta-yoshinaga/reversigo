@@ -127,6 +127,15 @@ for c in 'command -v git push' "echo 'see \$(git push)'" $'cat <<\\EOF > n.md\ng
   run_case "allow" "$c" "allow: $c"
 done
 
+# Shapes that a second review found.
+for c in "trap 'git push' EXIT" $'bash <<\'EOF\'\ngit push\nEOF' "echo 'git push' | sh" 'echo "<b>" & git push' '/usr/bin/git push "x' \
+  $'echo $\'\\\\\'\ngit push'; do
+  run_case "deny" "$c" "deny: $c"
+done
+for c in 'git checkout develop &>> log' 'git checkout -qb new develop' $'echo $\'\\\\\'\n# git push later\nls' "grep ';' git push"; do
+  run_case "allow" "$c" "allow: $c"
+done
+
 # Without the shared lexer, only commands that name git are refused.
 mkdir -p alone/.agents/hooks
 cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} alone/.agents/hooks/
