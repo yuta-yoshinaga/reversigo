@@ -182,6 +182,8 @@ for (const { missing, buttons, moves, record } of [
   { missing: ['undo'], buttons: ['リセット', '設定', '記録'], moves: 1, record: 1 },
   { missing: ['Moves'], buttons: ['リセット', '設定', '記録'], moves: 0, record: 1 },
   { missing: ['GameResult'], buttons: ['リセット', '設定', '記録', '待った'], moves: 1, record: 0 },
+  // As reversinodejs uses the page.
+  { missing: ['resume', 'redraw', 'undo', 'Moves', 'Type3'], buttons: ['リセット', '設定', '記録'], moves: 0, record: 1 },
 ]) {
   test(`shows only what works without ${missing}`, async ({ game, page }) => {
     const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'].filter((feature) => !missing.includes(feature));
