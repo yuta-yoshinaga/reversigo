@@ -16,7 +16,7 @@ function kept({ 'content-length': _, ...headers }) {
 // form of the contract. A request in any other form gets a 500.
 class LegacyServer {
   // form: { url, para: 'json' or 'fields', funcs: 'list' or 'object', header: a name that must be sent,
-  //   empty: the callbacks of a reply without events }
+  //   empty: the callbacks of a reply without events, reportsLost: whether a lost game gets a 409 }
   constructor(target, form) {
     this.target = new URL(target);
     this.form = form;
@@ -58,7 +58,12 @@ class LegacyServer {
     for await (const chunk of reply) chunks.push(chunk);
     let content = Buffer.concat(chunks);
     if (isCommand) {
-      // These servers replace a lost game with one whose settings do not fit the
+      if (reply.statusCode === 409 && this.form.reportsLost) {
+        const lost = JSON.stringify({ auth: '', callbacks: this.form.empty });
+        response.writeHead(409, kept(reply.headers)).end(lost);
+        return;
+      }
+      // The other servers replace a lost game with one whose settings do not fit the
       // page. Its stones are elsewhere, so they refuse the moves.
       if (reply.statusCode === 409 && this.commands.at(-1) === 'reversiPlay') {
         const refusal = { Function: 'ViewMsgDlg', Param1: 'エラー', Param2: 'そのマスには置けません。' };

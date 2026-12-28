@@ -45,10 +45,12 @@ reversigo stays the source of the page and keeps serving its own copy. The relea
 
 The work comes in two pull requests. The first only moves code: the document in the browser must stay the same. The second adds `legacy` and `features`, tested through a small proxy that makes this server speak the older form.
 
-## Not decided
+## Decided by the pilot
 
-- **How others refer to a tag:** a CDN, a copy with a check for differences, or a submodule. A pilot with one version decides this. A CDN adds a third party that must be up, and integrity hashes in the host page do not cover theme files chosen later.
-- **Which version is the pilot.** reversiruby is online, but Render builds it from its root `Dockerfile`, which its documentation says can no longer be built. That needs fixing first.
+Added on 2026-12-28. The decision above left two questions open.
+
+- **How others refer to a tag:** with a copy, and a check in CI that the copy equals the release. The alternatives were a CDN and a submodule. A CDN adds a third party that must be up, and integrity hashes in the host page do not cover theme files chosen later.
+- **Which version is the pilot:** reversiruby. It has run the page of v1.6.0 in production since 2026-12-28 ([reversiruby#87](https://github.com/yuta-yoshinaga/reversiruby/pull/87)).
 
 ## Not included
 

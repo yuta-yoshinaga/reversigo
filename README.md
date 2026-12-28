@@ -72,7 +72,7 @@ docker run --rm -p 8080:8080 reversigo
 
 ### ほかの言語の版
 
-同じリバーシを [PHP](https://github.com/yuta-yoshinaga/reversiphp)、[Ruby](https://github.com/yuta-yoshinaga/reversiruby)、[Python](https://github.com/yuta-yoshinaga/ReversiPython) でも作っています。今はそれぞれが自分の画面を持っていますが、このリポジトリの画面は、ほかの版のサーバーでも使えるように作ってあります。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
+同じリバーシを [PHP](https://github.com/yuta-yoshinaga/reversiphp)、[Ruby](https://github.com/yuta-yoshinaga/reversiruby)、[Python](https://github.com/yuta-yoshinaga/ReversiPython) でも作っています。このリポジトリの画面は、ほかの版のサーバーでも使えるように作ってあり、Ruby 版はこの画面を使っています。PHP 版と Python 版は、今は自分の画面を持っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 

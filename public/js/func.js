@@ -193,8 +193,8 @@ function startPage() {
         viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
     }
 
-    // A legacy server does not say that the game is lost. It is when the server refuses a square
-    // that the page shows as legal.
+    // Some legacy servers answer 409 when the game is lost, but others do not report it. With those,
+    // the game is lost when the server refuses a square that the page shows as legal.
     function refusedLegalMove(data, events) {
         return siteOptions.dialect == 'legacy' && data.func == 'reversiPlay' &&
             Number(squareAt(data.y, data.x).data('drawn')[3]) > 0 &&
