@@ -2,7 +2,7 @@
 
 Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby) and [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython). Their pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
 
-The code is not shared. The other versions keep their own pages, which speak the older form described in [Other versions](#other-versions).
+The code is not shared. The other versions serve a copy of a release of this page, and their servers speak the older form described in [Other versions](#other-versions).
 
 ## Request
 
@@ -91,13 +91,13 @@ As of 2026-12-28, from the code of the `develop` branches:
 | Setting names | `Mode` | `mMode` | `mMode` | `mMode` |
 | `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string |
 | Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events |
-| Lost game | 409 | Not reported | 409 | Not reported |
+| Lost game | 409 | 409 | 409 | 409 |
 
 ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`.
 
 ### Using the page of reversigo
 
-The page of reversigo can speak this older form. reversiruby has used it since 2026-12-28: it keeps a copy of a release, and its CI compares the copy with that release. The other two still have pages of their own.
+The page of reversigo can speak this older form. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28: each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
 
 A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
 
@@ -155,6 +155,6 @@ Without a feature the page does the following:
 
 Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.
 
-reversiruby answers `reversiPlay` and `reset` with 409 when the game is lost, and the page starts a new one. reversiphp and ReversiPython do not report it. They answer with a game whose board does not match the page, so they refuse its moves. With `legacy`, the page therefore also takes the refusal of a square it shows as legal as a lost game and starts a new one. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, the other versions also show no hints until the next move.
+All three servers answer `reversiPlay` and `reset` with 409 when the game is lost, and the page starts a new one. A `legacy` server may also not report it, as these did before. The page therefore also takes the refusal of a square it shows as legal as a lost game. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, the other versions also show no hints until the next move.
 
-`e2e/legacy-server.js` imitates the other versions for the browser tests. Of the real ones, only reversiruby has been tried with the page.
+`e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython.

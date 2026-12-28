@@ -8,7 +8,7 @@
 
 **[遊んでみる](https://reversigo.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります）
 
-![対局中の画面](docs/images/board.png)
+<img src="docs/images/board.png" alt="対局中の画面" width="480">
 
 ## できること
 
@@ -20,7 +20,7 @@
 - 棋譜の表示
 - ゲームの速さの変更と、終了アニメーションの切り替え
 - キーボードでの操作。盤の上では矢印キーで動き、Enter で石を置きます
-- 石、盤、枠線の色と、17 種類のテーマの変更
+- 石、マス、枠線の色と、17 種類のテーマの変更
 - 対局の再開。ページを再読み込みしても、サーバーが再起動しても、同じブラウザなら続きから遊べます
 
 設定と戦績はブラウザに保存されます。テーマと色は対局中でも変えられます。ほかの設定を変えると、確認のあとで新しい対局が始まります。
@@ -70,9 +70,13 @@ docker run --rm -p 8080:8080 reversigo
 | [docs/adr/](docs/adr/README.md) | 設計の判断とその理由 |
 | [godoc](https://yuta-yoshinaga.github.io/reversigo/) | Go のコードの説明。`develop` にマージするたびに更新されます |
 
-### ほかの言語の版
+## ほかの言語の版
 
-同じリバーシを [PHP](https://github.com/yuta-yoshinaga/reversiphp)、[Ruby](https://github.com/yuta-yoshinaga/reversiruby)、[Python](https://github.com/yuta-yoshinaga/ReversiPython) でも作っています。このリポジトリの画面は、ほかの版のサーバーでも使えるように作ってあり、Ruby 版はこの画面を使っています。PHP 版と Python 版は、今は自分の画面を持っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
+同じリバーシを、ほかの言語でも作っています。
+
+[Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+
+Ruby、PHP、Python の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 
