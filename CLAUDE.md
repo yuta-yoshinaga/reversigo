@@ -18,7 +18,7 @@ go test ./internal/domain -run '^TestReversi1$'
 (cd e2e && npm ci && npx playwright install chromium webkit && npm test)  # Browser tests; run after editing public/
 golangci-lint run ./...
 goimports -local github.com/yuta-yoshinaga/reversigo -w <file.go>
-for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/
+for t in .claude/hooks/*.test.sh .agents/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/ or .agents/
 PORT=8080 go run ./cmd/server
 ```
 
