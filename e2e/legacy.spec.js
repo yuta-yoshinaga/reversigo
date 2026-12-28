@@ -8,7 +8,7 @@ const VERSIONS = {
     options: { url: 'scripts/Controller/index.php', para: 'fields' },
   },
   reversiruby: {
-    form: { url: '/FrontController', para: 'json', funcs: 'object', empty: {} },
+    form: { url: '/FrontController', para: 'json', funcs: 'object', empty: {}, reportsLost: true },
     options: {},
   },
   ReversiPython: {
@@ -71,7 +71,7 @@ test.describe('a server without the newer commands', () => {
   let legacy;
 
   test.beforeEach(async ({ game, page, server }) => {
-    legacy = new LegacyServer(server.url, VERSIONS.reversiruby.form);
+    legacy = new LegacyServer(server.url, { ...VERSIONS.reversiruby.form, reportsLost: false });
     await legacy.start();
     await useOptions(page, { dialect: 'legacy' });
     game.server = legacy;
@@ -136,6 +136,21 @@ test.describe('a server without the newer commands', () => {
     await context.clearCookies({ name: 'reversi-game' });
     await server.restart();
     await game.playAnywhere();
+    await expect.poll(() => game.messages.at(-1)).toContain('対局が切れました');
+    await game.expectScore(2, 2);
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+  });
+
+  test('starts a new game without hints when the server reports the lost game', async ({ game, server, context }) => {
+    legacy.form = VERSIONS.reversiruby.form;
+    await game.open({ ...TWO_PLAYERS, Assist: 0 });
+    await game.expectScore(2, 2);
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await context.clearCookies({ name: 'reversi-game' });
+    await server.restart();
+    await game.play(2, 3);
     await expect.poll(() => game.messages.at(-1)).toContain('対局が切れました');
     await game.expectScore(2, 2);
     await game.play(2, 4);
