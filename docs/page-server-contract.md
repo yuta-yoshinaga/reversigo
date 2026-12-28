@@ -130,7 +130,7 @@ Then it starts the page with options:
 | `storage` | `go` | The end of the `localStorage` names |
 | `headers` | none | Headers for each command, such as a CSRF token |
 | `para` | `json` | `json` sends the settings as a JSON string, `fields` as form fields |
-| `dialect` | `current` | `legacy` uses the reply names and setting names of the other versions, and accepts `funcs` as a list or an object |
+| `dialect` | `current` | `legacy` uses the reply names and setting names of the older form, and accepts `funcs` as a list or an object |
 | `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `Moves`, `GameResult` and `Type3` |
 
 For ReversiPython, for example:
