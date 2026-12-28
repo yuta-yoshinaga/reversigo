@@ -79,7 +79,7 @@ The server keeps the game in the session, and also in a cookie that the page doe
 
 ## Other versions
 
-As of 2026-12-27, from the code of the `develop` branches:
+As of 2026-12-28, from the code of the `develop` branches:
 
 | | reversigo | reversiphp | reversiruby | ReversiPython |
 |---|---|---|---|---|
@@ -91,12 +91,15 @@ As of 2026-12-27, from the code of the `develop` branches:
 | Setting names | `Mode` | `mMode` | `mMode` | `mMode` |
 | `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string |
 | Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events |
+| Lost game | 409 | Not reported | 409 | Not reported |
 
 ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`.
 
 ### Using the page of reversigo
 
-The page of reversigo can speak this older form. A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
+The page of reversigo can speak this older form. reversiruby has used it since 2026-12-28: it keeps a copy of a release, and its CI compares the copy with that release. The other two still have pages of their own.
+
+A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
 
 The host page loads these files in this order. The scripts come after the element that receives the page, or run after it was parsed:
 
@@ -115,6 +118,8 @@ The host page loads these files in this order. The scripts come after the elemen
 | `js/func.js` | `Reversi.start` |
 
 The page loads `css/theme/<Theme>/bootstrap.min.css` itself, and most of these themes load a font from Google. The host page also needs what `public/index.html` has in its `<head>`: `lang="ja"`, the `viewport` for phones, and `color-scheme`, without which Safari inverts the white stones in dark mode. The icons, `manifest.json` and the `og:` tags belong to the site, not to the page.
+
+Before a site replaces its old page with this one, it must make browsers check the files: either put `Cache-Control: no-cache` into production first, and give the browsers of recent players time to receive it, or add a hash to the file names. Otherwise a browser may combine an old `func.js` with the new host page. The page then stays blank, even after a reload.
 
 Then it starts the page with options:
 
@@ -150,6 +155,6 @@ Without a feature the page does the following:
 
 Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.
 
-These servers do not report a lost session. They answer with a game whose board does not match the page, so they refuse its moves. With `legacy`, the page takes the refusal of a square it shows as legal as a lost game and starts a new one. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, these servers also show no hints until the next move.
+reversiruby answers `reversiPlay` and `reset` with 409 when the game is lost, and the page starts a new one. reversiphp and ReversiPython do not report it. They answer with a game whose board does not match the page, so they refuse its moves. With `legacy`, the page therefore also takes the refusal of a square it shows as legal as a lost game and starts a new one. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, the other versions also show no hints until the next move.
 
-`e2e/legacy-server.js` imitates them for the browser tests; the page has not been tried with the real ones.
+`e2e/legacy-server.js` imitates the other versions for the browser tests. Of the real ones, only reversiruby has been tried with the page.
