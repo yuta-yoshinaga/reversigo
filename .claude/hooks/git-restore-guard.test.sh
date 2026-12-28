@@ -144,6 +144,36 @@ run pass 'ANSI quoted commit message with escaped quote' "git commit -m \$'don\\
 run pass 'checkout pipeline with merged stderr' 'git checkout develop 2>&1 | tail -3'
 run pass 'checkout value flag is not force' 'git checkout -bfix'
 
+# Shapes that a review of the shared lexer found.
+run block 'redirect attached to the path'    'git restore README.md>/dev/null'
+run block 'redirect attached to the word before' 'git restore README.md>log 2>&1'
+run block 'bash -c'                          "bash -c 'git restore README.md'"
+run block 'sh -c with checkout'              "sh -c 'git checkout -- README.md'"
+run block 'bash with several flags'          "bash -euo pipefail -c 'git restore README.md'"
+run block 'bash -c inside bash -c'           "bash -c \"bash -c 'git restore README.md'\""
+run block 'eval'                             "eval 'git restore README.md'"
+run block 'quoted command substitution'      'out="$(git restore README.md 2>&1)"'
+run block 'quotes inside a substitution'     'out="$(git -C "." restore README.md)"'
+run block 'quoted backticks'                 'out="`git restore README.md`"'
+run block 'plain backticks'                  'echo `git restore README.md`'
+run block 'sudo with an option'              'sudo -u me git restore README.md'
+run block 'env with an option'               'env -i A=1 git restore README.md'
+run block 'nice'                             'nice -n 5 git restore README.md'
+run block 'parentheses that close together'  '(cd docs && echo $(ls)); git restore README.md'
+run block 'source that holds an S'           'git restore -sSTABLE README.md'
+run block 'repeated -C'                      'git -C docs -C .. restore README.md'
+run block 'long force flag'                  'git checkout --force HEAD'
+run block 'substitution before a cd'         'x="$(git restore README.md)"; cd docs'
+run pass  'single quotes do not substitute'  "echo 'see \$(git restore README.md)'"
+run pass  'staged with a source'             'git restore -S -s HEAD README.md'
+run pass  'looking for a command'            'command -v git restore README.md'
+run pass  'shell script file'                'bash restore.sh git restore README.md'
+run pass  'message from a heredoc'           $'git commit -m "$(cat <<\'EOF\'\ngit restore README.md\nEOF\n)"'
+run pass  'heredoc with an escaped marker'   $'cat <<\\EOF > n.md\ngit restore README.md\nEOF'
+run pass  'heredoc with tabs'                $'cat <<-EOF\n\tgit restore README.md\n\tEOF'
+run block 'after a heredoc with tabs'        $'cat <<-EOF\n\tx\n\tEOF\ngit restore README.md'
+run pass  'path that is a redirect target'   'git restore clean.txt > README.md'
+
 # Commands aimed at another repository must be denied without running its
 # fsmonitor or clean filter, even though those hooks run during ordinary status.
 OTHER="$TMP/other-repo"
@@ -191,6 +221,8 @@ cd "$TMP" || exit 1
 rmdir "$OUTSIDE"
 # Nothing in the working tree is at stake here, so another repository is fine.
 run pass 'checkout a commit in another repo' "git -C '$OTHER' checkout HEAD"
+git -C "$OTHER" update-ref refs/remotes/origin/feature HEAD
+run pass 'switch to a remote branch in another repo' "git -C '$OTHER' checkout feature"
 run pass 'unstage in another repo' "git -C '$OTHER' restore --staged f.txt"
 if [ -e "$TMP/fsmonitor-mark" ] || [ -e "$TMP/clean-mark" ]; then
   echo '  FAIL  another-repo guard ran configured Git programs'
