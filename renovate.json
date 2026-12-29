@@ -44,7 +44,7 @@
     },
     {
       "description": "This registry gives no release dates, so waiting for an age would hold its updates forever",
-      "matchDepNames": ["gcr.io/distroless/static-debian12"],
+      "matchDepNames": ["gcr.io/distroless/static-debian13"],
       "minimumReleaseAge": null
     },
     {
