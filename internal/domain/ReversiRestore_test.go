@@ -106,3 +106,52 @@ func TestBoardRoundTrip(t *testing.T) {
 		t.Errorf("restoring recorded %d events, want none", len(copied.Events))
 	}
 }
+
+func TestContinue(t *testing.T) {
+	newGame := func() *ReversiPlay {
+		game := NewReversiPlay()
+		game.Setting.Mode = DEF_MODE_TWO
+		game.Setting.GameSpd = DEF_GAME_SPD_FAST
+		game.Reset()
+		game.Play(2, 4)
+		game.TakeEvents()
+		return game
+	}
+
+	game := newGame()
+	setting := *game.Setting
+	// The delays follow from the speed, whatever the page sends.
+	setting.Assist, setting.GameSpd, setting.EndAnim = DEF_ASSIST_OFF, DEF_GAME_SPD_SLOW, DEF_END_ANIM_OFF
+	if !game.Continue(&setting) {
+		t.Fatal("the game does not continue with other hints, speed and end animation")
+	}
+	want := setting
+	want.PlayCpuInterVal, want.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL2, DEF_GAME_SPD_SLOW_VAL
+	want.EndDrawInterVal = endDrawInterval(DEF_GAME_SPD_SLOW_END, setting.MasuCnt)
+	if *game.Setting != want {
+		t.Errorf("setting = %+v, want %+v", *game.Setting, want)
+	}
+	if len(game.Moves()) != 1 || len(game.TakeEvents()) == 0 {
+		t.Error("the game was not drawn with its move")
+	}
+
+	refuse := func(name string, game *ReversiPlay, change func(*ReversiSetting)) {
+		before := *game.Setting
+		setting := before
+		setting.Assist = DEF_ASSIST_OFF
+		change(&setting)
+		if game.Continue(&setting) {
+			t.Errorf("%s: the game continues", name)
+		}
+		if *game.Setting != before || len(game.TakeEvents()) != 0 {
+			t.Errorf("%s: a refused setting changed the game", name)
+		}
+	}
+	refuse("mode", newGame(), func(s *ReversiSetting) { s.Mode = DEF_MODE_ONE })
+	refuse("type", newGame(), func(s *ReversiSetting) { s.Type = DEF_TYPE_HARD })
+	refuse("player", newGame(), func(s *ReversiSetting) { s.Player = REVERSI_STS_WHITE })
+	refuse("size", newGame(), func(s *ReversiSetting) { s.MasuCnt = 10 })
+	ended := newGame()
+	ended.GameEndSts = 1
+	refuse("ended", ended, func(*ReversiSetting) {})
+}

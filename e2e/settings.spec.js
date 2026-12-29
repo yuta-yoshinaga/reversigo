@@ -96,11 +96,11 @@ test.describe('changing how the game is played', () => {
 
   test('starts a new game at once when no move was made', async ({ game, page }) => {
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await game.apply();
     await game.expectScore(2, 2);
     expect(game.commands).toEqual(['resume', 'setSetting']);
-    expect((await saved(page)).Assist).toBe(0);
+    expect((await saved(page)).Type).toBe(0);
   });
 
   test('a double click on a small phone does not answer the question', async ({ game, page }) => {
@@ -110,7 +110,7 @@ test.describe('changing how the game is played', () => {
     await game.expectScore(4, 1);
     game.commands.length = 0;
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await page.locator('#appMenuModal .apply').dblclick();
     await expect(page.getByRole('button', { name: '新しく始める' })).toBeEnabled();
     await expect(page.locator('#appMenuModal')).toBeVisible();
@@ -127,7 +127,7 @@ test.describe('changing how the game is played', () => {
     await page.unroute(COMMANDS);
     game.commands.length = 0;
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await page.locator('#appMenuModal .apply').click();
     await page.getByRole('button', { name: '設定に戻る' }).click();
     await page.keyboard.press('Escape');
@@ -146,7 +146,7 @@ test.describe('changing how the game is played', () => {
     game.commands.length = 0;
     const dialog = page.locator('#appMenuModal');
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await game.choose('mTheme', 'Darkly');
     await dialog.locator('.apply').click();
     const back = page.getByRole('button', { name: '設定に戻る' });
@@ -154,7 +154,7 @@ test.describe('changing how the game is played', () => {
     expect(await saved(page)).toEqual(before);
     // Going back keeps the choices, and closing the dialog drops them.
     await back.click();
-    await expect(game.chosen('mAssist')).toHaveValue('0');
+    await expect(game.chosen('mType')).toHaveValue('0');
     await dialog.locator('.apply').click();
     await expect(back).toBeVisible();
     await page.keyboard.press('Escape');
@@ -166,15 +166,126 @@ test.describe('changing how the game is played', () => {
     // The next time, the dialog starts with the settings again.
     await game.openSettings();
     await expect(back).toBeHidden();
-    await expect(game.chosen('mAssist')).toHaveValue('1');
-    await game.choose('mAssist', '0');
+    await expect(game.chosen('mType')).toHaveValue('1');
+    await game.choose('mType', '0');
     await dialog.locator('.apply').click();
     await page.getByRole('button', { name: '新しく始める' }).click();
     await expect(dialog).toBeHidden();
     await game.expectScore(2, 2);
-    expect((await saved(page)).Assist).toBe(0);
+    expect((await saved(page)).Type).toBe(0);
     await page.reload();
     await game.expectScore(2, 2);
+  });
+});
+
+test.describe('changing hints, speed and end animation during a game', () => {
+  const hints = (page) => page.locator('.cell_back_blue, .cell_back_red');
+
+  test('keeps the game, also after a reload', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await expect(hints(page)).toHaveCount(3);
+    const stones = await game.stones();
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.choose('mGameSpd', '2');
+    await game.choose('mEndAnim', '0');
+    await game.apply(); // No question.
+    await expect(hints(page)).toHaveCount(0);
+    await game.expectScore(4, 1);
+    expect(game.commands).toEqual(['resume']);
+    await page.reload();
+    await game.expectScore(4, 1);
+    expect(await game.stones()).toBe(stones);
+    await expect(hints(page)).toHaveCount(0);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    await expect(hints(page)).toHaveCount(0);
+    // The server keeps them too: after a restart it has only its cookie.
+    await game.server.restart();
+    await game.play(2, 6);
+    await game.idle();
+    await expect(hints(page)).toHaveCount(0);
+    expect(game.commands).toEqual(['resume', 'resume', 'reversiPlay', 'reversiPlay']);
+  });
+
+  test('waits until the CPU has answered', async ({ game, page }) => {
+    await game.open({ speed: 'slow' });
+    await game.expectScore(2, 2);
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    // Apply as soon as the player's stone is drawn. The CPU waits for a second after it.
+    const busy = await page.evaluate(async () => {
+      const square = document.querySelector('.square-wrapper[data-y="2"][data-x="4"]');
+      square.click();
+      while (!square.querySelector('.stone_black')) await new Promise((resolve) => setTimeout(resolve, 5));
+      const before = document.querySelector('.reversi_field').dataset.busy;
+      document.querySelector('#appMenuModal .apply').click();
+      return before;
+    });
+    expect(busy).toBe('true');
+    expect(game.commands).toEqual(['resume', 'reversiPlay']);
+    await expect.poll(() => game.commands).toEqual(['resume', 'reversiPlay', 'resume']);
+    await game.expectScore(3, 3);
+    await expect(hints(page)).toHaveCount(0);
+  });
+
+  test('is made up for when the connection fails', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await page.route(COMMANDS, (route) => route.abort());
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.play(2, 5); // Connects again and applies the settings.
+    await expect(hints(page)).toHaveCount(0);
+    await game.expectScore(4, 1);
+    expect(game.commands).toEqual(['resume']);
+    await expect(page.locator('.game_msg.connection')).toHaveCount(0);
+  });
+
+  test('first draws a board whose reply was lost', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.expectScore(2, 2);
+    // The server plays the move, but the page does not learn it.
+    await page.route(COMMANDS, async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await game.play(2, 4);
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    expect(game.commands).toEqual([]);
+    await game.play(0, 0);
+    await expect.poll(() => game.commands).toEqual(['redraw', 'resume']);
+    await game.expectScore(4, 1);
+    await expect(hints(page)).toHaveCount(0);
+  });
+
+  test('leaves the result alone', async ({ game, page }) => {
+    test.slow(); // A whole game.
+    await game.open({ Mode: 1, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+    await game.expectScore(2, 2);
+    const result = await game.finish();
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    await expect(result).toBeVisible();
+    await result.locator('.again').click();
+    await game.expectScore(2, 2);
+    expect(game.commands).toEqual(['setSetting']);
+    await expect(hints(page)).toHaveCount(0);
   });
 });
 
@@ -215,8 +326,8 @@ test.describe('saved settings that are damaged', () => {
     await page.goto(game.server.url);
   }
 
-  const DEFAULTS = { Mode: 0, Type: 2, Player: 1, Assist: 1, GameSpd: 1, EndAnim: 1, MasuCntMenu: 1, MasuCnt: 8, PlayCpuInterVal: 500,
-    PlayDrawInterVal: 50, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Cerulean', PlayerColor1: '#000000', PlayerColor2: '#ffffff',
+  const DEFAULTS = { Mode: 0, Type: 1, Player: 1, Assist: 1, GameSpd: 1, EndAnim: 1, MasuCntMenu: 1, MasuCnt: 8, PlayCpuInterVal: 500,
+    PlayDrawInterVal: 50, EndDrawInterVal: 46, EndInterVal: 500, Theme: 'Cerulean', PlayerColor1: '#000000', PlayerColor2: '#ffffff',
     BackGroundColor: '#00ff00', BorderColor: '#000000' };
 
   // sentSettings loads the page and returns the settings that it sends.
@@ -256,9 +367,31 @@ test.describe('saved settings that are damaged', () => {
 
   test('keeps every value that the dialog can store', async ({ game, page }) => {
     const chosen = { Mode: 1, Type: 3, Player: 2, Assist: 0, GameSpd: 2, EndAnim: 0, MasuCntMenu: 0, MasuCnt: 6, PlayCpuInterVal: 1000,
-      PlayDrawInterVal: 100, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Yeti', PlayerColor1: '#111111', PlayerColor2: '#ff0000',
+      PlayDrawInterVal: 100, EndDrawInterVal: 166, EndInterVal: 500, Theme: 'Yeti', PlayerColor1: '#111111', PlayerColor2: '#ff0000',
       BackGroundColor: '#222222', BorderColor: '#333333' };
     expect(await sentSettings(game, page, JSON.stringify(chosen))).toEqual(chosen);
     await expect(page.locator('.square-wrapper')).toHaveCount(36);
   });
 });
+
+test('a first visit plays black against the normal CPU', async ({ game, page }) => {
+  const request = page.waitForRequest(COMMANDS);
+  await page.goto(game.server.url);
+  const sent = JSON.parse(new URLSearchParams((await request).postData()).get('para'));
+  expect([sent.Mode, sent.Type, sent.Player]).toEqual([0, 1, 1]);
+  await game.openSettings();
+  await expect(page.getByRole('radiogroup', { name: '先手・後手' }).locator('label')).toHaveText(['先手', '後手']);
+  await expect(game.chosen('mType')).toHaveValue('1');
+  await expect(game.chosen('mPlayer')).toHaveValue('1');
+});
+
+for (const [GameSpd, limit] of [[0, 1000], [1, 3000], [2, 6000]]) {
+  test(`the end animation of speed ${GameSpd} takes at most ${limit} ms on every board`, async ({ game, page }) => {
+    await page.goto(game.server.url);
+    for (const MasuCntMenu of [0, 1, 2, 3, 4, 5]) {
+      const { EndDrawInterVal, MasuCnt } = await page.evaluate((s) => savedSetting(JSON.stringify(s)), { GameSpd, MasuCntMenu });
+      expect(EndDrawInterVal).toBeGreaterThan(0);
+      expect(EndDrawInterVal * MasuCnt * MasuCnt).toBeLessThanOrEqual(limit);
+    }
+  });
+}

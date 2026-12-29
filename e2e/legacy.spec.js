@@ -177,6 +177,22 @@ test.describe('a server without the newer commands', () => {
   });
 });
 
+const ALL_FEATURES = ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'];
+
+test('without changeSettings, other hints need a new game', async ({ game, page }) => {
+  await useOptions(page, { features: ALL_FEATURES.filter((feature) => feature !== 'changeSettings') });
+  await game.open(TWO_PLAYERS);
+  await game.play(2, 4);
+  await game.expectScore(4, 1);
+  await game.openSettings();
+  await game.choose('mAssist', '0');
+  await page.locator('#appMenuModal .apply').click();
+  await expect(page.locator('#appMenuModal')).toHaveClass(/asking/);
+  await page.locator('#appMenuModal .start').click();
+  await game.expectScore(2, 2);
+  expect(game.commands).toEqual(['resume', 'reversiPlay', 'setSetting']);
+});
+
 // Each feature can be missing on its own.
 for (const { missing, buttons, moves, record } of [
   { missing: ['undo'], buttons: ['リセット', '設定', '記録'], moves: 1, record: 1 },
@@ -186,7 +202,7 @@ for (const { missing, buttons, moves, record } of [
   { missing: ['resume', 'redraw', 'undo', 'Moves', 'Type3'], buttons: ['リセット', '設定', '記録'], moves: 0, record: 1 },
 ]) {
   test(`shows only what works without ${missing}`, async ({ game, page }) => {
-    const features = ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'].filter((feature) => !missing.includes(feature));
+    const features = ALL_FEATURES.filter((feature) => !missing.includes(feature));
     await useOptions(page, { features });
     await game.open(TWO_PLAYERS);
     await game.expectScore(2, 2);

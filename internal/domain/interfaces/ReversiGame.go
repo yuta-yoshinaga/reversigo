@@ -9,8 +9,9 @@ type ReversiGame interface {
 	GetmSetting() *domain.ReversiSetting
 	// Reset restores the game to its initial state.
 	Reset()
-	// CanContinue reports whether the game is unfinished and is played with setting.
-	CanContinue(setting *domain.ReversiSetting) bool
+	// Continue records events that draw the current game with setting. It reports
+	// false and changes nothing if the game has ended or setting belongs to another game.
+	Continue(setting *domain.ReversiSetting) bool
 	// Redraw records events that draw the whole board without changing the game.
 	Redraw()
 	// Play makes a move at the given board coordinates.

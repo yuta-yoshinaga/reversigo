@@ -23,7 +23,7 @@
 - 石、マス、枠線の色と、17 種類のテーマの変更
 - 対局の再開。ページを再読み込みしても、サーバーが再起動しても、同じブラウザなら続きから遊べます
 
-設定と戦績はブラウザに保存されます。テーマと色は対局中でも変えられます。ほかの設定を変えると、確認のあとで新しい対局が始まります。
+設定と戦績はブラウザに保存されます。アシストモード、ゲームスピード、ゲーム終了アニメ、テーマ、色は、対局を続けたまま変えられます。ほかの設定を変えると、確認のあとで新しい対局が始まります。
 
 ## 動かし方
 
@@ -76,7 +76,7 @@ docker run --rm -p 8080:8080 reversigo
 
 [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
 
-Ruby、PHP、Python、Node.js の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
+Ruby、PHP、Python、Java、Node.js の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 

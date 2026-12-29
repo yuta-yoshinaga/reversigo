@@ -21,11 +21,19 @@ func (r *ReversiPlay) Board() []int {
 // then replaced the board, so the game can no longer be continued.
 func (r *ReversiPlay) Ended() bool { return r.GameEndSts != 0 }
 
-// CanContinue reports whether the game is unfinished and is played with setting.
-func (r *ReversiPlay) CanContinue(setting *ReversiSetting) bool {
+// Continue draws the current game with setting. It reports false and changes
+// nothing if the game has ended, or if setting belongs to another game: another
+// opponent, color or board size. The hints, the speed and the end animation can
+// change during a game.
+func (r *ReversiPlay) Continue(setting *ReversiSetting) bool {
 	s := r.Setting
-	return !r.Ended() && s.Mode == setting.Mode && s.Type == setting.Type && s.Player == setting.Player &&
-		s.Assist == setting.Assist && s.GameSpd == setting.GameSpd && s.EndAnim == setting.EndAnim && s.MasuCnt == setting.MasuCnt
+	if r.Ended() || s.Mode != setting.Mode || s.Type != setting.Type || s.Player != setting.Player || s.MasuCnt != setting.MasuCnt {
+		return false
+	}
+	s.Copy(setting)
+	r.applyGameSpd()
+	r.Redraw()
+	return true
 }
 
 // RestoreReversiPlay rebuilds an unfinished game from its setting, its board as
