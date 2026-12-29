@@ -12,7 +12,7 @@ const event = (func, ...params) => ({ func, ...Object.fromEntries(params.map((va
 const draw = (stones) => stones.map(([y, x, sts]) => event('DrawSingle', y, x, sts, 0, 0));
 const startEvents = (turn = 'プレイヤー1の番です ') => [...draw(START), event('Moves', '', ''), event('CurColMsg', turn), event('CurStsMsg', SCORE)];
 
-// open starts the page for four players. answer(command) returns the events of a reply.
+// open starts the page for four players, without stored settings if settings is null. answer(command) returns the events of a reply.
 async function open(game, page, answer, settings = {}) {
   const sent = [];
   await page.route((url) => url.pathname === '/', async (route) => {
@@ -26,7 +26,8 @@ async function open(game, page, answer, settings = {}) {
     sent.push({ func: form.get('func'), para: JSON.parse(form.get('para')) });
     return route.fulfill({ json: { auth: '[SUCCESS]', callbacks: { funcs: answer(form.get('func')) } } });
   });
-  await game.open({ speed: 'fast', ...settings });
+  if (settings) await game.open({ speed: 'fast', ...settings });
+  else await page.goto(game.server.url); // game.open would store settings first
   await game.idle();
   return sent;
 }
@@ -96,6 +97,8 @@ test('a stone that changes hands gets the new color, and an erased one none', as
   await expect(stone(1, 2)).toHaveCSS('background-color', COLORS[3]);
   await expect(stone(1, 5)).toHaveCSS('background-color', COLORS[0]);
   await expect(stone(1, 6)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(stone(1, 1)).toHaveClass('content stone_blue');
+  await expect(stone(1, 6)).toHaveClass('content');
   const listed = page.locator('#recordModal .moves .stone');
   expect(await listed.evaluateAll((all) => all.map((e) => e.style.backgroundColor))).toEqual([COLORS[0], COLORS[2], COLORS[3]]);
 });
@@ -118,5 +121,47 @@ for (const [winner, text] of [[3, '1勝 0敗 0分'], [1, '0勝 1敗 0分'], [0, 
     await open(game, page, () => replies.shift(), { Player: 3 });
     await game.play(2, 4);
     await expect(page.locator('.game_msg.result')).toContainText(`戦績 普通: ${text}`);
+  });
+}
+
+test('a first visit stores and sends the colors of all players', async ({ game, page }) => {
+  const sent = await open(game, page, () => startEvents(), null);
+  const colors = { PlayerColor1: '#000000', PlayerColor2: '#ffffff', PlayerColor3: '#0000ff', PlayerColor4: '#ff0000' };
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('appSetting-go')))).toMatchObject(colors);
+  expect(sent[0].para).toMatchObject(Object.fromEntries(Object.entries(colors).map(([name, color]) => [`m${name}`, color])));
+});
+
+test('the defaults button brings back the colors of all players', async ({ game, page }) => {
+  await open(game, page, () => startEvents(), { PlayerColor3: '#00ffff', PlayerColor4: '#ffff00' });
+  await game.openSettings();
+  await expect(page.locator('#mPlayerColor3 input')).toHaveValue('#00ffff');
+  await page.locator('#appMenuModal .btn-warning').click();
+  await expect(page.locator('#mPlayerColor3 input')).toHaveValue('#0000ff');
+  await expect(page.locator('#mPlayerColor4 input')).toHaveValue('#ff0000');
+});
+
+for (const [name, viewport] of Object.entries({
+  'small phone': { width: 320, height: 568 },
+  phone: { width: 375, height: 812 },
+  'small phone on its side': { width: 568, height: 320 },
+  'phone on its side': { width: 844, height: 390 },
+  desktop: { width: 1280, height: 720 },
+})) {
+  test(`the scores of four players fit a ${name}`, async ({ game, page }) => {
+    await page.setViewportSize(viewport);
+    const score = 'プレイヤー1 = 100 プレイヤー2 = 100 プレイヤー3 = 100 プレイヤー4 = 100'; // the longest, on 20x20
+    await open(game, page, () => [...startEvents(), event('CurStsMsg', score)]);
+    await expect(game.status()).toHaveText(score);
+    const overflow = await page.evaluate(() => {
+      const { scrollWidth, scrollHeight } = document.documentElement;
+      return [scrollWidth - innerWidth, scrollHeight - innerHeight];
+    });
+    expect(overflow).toEqual([0, 0]);
+    const boxes = await page.locator('.cur_sts_msg .stone, .game_buttons .btn').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(8);
+    for (const box of boxes) {
+      expect(box.right).toBeLessThanOrEqual(viewport.width);
+      expect(box.bottom).toBeLessThanOrEqual(viewport.height);
+    }
   });
 }

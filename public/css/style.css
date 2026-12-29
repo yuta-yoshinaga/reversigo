@@ -158,6 +158,12 @@ body{
     white-space: nowrap;
 }
 
+.cur_sts_msg.four_players {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 12px;
+}
+
 .game_buttons {
     display: flex;
     gap: 12px;

@@ -737,7 +737,7 @@ function set_theme(theme) {
 function set_masu_size_squer() {
     var devHeight = $(window).height();
     var devWidth = $(window).width();
-    var messageHeight = 100; // the texts and buttons below the board
+    var messageHeight = siteOptions.players == 4 ? 120 : 100; // the texts and buttons below the board
     var sideMargin = 10;
     var masuSize;
     var viewSize;
@@ -834,7 +834,9 @@ function viewMsgDlg(title, msg, duration) {
 function showPlayers(ele, text) {
     ele.empty().append(text.split(new RegExp('(?=プレイヤー[' + players().join('') + '])')).map(function(part) {
         var player = part.match(/^プレイヤー([1-4])/);
-        return player ? [stoneOf(player[1])[0], document.createTextNode(part)] : document.createTextNode(part);
+        if (!player) return document.createTextNode(part);
+        var shown = [stoneOf(player[1])[0], document.createTextNode(part)];
+        return siteOptions.players == 4 ? $('<span><\/span>').append(shown)[0] : shown;
     }).flat());
 }
 
@@ -998,4 +1000,6 @@ function curColMsg(text) {
 
 function curStsMsg(text) {
     showPlayers($('.cur_sts_msg'), text);
+    // Four scores are too long for one line on a phone.
+    if (siteOptions.players == 4) $('.cur_sts_msg').addClass('four_players');
 }
