@@ -68,3 +68,5 @@ Added on 2026-12-28. The decision above left two questions open.
 - The page has options that reversigo itself does not use. Tests must cover them, or they count as dead code.
 - Without a pilot, the second pull request has no user. If no other version will follow, stop after the first.
 - A change to the options or the contract can break other versions once they update their tag.
+
+Added on 2026-12-30. The four-color version uses this page through an option instead of keeping a separate page, so improvements need to be made in one place. This server does not use four players; `e2e/four-players.spec.js` checks that option instead.

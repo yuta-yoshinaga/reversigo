@@ -130,6 +130,7 @@ Then it starts the page with options:
 
 | Option | Default | Meaning |
 |---|---|---|
+| `players` | 2 | 4 for the [four-color game](#four-players) |
 | `url` | `./FrontController` | Where commands are sent |
 | `assets` | `./` | The directory that contains `css/theme/` |
 | `storage` | `go` | The end of the `localStorage` names |
@@ -170,5 +171,9 @@ Without a feature the page does the following:
 Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.
 
 All of these servers answer with 409 when the game is lost, and the page starts a new one. A `legacy` server may also not report it, as the servers of the older form did before. The page therefore also takes the refusal of a square it shows as legal as a lost game. With the hints off it cannot notice this, and the player has to reset.
+
+#### Four players
+
+reversi4colorjava plays with four colors and starts the page with `players: 4`. Then the numbers go on where this document names black and white: 3 is blue and 4 is red in `Player`, in the stone of `DrawSingle`, in `Moves` and in the winner of `GameResult`. `Mode` 1 means four players, the page also sends `PlayerColor3` and `PlayerColor4`, and a game starts with 16 stones. This server does not know these values.
 
 `e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium. reversiphp, reversiruby and ReversiAspDotNetCore name the same features as ReversiPython except `changeSettings`, because their `resume` starts a new game when these settings differ. reversijava names none.
