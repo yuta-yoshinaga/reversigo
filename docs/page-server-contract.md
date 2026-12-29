@@ -86,16 +86,17 @@ As of 2026-12-29, from the code of the `develop` branches:
 | | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava |
 |---|---|---|---|---|---|---|
 | URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
-| Commands | All six | `setSetting`, `reset`, `reversiPlay` | Same as PHP | Same as PHP | Same as PHP | Same as PHP |
-| Events | All eight | `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait` | Same as PHP | Same as PHP | Those of PHP and `GameResult` | Same as PHP |
+| Commands | All six | All six | All but `undo` | All six | `setSetting`, `reset`, `reversiPlay` | Same as Node.js |
+| Events | All eight | All eight | All but `Moves` and `GameResult` | All eight | All but `LastMove` and `Moves` | All but `LastMove`, `Moves` and `GameResult` |
+| `resume` with another `Assist`, `GameSpd` or `EndAnim` | Continues the game | Starts a new game | Starts a new game | Starts a new game | No `resume` | No `resume` |
 | Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP |
 | `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events |
 | Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` |
 | `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string |
-| Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list |
-| Lost game | 409 | 409 | 409 | 409 | 409 | 409 |
+| Unknown command | 200 with an empty list | 400 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list |
+| Lost game: 409 for | `reversiPlay`, `reset`, `redraw`, `undo` | Same as reversigo | `reversiPlay`, `reset`, `redraw` | Same as reversigo | `reversiPlay`, `reset` | `reversiPlay`, `reset` |
 
-ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversinodejs answers a command from a page of another site with 403.
+ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversiphp and reversinodejs answer a command from a page of another site with 403.
 
 ### Using the page of reversigo
 
@@ -142,6 +143,7 @@ For ReversiPython, for example:
 ```js
 Reversi.start('#reversi', {
     assets: '/static/reversi/', storage: 'python', dialect: 'legacy',
+    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'],
     headers: { 'X-CSRFToken': token }
 });
 ```
@@ -167,6 +169,6 @@ Without a feature the page does the following:
 
 Without `Moves` and `GameResult` there is no record button. A server that does not send `LastMove` needs no option: the page then marks no square.
 
-All of these servers answer `reversiPlay` and `reset` with 409 when the game is lost, and the page starts a new one. A `legacy` server may also not report it, as the servers of the older form did before. The page therefore also takes the refusal of a square it shows as legal as a lost game. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, the `legacy` servers also show no hints until the next move.
+All of these servers answer with 409 when the game is lost, and the page starts a new one. A `legacy` server may also not report it, as the servers of the older form did before. The page therefore also takes the refusal of a square it shows as legal as a lost game. With the hints off it cannot notice this, and the player has to reset.
 
-`e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium. reversijava starts it with `storage: 'java', dialect: 'legacy', features: []`.
+`e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium. reversiphp names the same features as ReversiPython, reversiruby names `resume` and `redraw`, and reversijava names none. None of them names `changeSettings`, because none of these servers can change the settings of a running game.
