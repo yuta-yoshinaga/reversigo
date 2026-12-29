@@ -232,6 +232,33 @@ land 'land does not merge while a check is pending' 1 0 GH_MODE=pending
 land 'land does not merge when the site is down' 1 0 LIVE=down
 land 'land reports a page that broke' 1 1 LIVE=broken
 
+# verify-deploy.sh with a fake site, and commits that change the site or only a document.
+site=$TMP/site
+git init -q "$site"
+commit_site() {
+  mkdir -p "$site/$(dirname "$1")"
+  echo "$2" > "$site/$1"
+  git -C "$site" add -- "$1"
+  git -C "$site" -c user.name=t -c user.email=t@example.invalid commit -qm "$1"
+  git -C "$site" rev-parse HEAD
+}
+old=$(commit_site public/index.html one)
+docs=$(commit_site README.md two)
+new=$(commit_site internal/web/web.go three)
+mkdir "$TMP/sitebin"
+printf '#!/usr/bin/env bash\necho "$RUNS"\n' > "$TMP/sitebin/curl"
+chmod +x "$TMP/sitebin/curl"
+verify() { # name, exit code, running commit, wanted commit, expected output
+  check "$1" "$2" env -C "$site" PATH="$TMP/sitebin:$PATH" RUNS="$3" bash "$ROOT/scripts/verify-deploy.sh" https://site.invalid "$4" 0
+  if grep -Fq -- "$5" "$TMP/case.out"; then echo "ok - $1: output"; PASS=$((PASS+1)); else echo "FAIL - $1: no '$5' in the output"; FAIL=$((FAIL+1)); fi
+}
+verify 'verify-deploy accepts the commit itself' 0 "$new" "$new" "runs $new"
+verify 'verify-deploy accepts an older commit with the same site' 0 "$old" "$docs" 'no deploy was needed'
+verify 'verify-deploy refuses an older commit with another site' 1 "$docs" "$new" "want $new"
+verify 'verify-deploy refuses a build without a commit' 1 unknown "$new" "runs 'unknown'"
+verify 'verify-deploy refuses a commit it cannot find' 1 2222222222222222222222222222222222222222 "$new" "want $new"
+verify 'verify-deploy refuses to compare with a commit it cannot find' 1 "$new" 3333333333333333333333333333333333333333 "runs '$new'"
+
 mutate="$repo/.claude/skills/mutation-proof/scripts/mutate.sh"
 printf 'const state = "ORIGINAL"\n' > "$TMP/sample.go"
 check 'mutation PROVEN' 0 bash "$mutate" "$TMP/sample.go" ORIGINAL MUTATED -- bash -c 'if grep -q MUTATED "$1"; then echo "--- FAIL: TestMutation"; exit 1; fi' _ "$TMP/sample.go"
