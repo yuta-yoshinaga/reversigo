@@ -96,11 +96,11 @@ test.describe('changing how the game is played', () => {
 
   test('starts a new game at once when no move was made', async ({ game, page }) => {
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await game.apply();
     await game.expectScore(2, 2);
     expect(game.commands).toEqual(['resume', 'setSetting']);
-    expect((await saved(page)).Assist).toBe(0);
+    expect((await saved(page)).Type).toBe(0);
   });
 
   test('a double click on a small phone does not answer the question', async ({ game, page }) => {
@@ -110,7 +110,7 @@ test.describe('changing how the game is played', () => {
     await game.expectScore(4, 1);
     game.commands.length = 0;
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await page.locator('#appMenuModal .apply').dblclick();
     await expect(page.getByRole('button', { name: '新しく始める' })).toBeEnabled();
     await expect(page.locator('#appMenuModal')).toBeVisible();
@@ -127,7 +127,7 @@ test.describe('changing how the game is played', () => {
     await page.unroute(COMMANDS);
     game.commands.length = 0;
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await page.locator('#appMenuModal .apply').click();
     await page.getByRole('button', { name: '設定に戻る' }).click();
     await page.keyboard.press('Escape');
@@ -146,7 +146,7 @@ test.describe('changing how the game is played', () => {
     game.commands.length = 0;
     const dialog = page.locator('#appMenuModal');
     await game.openSettings();
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     await game.choose('mTheme', 'Darkly');
     await dialog.locator('.apply').click();
     const back = page.getByRole('button', { name: '設定に戻る' });
@@ -154,7 +154,7 @@ test.describe('changing how the game is played', () => {
     expect(await saved(page)).toEqual(before);
     // Going back keeps the choices, and closing the dialog drops them.
     await back.click();
-    await expect(game.chosen('mAssist')).toHaveValue('0');
+    await expect(game.chosen('mType')).toHaveValue('0');
     await dialog.locator('.apply').click();
     await expect(back).toBeVisible();
     await page.keyboard.press('Escape');
@@ -166,15 +166,126 @@ test.describe('changing how the game is played', () => {
     // The next time, the dialog starts with the settings again.
     await game.openSettings();
     await expect(back).toBeHidden();
-    await expect(game.chosen('mAssist')).toHaveValue('1');
-    await game.choose('mAssist', '0');
+    await expect(game.chosen('mType')).toHaveValue('1');
+    await game.choose('mType', '0');
     await dialog.locator('.apply').click();
     await page.getByRole('button', { name: '新しく始める' }).click();
     await expect(dialog).toBeHidden();
     await game.expectScore(2, 2);
-    expect((await saved(page)).Assist).toBe(0);
+    expect((await saved(page)).Type).toBe(0);
     await page.reload();
     await game.expectScore(2, 2);
+  });
+});
+
+test.describe('changing hints, speed and end animation during a game', () => {
+  const hints = (page) => page.locator('.cell_back_blue, .cell_back_red');
+
+  test('keeps the game, also after a reload', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await expect(hints(page)).toHaveCount(3);
+    const stones = await game.stones();
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.choose('mGameSpd', '2');
+    await game.choose('mEndAnim', '0');
+    await game.apply(); // No question.
+    await expect(hints(page)).toHaveCount(0);
+    await game.expectScore(4, 1);
+    expect(game.commands).toEqual(['resume']);
+    await page.reload();
+    await game.expectScore(4, 1);
+    expect(await game.stones()).toBe(stones);
+    await expect(hints(page)).toHaveCount(0);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    await expect(hints(page)).toHaveCount(0);
+    // The server keeps them too: after a restart it has only its cookie.
+    await game.server.restart();
+    await game.play(2, 6);
+    await game.idle();
+    await expect(hints(page)).toHaveCount(0);
+    expect(game.commands).toEqual(['resume', 'resume', 'reversiPlay', 'reversiPlay']);
+  });
+
+  test('waits until the CPU has answered', async ({ game, page }) => {
+    await game.open({ speed: 'slow' });
+    await game.expectScore(2, 2);
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    // Apply as soon as the player's stone is drawn. The CPU waits for a second after it.
+    const busy = await page.evaluate(async () => {
+      const square = document.querySelector('.square-wrapper[data-y="2"][data-x="4"]');
+      square.click();
+      while (!square.querySelector('.stone_black')) await new Promise((resolve) => setTimeout(resolve, 5));
+      const before = document.querySelector('.reversi_field').dataset.busy;
+      document.querySelector('#appMenuModal .apply').click();
+      return before;
+    });
+    expect(busy).toBe('true');
+    expect(game.commands).toEqual(['resume', 'reversiPlay']);
+    await expect.poll(() => game.commands).toEqual(['resume', 'reversiPlay', 'resume']);
+    await game.expectScore(3, 3);
+    await expect(hints(page)).toHaveCount(0);
+  });
+
+  test('is made up for when the connection fails', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await page.route(COMMANDS, (route) => route.abort());
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.play(2, 5); // Connects again and applies the settings.
+    await expect(hints(page)).toHaveCount(0);
+    await game.expectScore(4, 1);
+    expect(game.commands).toEqual(['resume']);
+    await expect(page.locator('.game_msg.connection')).toHaveCount(0);
+  });
+
+  test('first draws a board whose reply was lost', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.expectScore(2, 2);
+    // The server plays the move, but the page does not learn it.
+    await page.route(COMMANDS, async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await game.play(2, 4);
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await page.unroute(COMMANDS);
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    expect(game.commands).toEqual([]);
+    await game.play(0, 0);
+    await expect.poll(() => game.commands).toEqual(['redraw', 'resume']);
+    await game.expectScore(4, 1);
+    await expect(hints(page)).toHaveCount(0);
+  });
+
+  test('leaves the result alone', async ({ game, page }) => {
+    test.slow(); // A whole game.
+    await game.open({ Mode: 1, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+    await game.expectScore(2, 2);
+    const result = await game.finish();
+    game.commands.length = 0;
+    await game.openSettings();
+    await game.choose('mAssist', '0');
+    await game.apply();
+    await expect(result).toBeVisible();
+    await result.locator('.again').click();
+    await game.expectScore(2, 2);
+    expect(game.commands).toEqual(['setSetting']);
+    await expect(hints(page)).toHaveCount(0);
   });
 });
 

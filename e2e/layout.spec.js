@@ -110,7 +110,7 @@ for (const [name, viewport] of Object.entries({
     await game.expectScore(4, 1);
     await game.openSettings();
     await expect(page.locator('#appMenuModal .apply')).toBeInViewport({ ratio: 1 });
-    await game.choose('mAssist', '0');
+    await game.choose('mType', '0');
     // Playwright scrolls to what it clicks, so click where the button is.
     const box = await page.locator('#appMenuModal .apply').boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

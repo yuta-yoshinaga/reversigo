@@ -11,7 +11,7 @@ The page sends every command as a form with `POST /FrontController`. The field `
 | `func` | Other fields | Effect |
 |---|---|---|
 | `setSetting` | `para` | Starts a new game with these settings |
-| `resume` | `para` | Draws the current game if it is unfinished and its settings match, and otherwise acts like `setSetting` |
+| `resume` | `para` | Draws the current game with these settings if it is unfinished and can continue with them, and otherwise acts like `setSetting` |
 | `reset` | | Starts a new game with the settings of the current one |
 | `reversiPlay` | `y`, `x` | Places a stone; against the CPU, the reply includes the CPU's moves |
 | `undo` | | Takes back the last move, or against the CPU the player's last move and the answers to it. After the end it only draws the game |
@@ -19,7 +19,7 @@ The page sends every command as a form with `POST /FrontController`. The field `
 
 `y` is the row and `x` the column. Both start at 0 in the upper left corner.
 
-`resume` compares `Mode`, `Type`, `Player`, `Assist`, `GameSpd`, `EndAnim` and `MasuCnt`.
+A game can continue if `Mode`, `Type`, `Player` and `MasuCnt` are the same. `resume` changes the other settings of the game, so the page also sends it when the player changes `Assist`, `GameSpd` or `EndAnim` during a game.
 
 ### Settings
 
@@ -74,6 +74,8 @@ Pages stay open while a new server is deployed. Therefore the reply only grows: 
 | 404 | Not a `POST` | |
 
 After a connection error the page does not know whether its move was played. It sends `redraw` before the next move.
+
+A game can be open in two tabs. If the `Moves` in the reply to a move do not continue the list of the page, another tab has played. The same is true if the stored settings name another opponent, color or board size. The page then takes the stored settings, sends `redraw` and tells the player. It does not count a result that arrives this way, because the other tab has counted it.
 
 The server keeps the game in the session, and also in a cookie that the page does not read. See [ADR-0002](adr/0002-game-cookie.md).
 
@@ -133,7 +135,7 @@ Then it starts the page with options:
 | `headers` | none | Headers for each command, such as a CSRF token |
 | `para` | `json` | `json` sends the settings as a JSON string, `fields` as form fields |
 | `dialect` | `current` | `legacy` uses the reply names and setting names of the older form, and accepts `funcs` as a list or an object |
-| `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `Moves`, `GameResult` and `Type3` |
+| `features` | all, none with `legacy` | What the server knows, of `resume`, `redraw`, `undo`, `changeSettings`, `Moves`, `GameResult` and `Type3` |
 
 For ReversiPython, for example:
 
@@ -156,6 +158,8 @@ Without a feature the page does the following:
 |---|---|
 | `resume` | Starts with `setSetting`, so a reload starts a new game |
 | `redraw` | Starts a new game after a lost reply, and tells the player |
+| `changeSettings`: `resume` changes `Assist`, `GameSpd` and `EndAnim` of the current game | Starts a new game when the player changes them, after a question |
+| `redraw` or `Moves` | Does not notice that another tab has played |
 | `undo` or `Moves` | Has no undo button |
 | `Moves` | Has no move list |
 | `Type3` | Does not offer the fairly strong CPU |
