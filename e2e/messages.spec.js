@@ -77,6 +77,25 @@ test('messages of one reply do not replace each other', async ({ game, page }) =
   await expect(messages(page)).toHaveCount(0);
 });
 
+test('the result offers another game', async ({ game, page }) => {
+  await game.open({ Type: 0 });
+  await game.expectScore(2, 2);
+  await answer(page, RESULT(1));
+  await game.play(2, 4);
+  await game.idle();
+  await page.unroute(COMMANDS);
+  game.commands.length = 0;
+  const again = page.locator('.game_msg.result').getByRole('button', { name: 'もう一度' });
+  await again.focus();
+  await page.keyboard.press('Enter');
+  await game.expectScore(2, 2);
+  await expect(messages(page)).toHaveCount(0);
+  await expect(page.locator('#resetModal')).toBeHidden();
+  expect(game.commands).toEqual(['setSetting']);
+  // The keyboard goes on at the last square, because the button is gone.
+  await expect(game.square(2, 4)).toBeFocused();
+});
+
 test('a new game after the result starts without a question', async ({ game, page }) => {
   await game.open({ Mode: 1, speed: 'fast' });
   await game.expectScore(2, 2);

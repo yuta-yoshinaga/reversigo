@@ -128,7 +128,7 @@ func (r ReversiSetting) GetmEndInterVal() int {
 // Reset restores the default settings.
 func (r *ReversiSetting) Reset() {
 	r.Mode = DEF_MODE_ONE
-	r.Type = DEF_TYPE_HARD
+	r.Type = DEF_TYPE_NOR
 	r.Player = REVERSI_STS_BLACK
 	r.Assist = DEF_ASSIST_ON
 	r.GameSpd = DEF_GAME_SPD_MID
@@ -137,7 +137,7 @@ func (r *ReversiSetting) Reset() {
 	r.MasuCnt = DEF_MASU_CNT_8_VAL
 	r.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2
 	r.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL
-	r.EndDrawInterVal = 100
+	r.EndDrawInterVal = endDrawInterval(DEF_GAME_SPD_MID_END, r.MasuCnt)
 	r.EndInterVal = 500
 	r.PlayerColor1 = "#000000"
 	r.PlayerColor2 = "#FFFFFF"

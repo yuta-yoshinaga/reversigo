@@ -53,6 +53,16 @@ var DEF_GAME_SPD_MID_VAL2 int = 500
 // DEF_GAME_SPD_SLOW_VAL2 is the PlayCpuInterVal of the slow speed.
 var DEF_GAME_SPD_SLOW_VAL2 int = 1000
 
+// DEF_GAME_SPD_FAST_END is the longest time for sorting the stones after the end
+// at the fast speed, in milliseconds.
+var DEF_GAME_SPD_FAST_END int = 1000
+
+// DEF_GAME_SPD_MID_END is like DEF_GAME_SPD_FAST_END for the normal speed.
+var DEF_GAME_SPD_MID_END int = 3000
+
+// DEF_GAME_SPD_SLOW_END is like DEF_GAME_SPD_FAST_END for the slow speed.
+var DEF_GAME_SPD_SLOW_END int = 6000
+
 // DEF_END_ANIM_OFF is the setting that skips the end animation.
 var DEF_END_ANIM_OFF int = 0
 

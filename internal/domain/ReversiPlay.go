@@ -661,14 +661,22 @@ func (r *ReversiPlay) sendLastMove() {
 
 // applyGameSpd sets the intervals that belong to the selected game speed.
 func (r *ReversiPlay) applyGameSpd() {
+	end := DEF_GAME_SPD_SLOW_END
 	if r.Setting.GetmGameSpd() == DEF_GAME_SPD_FAST {
 		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_FAST_VAL)
 		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_FAST_VAL2)
+		end = DEF_GAME_SPD_FAST_END
 	} else if r.Setting.GetmGameSpd() == DEF_GAME_SPD_MID {
 		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_MID_VAL)
 		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_MID_VAL2)
+		end = DEF_GAME_SPD_MID_END
 	} else {
 		r.Setting.SetmPlayDrawInterVal(DEF_GAME_SPD_SLOW_VAL)
 		r.Setting.SetmPlayCpuInterVal(DEF_GAME_SPD_SLOW_VAL2)
 	}
+	r.Setting.EndDrawInterVal = endDrawInterval(end, r.Setting.GetmMasuCnt())
 }
+
+// endDrawInterval returns the delay between the steps of the end animation. It
+// takes at most one step for each square, so it ends within total milliseconds.
+func endDrawInterval(total, size int) int { return total / (size * size) }

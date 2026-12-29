@@ -258,6 +258,9 @@ function startPage() {
     showRecord();
     $('.game_msgs').on('click', '.close', function() {
         $(this).parent().remove();
+    }).on('click', '.again', function() {
+        $('.square-wrapper[tabindex="0"]').focus(); // the button goes away
+        newGame();
     });
     appInit();
     startGame();
@@ -493,15 +496,19 @@ function savedSetting(text) {
 
 // setDerived sets the values that follow from the game speed and the entry for the board size.
 function setDerived(setting) {
+    var endAnimation;
     if (setting.GameSpd == DEF_GAME_SPD_FAST) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
+        endAnimation = DEF_GAME_SPD_FAST_END;
     } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
+        endAnimation = DEF_GAME_SPD_MID_END;
     } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
+        endAnimation = DEF_GAME_SPD_SLOW_END;
     }
     if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
         setting.MasuCnt = DEF_MASU_CNT_6_VAL;
@@ -516,6 +523,8 @@ function setDerived(setting) {
     } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
         setting.MasuCnt = DEF_MASU_CNT_16_VAL;
     }
+    // At most one step for each square, so that a large board does not take longer.
+    setting.EndDrawInterVal = Math.floor(endAnimation / (setting.MasuCnt * setting.MasuCnt));
 }
 
 // playSettings returns the settings that affect the game, so not the theme and the colors.
@@ -561,7 +570,7 @@ function set_masu_size_squer() {
 // placeMessages shows messages in the free space below or beside the board, or over the board when
 // both are too small.
 function placeMessages(below, beside) {
-    var isBelow = below >= 135;
+    var isBelow = below >= 150;
     var isBeside = !isBelow && beside >= 200;
     $('.game_msgs').toggleClass('below', isBelow).toggleClass('beside', isBeside).css({
         height: isBelow ? below : '',
@@ -717,7 +726,7 @@ function showResult(title, msg, result) {
     var level = Number(result.Param3);
     if (Number(result.Param2) && RECORD_LEVELS[level]) msg += '\n戦績 ' + recordText(level);
     $('.game_msg.result').remove();
-    viewMsgDlg(title, msg, 0).addClass('result');
+    viewMsgDlg(title, msg, 0).addClass('result').prepend('<button type="button" class="btn btn-primary btn-sm again">もう一度<\/button>');
 }
 
 function recordText(level) {
