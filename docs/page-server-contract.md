@@ -1,6 +1,6 @@
 # Contract between the page and the server
 
-Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython) and [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs). Their pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
+Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython), [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs) and [reversijava](https://github.com/yuta-yoshinaga/reversijava). Their pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
 
 The code is not shared. The other versions serve a copy of a release of this page. reversinodejs speaks the form described here, without some of the commands and events, and the others speak an older form. See [Other versions](#other-versions).
 
@@ -81,23 +81,23 @@ The server keeps the game in the session, and also in a cookie that the page doe
 
 As of 2026-12-29, from the code of the `develop` branches:
 
-| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs |
-|---|---|---|---|---|---|
-| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` |
-| Commands | All six | `setSetting`, `reset`, `reversiPlay` | Same as PHP | Same as PHP | Same as PHP |
-| Events | All eight | `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait` | Same as PHP | Same as PHP | Those of PHP and `GameResult` |
-| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo |
-| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List |
-| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` |
-| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string |
-| Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events | 200 with an empty list |
-| Lost game | 409 | 409 | 409 | 409 | 409 |
+| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava |
+|---|---|---|---|---|---|---|
+| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
+| Commands | All six | `setSetting`, `reset`, `reversiPlay` | Same as PHP | Same as PHP | Same as PHP | Same as PHP |
+| Events | All eight | `ViewMsgDlg`, `DrawSingle`, `CurColMsg`, `CurStsMsg`, `Wait` | Same as PHP | Same as PHP | Those of PHP and `GameResult` | Same as PHP |
+| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP |
+| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events |
+| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` |
+| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string |
+| Unknown command | 200 with an empty list | 200 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list |
+| Lost game | 409 | 409 | 409 | 409 | 409 | 409 |
 
 ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversinodejs answers a command from a page of another site with 403.
 
 ### Using the page of reversigo
 
-The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, and reversinodejs since 2026-12-29. Each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
+The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, and reversinodejs and reversijava since 2026-12-29. Each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
 
 A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
 
@@ -119,7 +119,9 @@ The host page loads these files in this order. The scripts come after the elemen
 
 The page loads `css/theme/<Theme>/bootstrap.min.css` itself, and most of these themes load a font from Google. The host page also needs what `public/index.html` has in its `<head>`: `lang="ja"`, the `viewport` for phones, and `color-scheme`, without which Safari inverts the white stones in dark mode. The icons, `manifest.json` and the `og:` tags belong to the site, not to the page.
 
-Before a site replaces its old page with this one, it must make browsers check the files: either put `Cache-Control: no-cache` into production first, and give the browsers of recent players time to receive it, or add a hash to the file names. Otherwise a browser may combine an old `func.js` with the new host page. The page then stays blank, even after a reload.
+Before a site replaces its old page with this one, it must make browsers check the files: either put `Cache-Control: no-cache` into production first, and give the browsers of recent players time to receive it, or load them from new addresses, with a hash in the file names or the version behind them, such as `./js/func.js?v=v1.7.2`. Otherwise a browser may combine an old `func.js` with the new host page. The page then stays blank, even after a reload.
+
+The check needs an `ETag` or `Last-Modified` that changes with the file. Some servers make the `ETag` from the size and the time of the file, and some builds give every file the same fixed time. Then a new file of the same size looks unchanged, and browsers keep the old one. reversijava had this problem and now puts the time of the build into its files.
 
 Then it starts the page with options:
 
@@ -163,4 +165,4 @@ Without `Moves` and `GameResult` there is no record button. A server that does n
 
 All of these servers answer `reversiPlay` and `reset` with 409 when the game is lost, and the page starts a new one. A `legacy` server may also not report it, as the servers of the older form did before. The page therefore also takes the refusal of a square it shows as legal as a lost game. With the hints off it cannot notice this, and the player has to reset. After a pass in a two-player game, the `legacy` servers also show no hints until the next move.
 
-`e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium.
+`e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium. reversijava starts it with `storage: 'java', dialect: 'legacy', features: []`.
