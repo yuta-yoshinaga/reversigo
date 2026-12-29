@@ -19,6 +19,7 @@ go test ./internal/domain -run '^TestReversi1$'
 golangci-lint run ./...
 goimports -local github.com/yuta-yoshinaga/reversigo -w <file.go>
 for t in .claude/hooks/*.test.sh .agents/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/ or .agents/
+bash scripts/shared-hooks.sh check  # Compare the shared hooks with their source
 PORT=8080 go run ./cmd/server
 ```
 
@@ -49,11 +50,15 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 ## Git workflow
 
 - `develop` is the default branch and the target for pull requests.
-- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`. A deploy ends the server sessions, and unfinished games continue from their cookie. `scripts/verify-deploy.sh <url> <sha>` checks which commit a site really runs, and `scripts/land.sh` merges and checks in one step; Render's own status is not proof.
+- Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`, when a commit changes a file of the site. The list of these paths is in `scripts/verify-deploy.sh` and in the build filter of both Render services: when the build needs a new path, add it in all three places, or a change to it is never deployed. A deploy ends the server sessions, and unfinished games continue from their cookie. `scripts/verify-deploy.sh <url> <sha>` checks that a site really runs the files of a commit, and `scripts/land.sh` merges and checks in one step; Render's own status is not proof.
 - A push to `develop` also publishes the Go documentation at https://yuta-yoshinaga.github.io/reversigo/ (`.github/workflows/godoc.yml`).
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - Renovate (`renovate.json`) opens the dependency updates every Monday, and Dependabot only the security fixes. A person merges both. No check on a pull request tries the "release actions" group.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
+
+## Shared hooks
+
+The files in `.claude/hooks/shared-hooks.manifest` are exact copies from go_trumpcards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in go_trumpcards, then run `bash scripts/shared-hooks.sh sync <SHA>` here with a commit of its `develop` and read the diff. Checks that only this repository needs go into a hook of their own, such as `go-format-guard.sh`. See [shared-hooks.md](https://github.com/yuta-yoshinaga/go_trumpcards/blob/develop/docs/shared-hooks.md).
 
 ## Commit message format
 
