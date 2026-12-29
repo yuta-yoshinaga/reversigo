@@ -180,3 +180,145 @@ test('a finished game shows the result and is not continued', async ({ game, pag
   await page.reload();
   await game.expectScore(2, 2);
 });
+
+test.describe('a game in two tabs', () => {
+  // other opens the same game in a second tab.
+  async function other(game, page) {
+    const second = new game.constructor(await page.context().newPage(), game.server);
+    await second.page.goto(game.server.url);
+    return second;
+  }
+
+  test('a refused move shows what the other tab has played', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.expectScore(2, 2);
+    const second = await other(game, page);
+    await second.expectScore(2, 2);
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await second.play(2, 4); // Taken now.
+    await second.expectScore(4, 1);
+    await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+    expect(await second.stones()).toBe(await game.stones());
+    expect(second.errors).toEqual([]);
+  });
+
+  test('an accepted move does too', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.expectScore(2, 2);
+    const second = await other(game, page);
+    await second.expectScore(2, 2);
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    await second.play(3, 5); // Legal in both positions.
+    await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+    await second.idle();
+    await game.page.reload();
+    await game.idle();
+    expect(await second.stones()).toBe(await game.stones());
+  });
+
+  test('an undo of a move from the other tab is explained', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    const second = await other(game, page);
+    await second.expectScore(4, 1);
+    await game.undo();
+    await game.expectScore(2, 2);
+    await game.play(3, 5);
+    await game.play(2, 5);
+    await game.idle();
+    await second.undo();
+    await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+    await second.expectScore(4, 1);
+  });
+
+  // B has a game on 8x8, and then A starts one on 10x10.
+  async function largerGame(game, page) {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    const second = await other(game, page);
+    await second.expectScore(4, 1);
+    await game.openSettings();
+    await game.choose('mMasuCntMenu', '2');
+    await page.locator('#appMenuModal .apply').click();
+    await page.locator('#appMenuModal .start:enabled').click();
+    await game.expectScore(2, 2);
+    return second;
+  }
+
+  for (const [name, act] of Object.entries({
+    'a move': (tab) => tab.play(3, 5),
+    'an undo': (tab) => tab.undo(),
+  })) {
+    test(`${name} shows a game with another board size`, async ({ game, page }) => {
+      const second = await largerGame(game, page);
+      await act(second);
+      await expect(second.page.locator('.square-wrapper')).toHaveCount(100);
+      await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+      await second.expectScore(2, 2);
+      expect(await second.stones()).toBe(await game.stones());
+      expect(second.commands.at(-1)).toBe('redraw');
+    });
+  }
+
+  test('changing the hints in an old tab keeps the new game', async ({ game, page }) => {
+    const second = await largerGame(game, page);
+    await game.play(3, 5);
+    await game.expectScore(4, 1);
+    await second.openSettings();
+    await second.choose('mAssist', '0');
+    await second.apply();
+    await expect(second.page.locator('.square-wrapper')).toHaveCount(100);
+    await expect.poll(() => second.commands.slice(-2)).toEqual(['redraw', 'resume']);
+    await second.expectScore(4, 1);
+    await expect(second.page.locator('.cell_back_blue, .cell_back_red')).toHaveCount(0);
+    expect(await second.stones()).toBe(await game.stones());
+  });
+
+  test('a tab that starts its own game brings the other one along', async ({ game, page }) => {
+    const second = await largerGame(game, page);
+    await second.reset();
+    await second.expectScore(2, 2);
+    await game.play(3, 5);
+    await expect(page.locator('.square-wrapper')).toHaveCount(64);
+    await second.play(2, 4);
+    await second.expectScore(4, 1);
+  });
+
+  test('a lost reply does not count the result of the other tab', async ({ game, page }) => {
+    test.slow(); // A whole game.
+    await game.open({ Type: 0, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+    await game.expectScore(2, 2);
+    const second = await other(game, page);
+    await second.expectScore(2, 2);
+    await second.page.route('**/FrontController', (route) => route.abort());
+    await second.playAnywhere();
+    await expect(second.page.locator('.game_msg.connection')).toBeVisible();
+    await second.page.unroute('**/FrontController');
+    await game.finish();
+    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    expect(counted).not.toBeNull();
+    await second.square(0, 0).click();
+    await expect(second.page.locator('.game_msg.result')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+  });
+
+  test('counts a game only in the tab where it ended', async ({ game, page }) => {
+    test.slow(); // A whole game.
+    await game.open({ Type: 0, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+    await game.expectScore(2, 2);
+    const second = await other(game, page);
+    await second.expectScore(2, 2);
+    await game.finish();
+    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    expect(counted).not.toBeNull();
+    await second.page.locator('.cell_back_blue, .cell_back_red').first().click();
+    await expect(second.page.locator('.game_msg.result')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+  });
+});

@@ -22,8 +22,8 @@ func (g *fakeGame) GetmSetting() *domain.ReversiSetting {
 
 func (g *fakeGame) Reset() { g.calls = append(g.calls, "reset") }
 
-func (g *fakeGame) CanContinue(*domain.ReversiSetting) bool {
-	g.calls = append(g.calls, "can continue")
+func (g *fakeGame) Continue(*domain.ReversiSetting) bool {
+	g.calls = append(g.calls, "continue")
 	return g.canContinue
 }
 
@@ -103,9 +103,11 @@ func TestInteractorInvalidSettingDoesNotTouchGame(t *testing.T) {
 	i := NewReversiInteractor(g, p)
 	s := domain.NewReversiSetting()
 	s.MasuCnt = 21
-	response, err := i.SetSetting(s)
-	if err == nil || response != "" {
-		t.Fatalf("SetSetting()=(%q,%v), want empty response and error", response, err)
+	for name, command := range map[string]func(*domain.ReversiSetting) (string, error){"SetSetting": i.SetSetting, "Resume": i.Resume} {
+		response, err := command(s)
+		if err == nil || response != "" {
+			t.Fatalf("%s()=(%q,%v), want empty response and error", name, response, err)
+		}
 	}
 	if len(g.calls) != 0 || *g.setting != original || len(p.calls) != 0 {
 		t.Fatalf("invalid setting touched dependencies: game calls=%v presenter calls=%v", g.calls, p.calls)
@@ -116,7 +118,7 @@ func TestInteractorResume(t *testing.T) {
 	for _, tc := range []struct {
 		canContinue bool
 		want        []string
-	}{{true, []string{"can continue", "redraw", "take"}}, {false, []string{"can continue", "setting", "reset", "take"}}} {
+	}{{true, []string{"continue", "take"}}, {false, []string{"continue", "setting", "reset", "take"}}} {
 		g := &fakeGame{setting: domain.NewReversiSetting(), canContinue: tc.canContinue}
 		if got, err := NewReversiInteractor(g, &fakePresenter{}).Resume(domain.NewReversiSetting()); got != "ok" || err != nil {
 			t.Fatalf("Resume() = (%q, %v), want ok", got, err)

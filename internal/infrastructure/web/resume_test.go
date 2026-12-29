@@ -117,7 +117,22 @@ func TestResume(t *testing.T) {
 		if got := send(t, client, move(2, 5)); strings.Contains(got, illegalMoveMessage) {
 			t.Errorf("restart=%v: white's reply was rejected after resume", restarts)
 		}
-		// The page draws the board from its own settings, so other settings need a new game.
+		// The hints, the speed and the end animation change without a new game, and the cookie keeps them.
+		quiet := func(s *domain.ReversiSetting) {
+			two(s)
+			s.Assist, s.GameSpd, s.EndAnim = domain.DEF_ASSIST_OFF, domain.DEF_GAME_SPD_SLOW, domain.DEF_END_ANIM_OFF
+		}
+		want := send(t, client, settingForm(t, "resume", quiet))
+		// The reply draws each square twice. The second time shows whether it is marked.
+		legal := want[strings.LastIndex(want, `"DrawSingle","Param1":"2","Param2":"6"`):]
+		if !strings.Contains(want, `"Moves","Param1":"1e3 2f3"`) || !strings.HasPrefix(legal, `"DrawSingle","Param1":"2","Param2":"6","Param3":"0","Param4":"0"`) {
+			t.Errorf("restart=%v: resume without hints lost the game or drew hints", restarts)
+		}
+		restart(t, client)
+		if got := send(t, client, url.Values{"func": {"redraw"}}); got != want {
+			t.Errorf("restart=%v: the changed settings are lost after a restart", restarts)
+		}
+		// The page draws the board from its own settings, so another board needs a new game.
 		larger := func(s *domain.ReversiSetting) { two(s); s.MasuCnt = 10 }
 		if got, want := send(t, client, settingForm(t, "resume", larger)), send(t, client, settingForm(t, "setSetting", larger)); got != want {
 			t.Errorf("restart=%v: resume with another board size did not start a new game", restarts)
@@ -177,7 +192,7 @@ func TestGameCookieKeepsEverySetting(t *testing.T) {
 		if got, want := *restored.GetmSetting(), *original.GetmSetting(); got != want {
 			t.Errorf("%s: restored setting = %+v, want %+v", name, got, want)
 		}
-		if !restored.CanContinue(setting) {
+		if !restored.Continue(setting) {
 			t.Errorf("%s: the game cannot continue with its own setting", name)
 		}
 		for otherName, other := range changes {
@@ -186,8 +201,11 @@ func TestGameCookieKeepsEverySetting(t *testing.T) {
 			}
 			different := domain.NewReversiSetting()
 			other(different)
-			if restored.CanContinue(different) {
-				t.Errorf("a game with %q changed continues with the setting for %q", name, otherName)
+			// The game goes on if only the hints, the speed or the end animation differ.
+			want := setting.Mode == different.Mode && setting.Type == different.Type &&
+				setting.Player == different.Player && setting.MasuCnt == different.MasuCnt
+			if got := restored.Continue(different); got != want {
+				t.Errorf("a game with %q changed: Continue with the setting for %q = %v, want %v", name, otherName, got, want)
 			}
 		}
 	}

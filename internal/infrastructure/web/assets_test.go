@@ -127,7 +127,7 @@ func TestStorageKeys(t *testing.T) {
 	for _, match := range call.FindAllStringSubmatch(string(body), -1) {
 		counts[match[1]+" "+match[2]]++
 	}
-	want := map[string]int{"getItem appSetting-": 1, "setItem appSetting-": 2, "getItem record-": 1, "setItem record-": 1, "removeItem record-": 1}
+	want := map[string]int{"getItem appSetting-": 1, "setItem appSetting-": 1, "getItem record-": 1, "setItem record-": 1, "removeItem record-": 1}
 	if !maps.Equal(counts, want) {
 		t.Errorf("storage calls = %v, want %v", counts, want)
 	}
