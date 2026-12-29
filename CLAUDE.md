@@ -19,6 +19,7 @@ go test ./internal/domain -run '^TestReversi1$'
 golangci-lint run ./...
 goimports -local github.com/yuta-yoshinaga/reversigo -w <file.go>
 for t in .claude/hooks/*.test.sh .agents/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done  # Run after editing .claude/ or .agents/
+bash scripts/shared-hooks.sh check  # Compare the shared hooks with their source
 PORT=8080 go run ./cmd/server
 ```
 
@@ -54,6 +55,10 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - Renovate (`renovate.json`) opens the dependency updates every Monday, and Dependabot only the security fixes. A person merges both. No check on a pull request tries the "release actions" group.
 - PR merge and push require an explicit instruction from the user in that session. Merging to `master` deploys production and creates a Release, so confirm that separately.
+
+## Shared hooks
+
+The files in `.claude/hooks/shared-hooks.manifest` are exact copies from go_trumpcards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in go_trumpcards, then run `bash scripts/shared-hooks.sh sync <SHA>` here with a commit of its `develop` and read the diff. Checks that only this repository needs go into a hook of their own, such as `go-format-guard.sh`. See [shared-hooks.md](https://github.com/yuta-yoshinaga/go_trumpcards/blob/develop/docs/shared-hooks.md).
 
 ## Commit message format
 
