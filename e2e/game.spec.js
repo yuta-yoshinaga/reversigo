@@ -236,6 +236,54 @@ test.describe('a game in two tabs', () => {
     await second.expectScore(4, 1);
   });
 
+  test('an undo that only takes back the move of the other tab is explained', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    const second = await other(game, page);
+    await second.expectScore(4, 1);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    await second.undo();
+    await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+    await second.expectScore(4, 1);
+  });
+
+  test('new hints after an undo in the other tab keep the game', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.play(2, 5);
+    await game.expectScore(3, 3);
+    const second = await other(game, page);
+    await second.expectScore(3, 3);
+    await game.undo();
+    await game.expectScore(4, 1);
+    await second.openSettings();
+    await second.choose('mAssist', '0');
+    await second.apply();
+    await expect(second.page.locator('.game_msg')).toHaveText(/ほかのタブ/);
+    await second.expectScore(4, 1);
+  });
+
+  test('a board size that the other tab could not use starts a new game', async ({ game, page }) => {
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    const second = await other(game, page);
+    await second.expectScore(4, 1);
+    await page.route('**/FrontController', (route) => route.abort());
+    await game.openSettings();
+    await game.choose('mMasuCntMenu', '2');
+    await page.locator('#appMenuModal .apply').click();
+    await page.locator('#appMenuModal .start:enabled').click();
+    await expect(page.locator('.game_msg.connection')).toBeVisible();
+    await second.play(2, 5);
+    await expect.poll(() => second.commands.slice(-2)).toEqual(['redraw', 'setSetting']);
+    await second.expectScore(2, 2);
+    await expect(second.square(4, 4).locator('.stone_white, .stone_black')).toHaveCount(1);
+    await expect(second.square(5, 5).locator('.stone_white, .stone_black')).toHaveCount(1);
+  });
+
   // B has a game on 8x8, and then A starts one on 10x10.
   async function largerGame(game, page) {
     await game.open({ Mode: 1, speed: 'fast' });
@@ -308,6 +356,25 @@ test.describe('a game in two tabs', () => {
     expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
   });
 
+  test('new hints after the other tab has finished start a new game', async ({ game, page }) => {
+    test.slow(); // A whole game.
+    await game.open({ Type: 0, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+    await game.expectScore(2, 2);
+    const second = await other(game, page);
+    await second.expectScore(2, 2);
+    await second.playAnywhere(); // Both tabs have moves, so that the new game is shorter.
+    await second.idle();
+    await game.finish();
+    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    expect(counted).not.toBeNull();
+    await second.openSettings();
+    await second.choose('mAssist', '0');
+    await second.apply();
+    await expect(second.page.locator('.game_msg')).toHaveText(/新しい対局になりました/);
+    await second.expectScore(2, 2);
+    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+  });
+
   test('counts a game only in the tab where it ended', async ({ game, page }) => {
     test.slow(); // A whole game.
     await game.open({ Type: 0, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
@@ -321,4 +388,31 @@ test.describe('a game in two tabs', () => {
     await expect(second.page.locator('.game_msg.result')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
   });
+});
+
+test('a result whose reply was lost still counts', async ({ game, page }) => {
+  test.slow(); // A whole game.
+  await game.open({ Type: 0, speed: 'fast', MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
+  await game.expectScore(2, 2);
+  // Only the reply with the result gets lost.
+  let lost = 0;
+  await page.route('**/FrontController', async (route) => {
+    const response = await route.fetch();
+    if (!lost && (await response.text()).includes('"GameResult"')) {
+      lost++;
+      await route.abort();
+    } else {
+      await route.fulfill({ response });
+    }
+  });
+  for (let move = 0; move < 32 && !lost; move++) {
+    await game.playAnywhere();
+    await game.idle();
+  }
+  expect(lost).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
+  await game.play(0, 0); // Connects again.
+  await expect(page.locator('.game_msg.result')).toBeVisible();
+  const record = JSON.parse(await page.evaluate(() => localStorage.getItem('record-go')));
+  expect(record[0].win + record[0].lose + record[0].draw).toBe(1);
 });

@@ -269,6 +269,12 @@ function startPage() {
     function redraw() {
         send({ func: "redraw" }, function(events) {
             boardStale = false;
+            if (events.some(function(event) { return event.Function == 'DrawSingle' && event.Param1 >= reversiSetting.MasuCnt; }) ||
+                !events.some(function(event) { return event.Function == 'DrawSingle' && event.Param1 == reversiSetting.MasuCnt - 1; })) {
+                // Another tab has stored another board size, but could not start its game.
+                newGame();
+                return;
+            }
             if (playedElsewhere) {
                 playedElsewhere = false;
                 resultCounted = !!findResult(events);
@@ -302,7 +308,8 @@ function startPage() {
         var known = $('#recordModal').data('moves');
         send({ func: "resume", para: settingToSend(reversiSetting) }, function(events) {
             var moves = movesIn(events);
-            if (moves != null && moves.length < known.length) {
+            // A shorter list that the known one starts with comes from an undo in another tab.
+            if (moves != null && moves.length < known.length && (!moves || known.indexOf(moves) != 0)) {
                 viewMsgDlg('新しい対局になりました', '前の対局は終わっているか、サーバーに残っていません。', 5000);
             } else if (moves != null && moves != known) {
                 tellElsewhere();
@@ -346,7 +353,8 @@ function startPage() {
             else {
                 // An undo only shortens the list, unless another tab has played.
                 var moves = data.func == "undo" ? movesIn(events) : null;
-                if (moves && String($('#recordModal').data('moves')).indexOf(moves) != 0) tellElsewhere();
+                var known = String($('#recordModal').data('moves'));
+                if (moves && (moves == known || known.indexOf(moves) != 0)) tellElsewhere();
                 callbacks(events, data.func == "undo");
             }
         }, commandFailed);
