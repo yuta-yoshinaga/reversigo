@@ -48,7 +48,8 @@ for (const [name, viewport] of Object.entries({
     await page.evaluate(() => {
       viewMsgDlg('', 'CPUはパスです。', 3000);
       viewMsgDlg('', 'あなたはパスです。', 3000);
-      showResult('ゲーム終了', 'プレイヤー1 = 22 プレイヤー2 = 14\nあなたの勝ちです。', { Param2: '1', Param3: '2' });
+      // The longest result: a game with an undo.
+      showResult('ゲーム終了', 'プレイヤー1 = 122 プレイヤー2 = 134\nあなたの勝ちです。\n待ったを使ったので、戦績には数えません。', {});
     });
     const result = await page.locator('.game_msg.result').boundingBox();
     expect(inside(result, viewport)).toBe(true);
@@ -95,4 +96,65 @@ test('the settings keep their rows on a desktop, although some need two lines', 
   expect(tops.slice(0, 3)).toEqual(Array(3).fill(tops[0]));
   expect(tops.slice(3)).toEqual(Array(3).fill(tops[3]));
   expect(tops[3]).toBeGreaterThan(tops[0]);
+});
+
+for (const [name, viewport] of Object.entries({
+  'small phone': { width: 320, height: 568 },
+  phone: { width: 390, height: 844 },
+  'phone on its side': { width: 844, height: 390 },
+})) {
+  test(`the settings can be applied without scrolling on a ${name}`, async ({ game, page }) => {
+    await page.setViewportSize(viewport);
+    await game.open({ Mode: 1, speed: 'fast' });
+    await game.play(2, 4);
+    await game.expectScore(4, 1);
+    await game.openSettings();
+    await expect(page.locator('#appMenuModal .apply')).toBeInViewport({ ratio: 1 });
+    await game.choose('mAssist', '0');
+    // Playwright scrolls to what it clicks, so click where the button is.
+    const box = await page.locator('#appMenuModal .apply').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator('#settingsQuestion')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#appMenuModal .start')).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('the buttons of the settings cover no setting that has the focus', async ({ game, page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await game.open();
+  await game.openSettings();
+  await page.locator('#borderColor').focus();
+  const input = await page.locator('#borderColor').boundingBox();
+  const footer = await page.locator('#appMenuModal .modal-footer').boundingBox();
+  expect(overlap(input, footer)).toBe(false);
+});
+
+test('no setting shows through the buttons below it', async ({ game, page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await game.open();
+  await game.openSettings();
+  const footer = page.locator('#appMenuModal .modal-footer');
+  // Bring the color fields under the buttons.
+  await page.evaluate(() => {
+    const footer = document.querySelector('#appMenuModal .modal-footer').getBoundingClientRect();
+    const swatch = document.querySelector('#appMenuModal .minicolors-swatch').getBoundingClientRect();
+    document.querySelector('#appMenuModal').scrollTop += swatch.top - footer.top - 10;
+  });
+  const swatches = await page.locator('#appMenuModal .minicolors-swatch').all();
+  let covered = 0;
+  for (const swatch of swatches) {
+    const box = await swatch.boundingBox();
+    if (!overlap(box, await footer.boundingBox())) continue;
+    covered++;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y).closest('.modal-footer')), [x, y])).toBe(true);
+  }
+  expect(covered).toBeGreaterThan(0);
+  // The color picker itself opens over the buttons.
+  await page.locator('#borderColor').click();
+  const panel = page.locator('.minicolors-focus .minicolors-panel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  const at = [box.x + 20, Math.min(box.y + box.height, 800) - 10];
+  expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y).closest('.minicolors-panel')), at)).toBe(true);
 });

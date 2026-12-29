@@ -156,3 +156,31 @@ func TestLastMove(t *testing.T) {
 		}
 	}
 }
+
+// TestEndAnimationTime plays games to the end and adds up the delays after the
+// last move.
+func TestEndAnimationTime(t *testing.T) {
+	for _, tt := range []struct{ speed, limit int }{
+		{DEF_GAME_SPD_FAST, 1000}, {DEF_GAME_SPD_MID, 3000}, {DEF_GAME_SPD_SLOW, 6000},
+	} {
+		for size := DEF_MASU_CNT_6_VAL; size <= DEF_MASU_CNT_MAX_VAL; size += 2 {
+			game := NewReversiPlay()
+			game.Setting.GameSpd = tt.speed
+			game.Setting.MasuCnt = size
+			game.Setting.EndDrawInterVal = 100 // The page of an older version sends this.
+			game.Reset()
+			for i := 0; i < size*size; i++ {
+				game.Reversi.SetMasuStsForcibly(REVERSI_STS_BLACK, i/size, i%size)
+			}
+			game.TakeEvents()
+			game.ReversiPlayEnd()
+			total := 0
+			for _, event := range game.TakeEvents() {
+				total += event.WaitMs
+			}
+			if limit := tt.limit + game.Setting.EndInterVal; total <= game.Setting.EndInterVal || total > limit {
+				t.Errorf("speed %d, size %d: animation takes %d ms, want at most %d", tt.speed, size, total, limit)
+			}
+		}
+	}
+}

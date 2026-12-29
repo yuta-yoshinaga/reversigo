@@ -215,8 +215,8 @@ test.describe('saved settings that are damaged', () => {
     await page.goto(game.server.url);
   }
 
-  const DEFAULTS = { Mode: 0, Type: 2, Player: 1, Assist: 1, GameSpd: 1, EndAnim: 1, MasuCntMenu: 1, MasuCnt: 8, PlayCpuInterVal: 500,
-    PlayDrawInterVal: 50, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Cerulean', PlayerColor1: '#000000', PlayerColor2: '#ffffff',
+  const DEFAULTS = { Mode: 0, Type: 1, Player: 1, Assist: 1, GameSpd: 1, EndAnim: 1, MasuCntMenu: 1, MasuCnt: 8, PlayCpuInterVal: 500,
+    PlayDrawInterVal: 50, EndDrawInterVal: 46, EndInterVal: 500, Theme: 'Cerulean', PlayerColor1: '#000000', PlayerColor2: '#ffffff',
     BackGroundColor: '#00ff00', BorderColor: '#000000' };
 
   // sentSettings loads the page and returns the settings that it sends.
@@ -256,9 +256,31 @@ test.describe('saved settings that are damaged', () => {
 
   test('keeps every value that the dialog can store', async ({ game, page }) => {
     const chosen = { Mode: 1, Type: 3, Player: 2, Assist: 0, GameSpd: 2, EndAnim: 0, MasuCntMenu: 0, MasuCnt: 6, PlayCpuInterVal: 1000,
-      PlayDrawInterVal: 100, EndDrawInterVal: 100, EndInterVal: 500, Theme: 'Yeti', PlayerColor1: '#111111', PlayerColor2: '#ff0000',
+      PlayDrawInterVal: 100, EndDrawInterVal: 166, EndInterVal: 500, Theme: 'Yeti', PlayerColor1: '#111111', PlayerColor2: '#ff0000',
       BackGroundColor: '#222222', BorderColor: '#333333' };
     expect(await sentSettings(game, page, JSON.stringify(chosen))).toEqual(chosen);
     await expect(page.locator('.square-wrapper')).toHaveCount(36);
   });
 });
+
+test('a first visit plays black against the normal CPU', async ({ game, page }) => {
+  const request = page.waitForRequest(COMMANDS);
+  await page.goto(game.server.url);
+  const sent = JSON.parse(new URLSearchParams((await request).postData()).get('para'));
+  expect([sent.Mode, sent.Type, sent.Player]).toEqual([0, 1, 1]);
+  await game.openSettings();
+  await expect(page.getByRole('radiogroup', { name: '先手・後手' }).locator('label')).toHaveText(['先手', '後手']);
+  await expect(game.chosen('mType')).toHaveValue('1');
+  await expect(game.chosen('mPlayer')).toHaveValue('1');
+});
+
+for (const [GameSpd, limit] of [[0, 1000], [1, 3000], [2, 6000]]) {
+  test(`the end animation of speed ${GameSpd} takes at most ${limit} ms on every board`, async ({ game, page }) => {
+    await page.goto(game.server.url);
+    for (const MasuCntMenu of [0, 1, 2, 3, 4, 5]) {
+      const { EndDrawInterVal, MasuCnt } = await page.evaluate((s) => savedSetting(JSON.stringify(s)), { GameSpd, MasuCntMenu });
+      expect(EndDrawInterVal).toBeGreaterThan(0);
+      expect(EndDrawInterVal * MasuCnt * MasuCnt).toBeLessThanOrEqual(limit);
+    }
+  });
+}

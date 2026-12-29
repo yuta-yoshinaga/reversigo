@@ -91,9 +91,9 @@ func TestReversiSettingValidateColorLength(t *testing.T) {
 // TestReversiSettingReset checks the defaults, also after every setting changed.
 func TestReversiSettingReset(t *testing.T) {
 	want := ReversiSetting{
-		Mode: DEF_MODE_ONE, Type: DEF_TYPE_HARD, Player: REVERSI_STS_BLACK, Assist: DEF_ASSIST_ON,
+		Mode: DEF_MODE_ONE, Type: DEF_TYPE_NOR, Player: REVERSI_STS_BLACK, Assist: DEF_ASSIST_ON,
 		GameSpd: DEF_GAME_SPD_MID, PlayCpuInterVal: DEF_GAME_SPD_MID_VAL2, PlayDrawInterVal: DEF_GAME_SPD_MID_VAL,
-		EndAnim: DEF_END_ANIM_ON, EndDrawInterVal: 100, EndInterVal: 500,
+		EndAnim: DEF_END_ANIM_ON, EndDrawInterVal: 46, EndInterVal: 500,
 		MasuCntMenu: DEF_MASU_CNT_8, MasuCnt: DEF_MASU_CNT_8_VAL,
 		PlayerColor1: "#000000", PlayerColor2: "#FFFFFF", BackGroundColor: "#00FF00", BorderColor: "#000000",
 	}

@@ -29,12 +29,12 @@ The page sends every command as a form with `POST /FrontController`. The field `
 |---|---|
 | `Mode` | 0 against the CPU, 1 two players |
 | `Type` | CPU level: 0 weak, 1 normal, 3 fairly strong, 2 strong |
-| `Player` | Color of the player against the CPU: 1 black, 2 white |
+| `Player` | Color of the player against the CPU: 1 black, who moves first, 2 white |
 | `Assist` | 1 marks the legal squares, 0 does not |
-| `GameSpd` | 0 fast, 1 normal, 2 slow. The server derives `PlayCpuInterVal` and `PlayDrawInterVal` from it |
+| `GameSpd` | 0 fast, 1 normal, 2 slow. The server derives `PlayCpuInterVal`, `PlayDrawInterVal` and `EndDrawInterVal` from it |
 | `EndAnim` | 1 sorts the stones after the end, 0 does not |
 | `MasuCnt` | Squares per side, 6 to 20. The page offers even numbers up to 16 |
-| `EndDrawInterVal`, `EndInterVal` | Delays of the end animation in milliseconds |
+| `EndDrawInterVal`, `EndInterVal` | Delays of the end animation in milliseconds, for each step and before the first. The page sends an `EndDrawInterVal` that keeps the animation equally short on every board |
 | `PlayerColor1`, `PlayerColor2`, `BackGroundColor`, `BorderColor` | Colors, at most 64 bytes each. Only the page uses them |
 
 The page also sends `MasuCntMenu` (the position of `MasuCnt` in its menu) and `Theme`. They do not affect the game.
