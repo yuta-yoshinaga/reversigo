@@ -6,6 +6,8 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 hooks=(
+  "$root/.claude/hooks/bulk-add-guard.sh"
+  "$root/.claude/hooks/go-format-guard.sh"
   "$root/.claude/hooks/commit-sanity.sh"
   "$root/.claude/hooks/git-restore-guard.sh"
   "$root/.claude/hooks/proc-kill-guard.sh"
@@ -51,6 +53,6 @@ while IFS= read -r file; do
     exit 1
   fi
 done < <(find "$root/.claude/skills" "$root/.claude/hooks" "$root/.agents" -type f -name '*.sh' ! -name '*.test.sh')
-if ((scripts < 8)); then echo "FAIL - checked only $scripts scripts"; exit 1; fi
+if ((scripts < 10)); then echo "FAIL - checked only $scripts scripts"; exit 1; fi
 
 echo "ok - isolated Python in $count hooks and $scripts scripts"
