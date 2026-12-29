@@ -51,6 +51,7 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 
 - `develop` is the default branch and the target for pull requests.
 - Render deploys automatically: `reversigo-dev` from `develop`, and production `reversigo` from `master`, when a commit changes a file of the site. The list of these paths is in `scripts/verify-deploy.sh` and in the build filter of both Render services: when the build needs a new path, add it in all three places, or a change to it is never deployed. A deploy ends the server sessions, and unfinished games continue from their cookie. `scripts/verify-deploy.sh <url> <sha>` checks that a site really runs the files of a commit, and `scripts/land.sh` merges and checks in one step; Render's own status is not proof.
+- Both Render services use `/` as the health check: a new version takes over only after it answers there. `render services update` removes the build filter when the command does not name it, so always pass `--health-check-path /` and every `--build-filter-path` together, and compare the settings before and after.
 - A push to `develop` also publishes the Go documentation at https://yuta-yoshinaga.github.io/reversigo/ (`.github/workflows/godoc.yml`).
 - A push to `master` deploys production and creates a tag and GitHub Release.
 - Renovate (`renovate.json`) opens the dependency updates every Monday, and Dependabot only the security fixes. A person merges both. No check on a pull request tries the "release actions" group.
