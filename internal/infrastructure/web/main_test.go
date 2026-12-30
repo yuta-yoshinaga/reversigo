@@ -225,18 +225,23 @@ func TestFrontControllerInvalidSettingsKeepGameAcrossRequests(t *testing.T) {
 	if !play(t, client, "2,4") {
 		t.Fatal("black's opening move at (2,4) was rejected")
 	}
-	for _, para := range []string{"{", `{"Mode":1,"MasuCnt":21}`, `{"Mode":1,"Player":0,"MasuCnt":8}`} {
-		res, err := client.PostForm(client.url, url.Values{"func": {"setSetting"}, "para": {para}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, readErr := io.ReadAll(res.Body)
-		_ = res.Body.Close()
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		if res.StatusCode != http.StatusBadRequest || string(body) != `{"Auth":"","Callbacks":{"Funcs":[]}}` {
-			t.Fatalf("invalid setting status=%d body=%q", res.StatusCode, body)
+	for _, para := range []string{
+		"{", `{"Mode":1,"MasuCnt":21}`, `{"Mode":1,"Player":0,"MasuCnt":8}`,
+		`{"Mode":1,"Type":4}`, `{"Mode":1,"Assist":2}`, `{"Mode":1,"GameSpd":3}`, `{"Mode":1,"EndAnim":2}`,
+	} {
+		for _, command := range []string{"setSetting", "resume"} {
+			res, err := client.PostForm(client.url, url.Values{"func": {command}, "para": {para}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, readErr := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if res.StatusCode != http.StatusBadRequest || string(body) != `{"Auth":"","Callbacks":{"Funcs":[]}}` {
+				t.Errorf("%s with %s: status=%d body=%q", command, para, res.StatusCode, body)
+			}
 		}
 	}
 	if !play(t, client, "2,5") {
