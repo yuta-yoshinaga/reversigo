@@ -1,6 +1,6 @@
 # Contract between the page and the server
 
-Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython), [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs), [reversijava](https://github.com/yuta-yoshinaga/reversijava) and [ReversiAspDotNetCore](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore). Their pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
+Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython), [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs), [reversijava](https://github.com/yuta-yoshinaga/reversijava), [reversispring](https://github.com/yuta-yoshinaga/reversispring) and [ReversiAspDotNetCore](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore). [reversi4colorjava](https://github.com/yuta-yoshinaga/reversi4colorjava) and [reversi4colorphp](https://github.com/yuta-yoshinaga/reversi4colorphp) play it with [four colors](#four-players). All of these pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
 
 The code is not shared. The other versions serve a copy of a release of this page. reversinodejs speaks the form described here, and the others speak an older form. See [Other versions](#other-versions).
 
@@ -68,7 +68,7 @@ Pages stay open while a new server is deployed. Therefore the reply only grows: 
 |---|---|---|
 | 200 | The command was carried out. An illegal move is also 200, with a `ViewMsgDlg` | Carries out the events |
 | 200, empty `Auth` and `Funcs` | Unknown command | Does nothing |
-| 400, empty `Auth` and `Funcs` | `para` is not valid. The game is unchanged | Shows a connection error |
+| 400, empty `Auth` and `Funcs` | `para` is not valid. The game is unchanged. Not every value is checked, see [Invalid settings](#invalid-settings) | Shows a connection error |
 | 409, empty `Auth` and `Funcs` | `reset`, `redraw`, `undo` or `reversiPlay` for a game the server no longer has | Tells the player and sends `setSetting` |
 | 403 | The request came from another site | Shows a connection error |
 | 404 | Not a `POST` | |
@@ -83,24 +83,36 @@ The server keeps the game in the session, and also in a cookie that the page doe
 
 As of 2026-12-30, from the code of the `develop` branches:
 
-| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava | ReversiAspDotNetCore |
-|---|---|---|---|---|---|---|---|
-| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
-| Commands | All six | All six | All six | All six | All six | All six | All six |
-| Events | All eight | All eight | All eight | All eight | All eight | All eight | All eight |
-| `resume` with another `Assist`, `GameSpd` or `EndAnim` | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game |
-| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP | Same as PHP |
-| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events | List, empty without events |
-| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` | `mMode` |
-| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string | JSON string |
-| Unknown command | 200 with an empty list | 400 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list | 200 with an empty list |
-| Lost game: 409 for | `reversiPlay`, `reset`, `redraw`, `undo` | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo |
+| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava | reversispring | ReversiAspDotNetCore |
+|---|---|---|---|---|---|---|---|---|
+| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
+| Commands | All six | All six | All six | All six | All six | All six | All six | All six |
+| Events | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight |
+| `resume` with another `Assist`, `GameSpd` or `EndAnim` | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game |
+| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP | Same as PHP | Same as PHP |
+| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events | List, empty without events | List, empty without events |
+| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` | `mMode` | `mMode` |
+| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string |
+| Unknown command | 200 with an empty list | 400 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list |
+| Lost game: 409 for | `reversiPlay`, `reset`, `redraw`, `undo` | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo |
 
-ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversiphp, reversiruby, reversinodejs, reversijava and ReversiAspDotNetCore answer a command from a page of another site with 403.
+ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversiphp, reversiruby, reversinodejs, reversijava, reversispring and ReversiAspDotNetCore answer a command from a page of another site with 403.
+
+The two four-color versions are not in the table. See [Four players](#four-players).
+
+### Invalid settings
+
+The page never sends invalid settings, so these differences do not affect players:
+
+| Version | Reply to a `para` with a value that is not valid |
+|---|---|
+| reversiruby, ReversiPython, reversinodejs, reversijava, reversispring, reversi4colorjava | 400, and the game is unchanged |
+| reversigo, ReversiAspDotNetCore | The same for the mode, the player, the board size and the colors. They do not check the range of `Type`, `GameSpd`, `Assist` and `EndAnim` (`mType` and so on in ReversiAspDotNetCore), and answer 200 |
+| reversiphp, reversi4colorphp | 200. The default replaces each value that is not valid, and `setSetting` starts a new game, so the current one is lost |
 
 ### Using the page of reversigo
 
-The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, and reversinodejs, reversijava and ReversiAspDotNetCore since 2026-12-29. Each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
+The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, reversinodejs, reversijava and ReversiAspDotNetCore since 2026-12-29, and reversispring, reversi4colorjava and reversi4colorphp since 2026-12-30. Each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
 
 A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
 
@@ -177,6 +189,6 @@ All of these servers answer with 409 when the game is lost, and the page starts 
 
 #### Four players
 
-reversi4colorjava plays with four colors and starts the page with `players: 4`. Then the numbers go on where this document names black and white: 3 is blue and 4 is red in `Player`, in the stone of `DrawSingle`, in `Moves` and in the winner of `GameResult`. `Mode` 1 means four players, the page also sends `PlayerColor3` and `PlayerColor4`, and a game starts with 16 stones. This server does not know these values.
+reversi4colorjava and reversi4colorphp play with four colors and start the page with `players: 4`. The first otherwise speaks the same form as reversijava, and the second the same as reversiphp, both with all commands, events and features. With four players, the numbers go on where this document names black and white: 3 is blue and 4 is red in `Player`, in the stone of `DrawSingle`, in `Moves` and in the winner of `GameResult`. `Mode` 1 means four players, the page also sends `PlayerColor3` and `PlayerColor4`, and a game starts with 16 stones. This server does not know these values.
 
 `e2e/legacy-server.js` imitates the older server behavior for the browser tests. The page has been tried with reversiruby, reversiphp and ReversiPython, and with reversinodejs in Chromium. All of these versions now name every feature.
