@@ -63,6 +63,33 @@ func TestReversiSettingValidatePlayer(t *testing.T) {
 	}
 }
 
+func TestReversiSettingValidateChoices(t *testing.T) {
+	for _, field := range []struct {
+		name string
+		max  int
+		set  func(*ReversiSetting, int)
+	}{
+		{"Type", 3, func(s *ReversiSetting, v int) { s.Type = v }},
+		{"Assist", 1, func(s *ReversiSetting, v int) { s.Assist = v }},
+		{"GameSpd", 2, func(s *ReversiSetting, v int) { s.GameSpd = v }},
+		{"EndAnim", 1, func(s *ReversiSetting, v int) { s.EndAnim = v }},
+	} {
+		for value := -1; value <= field.max+1; value++ {
+			t.Run(fmt.Sprintf("%s=%d", field.name, value), func(t *testing.T) {
+				s := NewReversiSetting()
+				field.set(s, value)
+				err := s.Validate()
+				if valid := value >= 0 && value <= field.max; (err == nil) != valid {
+					t.Fatalf("Validate() error=%v, valid=%v", err, valid)
+				}
+				if err != nil && (!strings.Contains(err.Error(), field.name) || !strings.Contains(err.Error(), fmt.Sprint(value))) {
+					t.Fatalf("error %q must include field and value", err)
+				}
+			})
+		}
+	}
+}
+
 func TestReversiSettingValidateColorLength(t *testing.T) {
 	fields := []struct {
 		name string

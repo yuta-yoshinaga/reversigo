@@ -76,9 +76,6 @@ func newSavedGame(setting *ReversiSetting) (*ReversiPlay, error) {
 	if err := setting.Validate(); err != nil {
 		return nil, err
 	}
-	if setting.Type < DEF_TYPE_EASY || setting.Type > DEF_TYPE_FAIR {
-		return nil, fmt.Errorf("invalid Type value %d", setting.Type)
-	}
 	game := NewReversiPlay()
 	game.Setting.Copy(setting)
 	game.applyGameSpd()

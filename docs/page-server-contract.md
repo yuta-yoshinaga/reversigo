@@ -68,7 +68,7 @@ Pages stay open while a new server is deployed. Therefore the reply only grows: 
 |---|---|---|
 | 200 | The command was carried out. An illegal move is also 200, with a `ViewMsgDlg` | Carries out the events |
 | 200, empty `Auth` and `Funcs` | Unknown command | Does nothing |
-| 400, empty `Auth` and `Funcs` | `para` is not valid. The game is unchanged. Not every value is checked, see [Invalid settings](#invalid-settings) | Shows a connection error |
+| 400, empty `Auth` and `Funcs` | `para` is not valid. The game is unchanged. Some [other versions](#invalid-settings) accept it | Shows a connection error |
 | 409, empty `Auth` and `Funcs` | `reset`, `redraw`, `undo` or `reversiPlay` for a game the server no longer has | Tells the player and sends `setSetting` |
 | 403 | The request came from another site | Shows a connection error |
 | 404 | Not a `POST` | |
@@ -106,8 +106,8 @@ The page never sends invalid settings, so these differences do not affect player
 
 | Version | Reply to a `para` with a value that is not valid |
 |---|---|
-| reversiruby, ReversiPython, reversinodejs, reversijava, reversispring, reversi4colorjava | 400, and the game is unchanged |
-| reversigo, ReversiAspDotNetCore | The same for the mode, the player, the board size and the colors. They do not check the range of `Type`, `GameSpd`, `Assist` and `EndAnim` (`mType` and so on in ReversiAspDotNetCore), and answer 200 |
+| reversigo, reversiruby, ReversiPython, reversinodejs, reversijava, reversispring, reversi4colorjava | 400, and the game is unchanged |
+| ReversiAspDotNetCore | The same for the mode, the player, the board size and the colors. It does not check the range of `mType`, `mGameSpd`, `mAssist` and `mEndAnim`, and answers 200 |
 | reversiphp, reversi4colorphp | 200. The default replaces each value that is not valid, and `setSetting` starts a new game, so the current one is lost |
 
 ### Using the page of reversigo
