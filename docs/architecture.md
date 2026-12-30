@@ -31,7 +31,7 @@ The commands, settings, events, and status codes are defined in the [contract be
 
 For a browser asset request, the web server serves the corresponding file from `public/`. The URLs `/`, `/js/...`, and `/FrontController` stay unchanged. Browsers check with the server before they use a stored file, so that a page never mixes files of two deploys. Pages stay open across a deploy, so the reply format only grows: the page ignores event kinds it does not know.
 
-`GET /version` returns the commit the running binary was built from, or `unknown` when it was built without git (as in the Docker image). `.github/workflows/verify-deploy.yml` compares it with the branch after every push and once a day. Render deploys only when a file of the site changes, so the site may run an older commit; the check then compares the site files of both commits.
+`GET /version` returns the commit the running binary was built from, or `unknown` when it was built without git (as in the Docker image). `.github/workflows/verify-deploy.yml` compares production with `master` after every push there and once a day. Render deploys only when a file of the site changes, so the site may run an older commit; the check then compares the site files of both commits.
 
 ## Layer responsibilities
 
