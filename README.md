@@ -89,10 +89,7 @@ Ruby、PHP、Python、Java、Node.js の版は、このリポジトリの画面�
 
 変更は `develop` 向けの Pull Request で送ってください。CI のチェックに通るとマージできます。公開する名前には、godoc 用のコメントを英語で付けてください。ないと静的解析で失敗します。
 
-| ブランチ | 反映先 |
-|---|---|
-| `develop` | [開発環境](https://reversigo-dev.onrender.com/) |
-| `master` | [本番環境](https://reversigo.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversigo/releases) も作られます |
+`develop` を `master` にマージすると、[本番環境](https://reversigo.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversigo/releases) も作られます。
 
 ## ライセンス
 
