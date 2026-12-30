@@ -74,9 +74,13 @@ docker run --rm -p 8080:8080 reversigo
 
 同じリバーシを、ほかの言語でも作っています。
 
-[Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+[Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Java（Spring Boot）](https://github.com/yuta-yoshinaga/reversispring) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
 
-Ruby、PHP、Python、Java、Node.js の版は、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
+黒、白、青、赤の 4 色で遊ぶ版もあります。
+
+[4 色の Java](https://github.com/yuta-yoshinaga/reversi4colorjava) ／ [4 色の PHP](https://github.com/yuta-yoshinaga/reversi4colorphp)
+
+どの版も、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
 
