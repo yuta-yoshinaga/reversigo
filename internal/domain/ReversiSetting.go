@@ -30,8 +30,8 @@ func NewReversiSetting() *ReversiSetting {
 }
 
 // Validate returns an error if a color is longer than 64 bytes, or if Mode,
-// Player or MasuCnt has a value that the game does not support. It does not
-// check the other fields.
+// Type, Player, Assist, GameSpd, EndAnim or MasuCnt has a value that the game
+// does not support. It does not check the other fields.
 func (r ReversiSetting) Validate() error {
 	for _, color := range []struct {
 		name  string
@@ -46,6 +46,19 @@ func (r ReversiSetting) Validate() error {
 	}
 	if r.Player != REVERSI_STS_BLACK && r.Player != REVERSI_STS_WHITE {
 		return fmt.Errorf("invalid Player value %d", r.Player)
+	}
+	for _, field := range []struct {
+		name            string
+		value, min, max int
+	}{
+		{"Type", r.Type, DEF_TYPE_EASY, DEF_TYPE_FAIR},
+		{"Assist", r.Assist, DEF_ASSIST_OFF, DEF_ASSIST_ON},
+		{"GameSpd", r.GameSpd, DEF_GAME_SPD_FAST, DEF_GAME_SPD_SLOW},
+		{"EndAnim", r.EndAnim, DEF_END_ANIM_OFF, DEF_END_ANIM_ON},
+	} {
+		if field.value < field.min || field.value > field.max {
+			return fmt.Errorf("invalid %s value %d", field.name, field.value)
+		}
 	}
 	if r.MasuCnt < DEF_MASU_CNT_6_VAL || r.MasuCnt > DEF_MASU_CNT_MAX_VAL {
 		return fmt.Errorf("MasuCnt %d is outside the allowed range %d-%d", r.MasuCnt, DEF_MASU_CNT_6_VAL, DEF_MASU_CNT_MAX_VAL)
