@@ -4,7 +4,7 @@ name: Verify Deploy
 # to an older build later. Ask the running site which commit it was built from.
 on:
   push:
-    branches: [develop, master]
+    branches: [master]
   schedule:
     - cron: '17 21 * * *'
   workflow_dispatch:
@@ -18,31 +18,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify ${{ matrix.branch }}
+    name: Verify production
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - branch: develop
-            url: https://reversigo-dev.onrender.com
-          - branch: master
-            url: https://reversigo.onrender.com
     steps:
-      # A push checks only its own branch; the daily run checks both.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name != 'push' || github.ref_name == matrix.branch
         with:
-          ref: ${{ matrix.branch }}
+          ref: master # The daily run starts on develop.
           fetch-depth: 0 # The site may run an older commit when nothing in it changed.
-      - name: Compare the running commit with the branch
-        if: github.event_name != 'push' || github.ref_name == matrix.branch
-        env:
-          URL: ${{ matrix.url }}
-        run: |
-          if [ ! -e scripts/verify-deploy.sh ]; then
-            echo "::notice::this branch has no /version yet, nothing was checked"
-            exit 0
-          fi
-          scripts/verify-deploy.sh "$URL" "$(git rev-parse HEAD)"
+      - name: Compare the running commit with master
+        run: scripts/verify-deploy.sh https://reversigo.onrender.com "$(git rev-parse HEAD)"

@@ -9,7 +9,7 @@ want=${2:?commit SHA is required}
 timeout=${3:-600}
 [[ $want =~ ^[0-9a-f]{40}$ ]] || { echo "not a full commit SHA: $want" >&2; exit 2; }
 
-# Everything the server is built from and serves. The build filter of both Render services
+# Everything the server is built from and serves. The build filter of the Render service
 # must list the same paths. A path missing there leaves the site on the old version.
 site_files=(go.mod go.sum cmd internal public)
 

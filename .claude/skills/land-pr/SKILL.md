@@ -26,11 +26,19 @@ If any gate condition fails, stop and report it.
 
 Merge only when the user has explicitly instructed you to merge this PR in the current session. Without that instruction, report the gate result and stop. The gate script itself never merges.
 
-With the instruction, let one script wait for the gate, merge, and prove that the site runs the merge commit while an open page keeps its game:
+With the instruction, merge a pull request to `develop` after the gate has passed. No site runs `develop`:
 
 ```sh
-scripts/land.sh <pr-number> <head-sha> https://reversigo-dev.onrender.com  # A pull request to develop
-scripts/land.sh <pr-number> <head-sha> https://reversigo.onrender.com      # A release: develop to master
+bash .claude/skills/land-pr/scripts/merge-gate.sh <pr-number> <head-sha> &&
+  gh pr merge <pr-number> --merge --match-head-commit <head-sha>
+```
+
+When the reply of the merge is lost, read the state with `gh pr view <pr-number> --json state,mergeCommit` before another try.
+
+For a release, from `develop` to `master`, let one script wait for the gate, merge, and prove that production runs the merge commit while an open page keeps its game:
+
+```sh
+scripts/land.sh <pr-number> <head-sha> https://reversigo.onrender.com
 ```
 
 It needs the browser tests' packages (`cd e2e && npm ci`). `node e2e/live.js <base-url>` checks a site without a merge.
