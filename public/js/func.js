@@ -624,9 +624,10 @@ var RENAMED_THEMES = { Paper: 'Materia', Readable: 'Litera' };
 
 function set_menu_ui(setting) {
     MENU_SETTINGS.forEach(function(key) {
-        $('#m' + key + ' input').each(function() {
-            this.checked = this.value === String(setting[key]);
-        });
+        // The browser clears the old value. Clearing it here as well leaves the new label without its color in Safari.
+        $('#m' + key + ' input').filter(function() {
+            return this.value === String(setting[key]);
+        }).prop('checked', true);
     });
     colorNames().forEach(function(name) {
         $('#m' + name + ' input').attr('value', setting[name]).minicolors('value', setting[name]);
