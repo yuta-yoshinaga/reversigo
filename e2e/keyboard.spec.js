@@ -127,16 +127,32 @@ test('every setting has a name, and the chosen value is marked', async ({ game, 
   await game.open({ Type: 0, MasuCntMenu: 0, MasuCnt: 6, Theme: 'Darkly' });
   await expect(page.locator('.square-wrapper')).toHaveCount(36);
   await game.openSettings();
+  await page.mouse.move(0, 0); // A label under the pointer looks different.
+  await page.addStyleTag({ content: '* { transition: none !important; }' });
   const check = async () => {
-    const checked = await page.locator('#appMenuModal input:checked').evaluateAll((all) => all.map((input) => `${input.name}=${input.value}`));
-    const active = await page.locator('#appMenuModal .active input').evaluateAll((all) => all.map((input) => `${input.name}=${input.value}`));
-    expect(checked).toEqual(active);
-    expect(checked).toHaveLength(8);
+    // The labels of the chosen values share one color, and all other labels have another.
+    const radios = await page.locator('#appMenuModal input[type="radio"]').evaluateAll((all) =>
+      all.map((input) => ({ chosen: input.checked, color: getComputedStyle(input.labels[0]).backgroundColor })),
+    );
+    const colors = (chosen) => [...new Set(radios.filter((radio) => radio.chosen === chosen).map((radio) => radio.color))];
+    expect(radios.filter((radio) => radio.chosen)).toHaveLength(8);
+    expect(colors(true)).toHaveLength(1);
+    expect(colors(false)).toHaveLength(1);
+    expect(colors(true)).not.toEqual(colors(false));
   };
   await check();
-  await page.locator('#appMenuModal .btn-warning').click();
+  await page.getByRole('button', { name: 'デフォルト設定' }).click();
   await check();
   await game.choose('mType', '1');
+  await page.locator('#mType').click({ position: { x: 2, y: 2 } }); // takes the pointer and the focus away
   await check();
   await expect(page.locator('#appMenuModal .minicolor:not([aria-label])')).toHaveCount(0);
+});
+
+test('texts for screen readers take no space on the page', async ({ game, page }) => {
+  await game.open(TWO_PLAYERS);
+  await game.play(2, 4);
+  await expect(page.locator('.last_move_text')).not.toBeEmpty();
+  const box = await page.locator('.last_move_text').boundingBox();
+  expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(1);
 });

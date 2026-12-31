@@ -70,3 +70,5 @@ Added on 2026-12-28. The decision above left two questions open.
 - A change to the options or the contract can break other versions once they update their tag.
 
 Added on 2026-12-30. The four-color version uses this page through an option instead of keeping a separate page, so improvements need to be made in one place. This server does not use four players; `e2e/four-players.spec.js` checks that option instead.
+
+Added on 2027-01-01. The page now uses jQuery 4, Bootstrap 5 and Bootswatch 5, because Bootstrap 3 gets no more fixes. The reason in point 4 is gone, since every version now uses this page, but the files still stay as they are, without a bundler. A host page has to change with the copy: `css/bootstrap-theme.min.css` no longer exists, and jQuery has a new file name. A copy with an old host page stays blank. Most versions build their host page from `public/index.html`, so theirs follows by itself. `public/fonts/` has only a note now: the scripts of the other versions stop when the directory is missing. Bootstrap's parts that need Popper, such as menus and tooltips, do not work, because the page does not load it.
