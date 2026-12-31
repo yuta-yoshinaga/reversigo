@@ -130,20 +130,15 @@ test('every setting has a name, and the chosen value is marked', async ({ game, 
   await page.mouse.move(0, 0); // A label under the pointer looks different.
   await page.addStyleTag({ content: '* { transition: none !important; }' });
   const check = async () => {
-    // In each group, one label looks different from all others: that of the chosen value.
-    const groups = await page.locator('#appMenuModal [role="radiogroup"]').evaluateAll((all) =>
-      all.map((group) => {
-        const radios = [...group.querySelectorAll('input')];
-        const color = (input) => getComputedStyle(input.labels[0]).backgroundColor;
-        const count = (input) => radios.filter((other) => color(other) === color(input)).length;
-        return radios.map((input) => [input.checked, radios.length === 2 ? null : count(input) === 1]);
-      }),
+    // The labels of the chosen values share one color, and all other labels have another.
+    const radios = await page.locator('#appMenuModal input[type="radio"]').evaluateAll((all) =>
+      all.map((input) => ({ chosen: input.checked, color: getComputedStyle(input.labels[0]).backgroundColor })),
     );
-    expect(groups).toHaveLength(8);
-    for (const radios of groups) {
-      expect(radios.filter(([checked]) => checked)).toHaveLength(1);
-      for (const [checked, stands] of radios) if (stands !== null) expect(stands).toBe(checked);
-    }
+    const colors = (chosen) => [...new Set(radios.filter((radio) => radio.chosen === chosen).map((radio) => radio.color))];
+    expect(radios.filter((radio) => radio.chosen)).toHaveLength(8);
+    expect(colors(true)).toHaveLength(1);
+    expect(colors(false)).toHaveLength(1);
+    expect(colors(true)).not.toEqual(colors(false));
   };
   await check();
   await page.getByRole('button', { name: 'デフォルト設定' }).click();

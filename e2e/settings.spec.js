@@ -395,3 +395,12 @@ for (const [GameSpd, limit] of [[0, 1000], [1, 3000], [2, 6000]]) {
     }
   });
 }
+
+for (const [old, theme] of [['Paper', 'Materia'], ['Readable', 'Litera']]) {
+  test(`the stored theme ${old} becomes ${theme}, its new name`, async ({ game, page }) => {
+    await game.open({ Theme: old });
+    await game.expectScore(2, 2);
+    await expect(page.locator('head link[href*="/theme/"]')).toHaveAttribute('href', `./css/theme/${theme}/bootstrap.min.css`);
+    await expect(game.chosen('mTheme')).toHaveValue(theme);
+  });
+}

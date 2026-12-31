@@ -130,7 +130,7 @@ test('the buttons of the settings cover no setting that has the focus', async ({
 });
 
 test('no setting shows through the buttons below it', async ({ game, page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 640 });
   await game.open();
   await game.openSettings();
   const footer = page.locator('#appMenuModal .modal-footer');
@@ -144,9 +144,9 @@ test('no setting shows through the buttons below it', async ({ game, page }) => 
   let covered = 0;
   for (const swatch of swatches) {
     const box = await swatch.boundingBox();
-    if (!overlap(box, await footer.boundingBox())) continue;
-    covered++;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (!overlap(box, await footer.boundingBox()) || y >= 640) continue; // or below the screen
+    covered++;
     expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y).closest('.modal-footer')), [x, y])).toBe(true);
   }
   expect(covered).toBeGreaterThan(0);
@@ -155,6 +155,6 @@ test('no setting shows through the buttons below it', async ({ game, page }) => 
   const panel = page.locator('.minicolors-focus .minicolors-panel');
   await expect(panel).toBeVisible();
   const box = await panel.boundingBox();
-  const at = [box.x + 20, Math.min(box.y + box.height, 800) - 10];
+  const at = [box.x + 20, Math.min(box.y + box.height, 640) - 10];
   expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y).closest('.minicolors-panel')), at)).toBe(true);
 });
