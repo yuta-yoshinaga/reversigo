@@ -121,10 +121,9 @@ The host page loads these files in this order. The scripts come after the elemen
 | File | Purpose |
 |---|---|
 | `css/bootstrap.min.css` | Layout, dialogs and buttons |
-| `css/bootstrap-theme.min.css` | Look of the buttons |
 | `css/jquery.minicolors.css` | Color fields; needs `css/jquery.minicolors.png` beside it |
 | `css/style.css` | Board, messages and buttons |
-| `js/jquery-3.8.0.min.js` | |
+| `js/jquery-4.1.0.min.js` | |
 | `js/jQuery.stringify.js` | |
 | `js/bootstrap.min.js` | Dialogs |
 | `js/jquery.minicolors.min.js` | Color fields |

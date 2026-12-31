@@ -170,18 +170,20 @@ class Game {
 
   async openSettings() {
     await this.page.locator('.setting').click();
-    await expect(this.page.locator('#appMenuModal')).toHaveClass(/\bin\b/);
+    await expect(this.page.locator('#appMenuModal')).toBeVisible();
     // Bootstrap ignores a close request until the dialog has faded in. Then it
     // moves the focus. The position is no proof: WebKit without a screen may not draw the last step.
     await expect(this.page.locator('#appMenuModal')).toBeFocused();
   }
 
-  choose(group, value) {
-    return this.page.locator(`#${group} label`, { has: this.page.locator(`input[value="${value}"]`) }).click();
+  // choose clicks the label of a value, because the radio button itself is hidden.
+  async choose(group, value) {
+    const label = await this.page.locator(`#${group} input[value="${value}"]`).evaluateHandle((input) => input.labels[0]);
+    await label.asElement().click();
   }
 
   chosen(group) {
-    return this.page.locator(`#${group} .active input`);
+    return this.page.locator(`#${group} input:checked`);
   }
 
   async apply() {
