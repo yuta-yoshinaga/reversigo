@@ -135,7 +135,7 @@ test('the defaults button brings back the colors of all players', async ({ game,
   await open(game, page, () => startEvents(), { PlayerColor3: '#00ffff', PlayerColor4: '#ffff00' });
   await game.openSettings();
   await expect(page.locator('#mPlayerColor3 input')).toHaveValue('#00ffff');
-  await page.locator('#appMenuModal .btn-warning').click();
+  await page.getByRole('button', { name: 'デフォルト設定' }).click();
   await expect(page.locator('#mPlayerColor3 input')).toHaveValue('#0000ff');
   await expect(page.locator('#mPlayerColor4 input')).toHaveValue('#ff0000');
 });

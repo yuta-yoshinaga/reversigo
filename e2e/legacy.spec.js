@@ -95,7 +95,7 @@ test.describe('a server without the newer commands', () => {
     await game.open({ ...TWO_PLAYERS, MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0 });
     await game.expectScore(2, 2);
     const result = await game.finish();
-    await expect(result.locator('.close')).toBeVisible();
+    await expect(result.getByRole('button', { name: '閉じる' })).toBeVisible();
     await expect(result).not.toContainText('戦績');
     expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
     // The server has nothing to draw for a move after the end.

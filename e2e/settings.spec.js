@@ -31,8 +31,8 @@ test('applied settings survive a reload', async ({ game, page }) => {
 });
 
 const CLOSE = {
-  'the cancel button': (page) => page.locator('#appMenuModal .choose .btn-default').click(),
-  'the close button': (page) => page.locator('#appMenuModal .close').click(),
+  'the cancel button': (page) => page.getByRole('button', { name: 'キャンセル' }).click(),
+  'the close button': (page) => page.getByRole('button', { name: '閉じる' }).click(),
   Escape: (page) => page.keyboard.press('Escape'),
   'a click outside': (page) => page.mouse.click(5, 300),
 };
@@ -45,7 +45,7 @@ for (const [name, close] of Object.entries(CLOSE)) {
     // 720 px high, less 100 px, for 10 squares. The size changes in a short transition.
     await expect(game.square(0, 0)).toHaveCSS('width', '62px');
     await game.openSettings();
-    await page.locator('#appMenuModal .btn-warning').click();
+    await page.getByRole('button', { name: 'デフォルト設定' }).click();
     await expect(game.chosen('mMasuCntMenu')).toHaveValue('1');
     await close(page);
     await expect(page.locator('#appMenuModal')).toBeHidden();

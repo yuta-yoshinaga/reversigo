@@ -127,16 +127,37 @@ test('every setting has a name, and the chosen value is marked', async ({ game, 
   await game.open({ Type: 0, MasuCntMenu: 0, MasuCnt: 6, Theme: 'Darkly' });
   await expect(page.locator('.square-wrapper')).toHaveCount(36);
   await game.openSettings();
+  await page.mouse.move(0, 0); // A label under the pointer looks different.
+  await page.addStyleTag({ content: '* { transition: none !important; }' });
   const check = async () => {
-    const checked = await page.locator('#appMenuModal input:checked').evaluateAll((all) => all.map((input) => `${input.name}=${input.value}`));
-    const active = await page.locator('#appMenuModal .active input').evaluateAll((all) => all.map((input) => `${input.name}=${input.value}`));
-    expect(checked).toEqual(active);
-    expect(checked).toHaveLength(8);
+    // In each group, one label looks different from all others: that of the chosen value.
+    const groups = await page.locator('#appMenuModal [role="radiogroup"]').evaluateAll((all) =>
+      all.map((group) => {
+        const radios = [...group.querySelectorAll('input')];
+        const color = (input) => getComputedStyle(input.labels[0]).backgroundColor;
+        const count = (input) => radios.filter((other) => color(other) === color(input)).length;
+        return radios.map((input) => [input.checked, radios.length === 2 ? null : count(input) === 1]);
+      }),
+    );
+    expect(groups).toHaveLength(8);
+    for (const radios of groups) {
+      expect(radios.filter(([checked]) => checked)).toHaveLength(1);
+      for (const [checked, stands] of radios) if (stands !== null) expect(stands).toBe(checked);
+    }
   };
   await check();
-  await page.locator('#appMenuModal .btn-warning').click();
+  await page.getByRole('button', { name: 'デフォルト設定' }).click();
   await check();
   await game.choose('mType', '1');
+  await page.locator('#mType').click({ position: { x: 2, y: 2 } }); // takes the pointer and the focus away
   await check();
   await expect(page.locator('#appMenuModal .minicolor:not([aria-label])')).toHaveCount(0);
+});
+
+test('texts for screen readers take no space on the page', async ({ game, page }) => {
+  await game.open(TWO_PLAYERS);
+  await game.play(2, 4);
+  await expect(page.locator('.last_move_text')).not.toBeEmpty();
+  const box = await page.locator('.last_move_text').boundingBox();
+  expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(1);
 });
