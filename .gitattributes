@@ -1,0 +1,3 @@
+# Leave the development hooks out of the language statistics on GitHub.
+.agents/** linguist-vendored
+.claude/** linguist-vendored
