@@ -1,8 +1,8 @@
 # Contract between the page and the server
 
-Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython), [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs), [reversijava](https://github.com/yuta-yoshinaga/reversijava), [reversispring](https://github.com/yuta-yoshinaga/reversispring), [ReversiAspDotNetCore](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore), [reversirust](https://github.com/yuta-yoshinaga/reversirust) and [reversizig](https://github.com/yuta-yoshinaga/reversizig). [reversi4colorjava](https://github.com/yuta-yoshinaga/reversi4colorjava) and [reversi4colorphp](https://github.com/yuta-yoshinaga/reversi4colorphp) play it with [four colors](#four-players). All of these pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
+Reversi exists in several languages: reversigo (Go), [reversiphp](https://github.com/yuta-yoshinaga/reversiphp), [reversiruby](https://github.com/yuta-yoshinaga/reversiruby), [ReversiPython](https://github.com/yuta-yoshinaga/ReversiPython), [reversinodejs](https://github.com/yuta-yoshinaga/reversinodejs), [reversijava](https://github.com/yuta-yoshinaga/reversijava), [reversispring](https://github.com/yuta-yoshinaga/reversispring), [ReversiAspDotNetCore](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore), [reversirust](https://github.com/yuta-yoshinaga/reversirust), [reversizig](https://github.com/yuta-yoshinaga/reversizig) and [reversiswift](https://github.com/yuta-yoshinaga/reversiswift). [reversi4colorjava](https://github.com/yuta-yoshinaga/reversi4colorjava) and [reversi4colorphp](https://github.com/yuta-yoshinaga/reversi4colorphp) play it with [four colors](#four-players). All of these pages come from one original. This document is the single description of what the page and the server say to each other. When the code of reversigo changes the contract, change this document in the same pull request.
 
-The code is not shared. The other versions serve a copy of a release of this page. reversinodejs, reversirust and reversizig speak the form described here, and the others speak an older form. See [Other versions](#other-versions).
+The code is not shared. The other versions serve a copy of a release of this page. reversinodejs, reversirust, reversizig and reversiswift speak the form described here, and the others speak an older form. See [Other versions](#other-versions).
 
 ## Request
 
@@ -81,22 +81,22 @@ The server keeps the game in the session, and also in a cookie that the page doe
 
 ## Other versions
 
-As of 2026-12-31, from the code of the `develop` branches:
+As of 2027-01-01, from the code of the `develop` branches:
 
-| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava | reversispring | ReversiAspDotNetCore | reversirust | reversizig |
-|---|---|---|---|---|---|---|---|---|---|---|
-| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
-| Commands | All six | All six | All six | All six | All six | All six | All six | All six | All six | All six |
-| Events | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight |
-| `resume` with another `Assist`, `GameSpd` or `EndAnim` | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game |
-| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP | Same as PHP | Same as PHP | Same as reversigo | Same as reversigo |
-| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events | List, empty without events | List, empty without events | List | List |
-| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `Mode` |
-| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string |
-| Unknown command | 200 with an empty list | 400 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list |
-| Lost game: 409 for | `reversiPlay`, `reset`, `redraw`, `undo` | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo |
+| | reversigo | reversiphp | reversiruby | ReversiPython | reversinodejs | reversijava | reversispring | ReversiAspDotNetCore | reversirust | reversizig | reversiswift |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| URL | `/FrontController` | `scripts/Controller/index.php` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` | `/FrontController` |
+| Commands | All six | All six | All six | All six | All six | All six | All six | All six | All six | All six | All six |
+| Events | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight | All eight |
+| `resume` with another `Assist`, `GameSpd` or `EndAnim` | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game | Continues the game |
+| Reply names | `Auth`, `Callbacks`, `Funcs`, `Function`, `Param1` | `auth`, `callbacks`, `funcs`, `func`, `param1` | Same as PHP | Same as PHP | Same as reversigo | Same as PHP | Same as PHP | Same as PHP | Same as reversigo | Same as reversigo | Same as reversigo |
+| `funcs` | List | List, missing without events | Object with the keys `"0"`, `"1"`, …, missing without events | Same object, empty without events | List | List, empty without events | List, empty without events | List, empty without events | List | List | List |
+| Setting names | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `mMode` | `mMode` | `mMode` | `Mode` | `Mode` | `Mode` |
+| `para` | JSON string | Form fields such as `para[mMode]` | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string | JSON string |
+| Unknown command | 200 with an empty list | 400 with plain text | 200 without events | 200 without events | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list | 200 with an empty list |
+| Lost game: 409 for | `reversiPlay`, `reset`, `redraw`, `undo` | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo | Same as reversigo |
 
-ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversiphp, reversiruby, reversinodejs, reversijava, reversispring, ReversiAspDotNetCore, reversirust and reversizig answer a command from a page of another site with 403.
+ReversiPython also requires Django's CSRF token in the header `X-CSRFToken`. reversiphp, reversiruby, reversinodejs, reversijava, reversispring, ReversiAspDotNetCore, reversirust, reversizig and reversiswift answer a command from a page of another site with 403.
 
 The two four-color versions are not in the table. See [Four players](#four-players).
 
@@ -106,13 +106,13 @@ The page never sends invalid settings, so these differences do not affect player
 
 | Version | Reply to a `para` with a value that is not valid |
 |---|---|
-| reversigo, reversiruby, ReversiPython, reversinodejs, reversijava, reversispring, reversirust, reversizig, reversi4colorjava | 400, and the game is unchanged |
+| reversigo, reversiruby, ReversiPython, reversinodejs, reversijava, reversispring, reversirust, reversizig, reversiswift, reversi4colorjava | 400, and the game is unchanged |
 | ReversiAspDotNetCore | The same for the mode, the player, the board size and the colors. It does not check the range of `mType`, `mGameSpd`, `mAssist` and `mEndAnim`, and answers 200 |
 | reversiphp, reversi4colorphp | 200. The default replaces each value that is not valid, and `setSetting` starts a new game, so the current one is lost |
 
 ### Using the page of reversigo
 
-The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, reversinodejs, reversijava and ReversiAspDotNetCore since 2026-12-29, reversispring, reversi4colorjava and reversi4colorphp since 2026-12-30, and reversirust and reversizig since 2026-12-31. Each keeps a copy of a release, and its CI compares the copy with that release. Each also checks for a new release once a week and opens a pull request.
+The page of reversigo can speak both forms. reversiruby, reversiphp and ReversiPython have used it since 2026-12-28, reversinodejs, reversijava and ReversiAspDotNetCore since 2026-12-29, reversispring, reversi4colorjava and reversi4colorphp since 2026-12-30, reversirust and reversizig since 2026-12-31, and reversiswift since 2027-01-01. Each keeps a copy of a release, and its CI compares the copy with that release. Each except reversiswift also checks for a new release once a week and opens a pull request.
 
 A server uses it by serving the files of `public/` unchanged, with their directories, and its own host page in place of `public/index.html`.
 
@@ -160,7 +160,7 @@ Reversi.start('#reversi', {
 });
 ```
 
-reversinodejs, reversirust and reversizig speak the current form, so they need no `dialect`. They name every feature, which is also the default. For reversinodejs:
+reversinodejs, reversirust, reversizig and reversiswift speak the current form, so they need no `dialect`. They name every feature, which is also the default. For reversinodejs:
 
 ```js
 Reversi.start('#reversi', {
