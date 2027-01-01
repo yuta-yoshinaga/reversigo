@@ -1,5 +1,6 @@
 // Plays on a site that is already running, and fails if something does not work.
 // Usage: node live.js <base-url> [<directory>]
+// PLAYERS=4 is for a game with four colors, in which three CPUs answer each move.
 // With a directory, it writes "ready" there after the first moves and waits for "deployed"
 // before it goes on, so that the page stays open during a deploy.
 const fs = require('node:fs');
@@ -8,6 +9,7 @@ const assert = require('node:assert');
 const { chromium } = require('playwright');
 
 const [url, flags] = process.argv.slice(2);
+const PLAYERS = Number(process.env.PLAYERS || 2); // A round has one move of each.
 const FIRST_LOAD = 120_000; // A sleeping site takes about a minute to start.
 const DEPLOY = 12 * 60_000;
 
@@ -20,7 +22,7 @@ async function main(page) {
   const play = async () => {
     const before = await moves();
     await page.locator('.cell_back_blue, .cell_back_red').first().click();
-    await page.waitForFunction((n) => document.querySelectorAll('.moves li').length >= n, before + 2, { timeout: 30_000 });
+    await page.waitForFunction((n) => document.querySelectorAll('.moves li').length >= n, before + PLAYERS, { timeout: 30_000 });
     await page.waitForTimeout(1000); // The last stones are still being drawn.
   };
 
@@ -29,7 +31,7 @@ async function main(page) {
   await page.waitForTimeout(1000);
   await play();
   await play();
-  assert.equal(await moves(), 4, 'two moves of the player and two of the CPU');
+  assert.equal(await moves(), 2 * PLAYERS, 'two moves of every player');
 
   if (flags) {
     fs.writeFileSync(path.join(flags, 'ready'), '');
@@ -39,7 +41,7 @@ async function main(page) {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     await play();
-    assert.equal(await moves(), 6, 'the open page goes on with its game after the deploy');
+    assert.equal(await moves(), 3 * PLAYERS, 'the open page goes on with its game after the deploy');
     console.log('the open page kept its game across the deploy');
   }
 
@@ -50,7 +52,7 @@ async function main(page) {
   await page.waitForTimeout(1000);
   assert.equal(await moves(), played, 'the game goes on after a reload without a session');
   await page.locator('.undo').click();
-  await page.waitForFunction((n) => document.querySelectorAll('.moves li').length === n, played - 2, { timeout: 30_000 });
+  await page.waitForFunction((n) => document.querySelectorAll('.moves li').length === n, played - PLAYERS, { timeout: 30_000 });
   assert.deepEqual(errors, [], 'errors in the page');
   console.log('play, resume and undo work');
 }
