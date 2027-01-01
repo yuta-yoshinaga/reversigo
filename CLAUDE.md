@@ -59,7 +59,7 @@ Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the eng
 
 ## Shared hooks
 
-The files in `.claude/hooks/shared-hooks.manifest` are exact copies from go_trumpcards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in go_trumpcards, then run `bash scripts/shared-hooks.sh sync <SHA>` here with a commit of its `develop` and read the diff. Checks that only this repository needs go into a hook of their own, such as `go-format-guard.sh`. See [shared-hooks.md](https://github.com/yuta-yoshinaga/go_trumpcards/blob/develop/docs/shared-hooks.md).
+The files in `.claude/hooks/shared-hooks.manifest` are exact copies from repo-standards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in repo-standards, then run `bash scripts/shared-hooks.sh sync <SHA>` here with a commit of its `main` and read the diff. Checks that only this repository needs go into a hook of their own, such as `go-format-guard.sh`. See [shared-hooks.md](https://github.com/yuta-yoshinaga/repo-standards/blob/main/docs/shared-hooks.md).
 
 ## Commit message format
 
