@@ -80,6 +80,12 @@ docker run --rm -p 8080:8080 reversigo
 
 [4 色の Java](https://github.com/yuta-yoshinaga/reversi4colorjava) ／ [4 色の PHP](https://github.com/yuta-yoshinaga/reversi4colorphp)
 
+PC に入れて遊ぶアプリもあります。
+
+2 色: [Electron（Windows・Mac・Linux）](https://github.com/yuta-yoshinaga/electron_reversi) ／ [WPF（Windows）](https://github.com/yuta-yoshinaga/reversiwpf) ／ [Windows Forms（Windows）](https://github.com/yuta-yoshinaga/reversiform)
+
+4 色: [Electron（Windows・Mac・Linux）](https://github.com/yuta-yoshinaga/electron_reversi4color) ／ [WPF（Windows）](https://github.com/yuta-yoshinaga/reversi4colorwpf) ／ [Windows Forms（Windows）](https://github.com/yuta-yoshinaga/reversi4colorform)
+
 どの版も、このリポジトリの画面を使っています。使い方は [画面とサーバーのやり取り](docs/page-server-contract.md#other-versions)、理由は [ADR-0004](docs/adr/0004-shared-page.md) にあります。
 
 ## 開発
