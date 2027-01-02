@@ -55,9 +55,11 @@ class Server {
   }
 
   async stop() {
-    const exited = once(this.process, 'exit');
-    this.process.kill();
-    await exited;
+    if (this.process.exitCode === null && this.process.signalCode === null) {
+      const exited = once(this.process, 'exit');
+      this.process.kill();
+      await exited;
+    }
     fs.rmSync(this.dir, { recursive: true, force: true });
   }
 
@@ -212,9 +214,12 @@ class Game {
 const test = base.extend({
   server: async ({}, use) => {
     const server = new Server();
-    await server.start();
-    await use(server);
-    await server.stop();
+    try {
+      await server.start();
+      await use(server);
+    } finally {
+      await server.stop(); // Also after a failed start: the servers left over would use up the memory.
+    }
   },
   game: async ({ page, server }, use) => {
     const game = new Game(page, server);
