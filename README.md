@@ -52,6 +52,8 @@ docker run --rm -p 8080:8080 reversigo
 
 サーバーは Clean Architecture で構成しています。
 
+パッケージと関数の説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversigo/) で読めます。`develop` にマージするたびに更新されます。
+
 | 場所 | 役割 |
 |---|---|
 | `cmd/server/` | 起動処理 |
@@ -68,9 +70,8 @@ docker run --rm -p 8080:8080 reversigo
 | [docs/architecture.md](docs/architecture.md) | 構成と処理の流れ |
 | [docs/page-server-contract.md](docs/page-server-contract.md) | 画面とサーバーのやり取り |
 | [docs/adr/](docs/adr/README.md) | 設計の判断とその理由 |
-| [godoc](https://yuta-yoshinaga.github.io/reversigo/) | Go のコードの説明。`develop` にマージするたびに更新されます |
 
-## ほかの言語の版
+## ほかの版
 
 同じリバーシを、ほかの言語でも作っています。
 
@@ -98,6 +99,8 @@ PC に入れて遊ぶアプリもあります。
 | `go build -o app ./cmd/server` | ビルド |
 
 変更は `develop` 向けの Pull Request で送ってください。CI のチェックに通るとマージできます。公開する名前には、godoc 用のコメントを英語で付けてください。ないと静的解析で失敗します。
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。
 
 `develop` を `master` にマージすると、[本番環境](https://reversigo.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversigo/releases) も作られます。
 
