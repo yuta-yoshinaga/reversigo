@@ -89,10 +89,15 @@ jobs:
       - name: Serve the page and start a game
         run: scripts/smoke-image.sh reversigo
 
-  browser-tests:
-    name: Browser Tests
+  browser-shards:
+    name: Browser Tests (${{ matrix.browser }} ${{ matrix.part }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        part: [1, 2]
     defaults:
       run:
         working-directory: e2e
@@ -105,5 +110,20 @@ jobs:
         with:
           node-version: 26
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium webkit
-      - run: npm test
+      - uses: yuta-yoshinaga/repo-standards/.github/actions/playwright@a54cb3cb08a1a3000c5a5c30e264f92ff90b4acc
+        with:
+          browser: ${{ matrix.browser }}
+          directory: e2e
+      - run: npm test -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/2
+
+  # The required check. It must run and fail when a part failed or was cancelled: a skipped check counts as passed.
+  browser-tests:
+    name: Browser Tests
+    needs: browser-shards
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.browser-shards.result }}
