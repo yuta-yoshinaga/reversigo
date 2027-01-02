@@ -1,12 +1,12 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, startWith } = require('./fixtures');
 
 // Another site can load the page from another path, with its own names.
 test('runs inside a host page with other options', async ({ game, page, server }) => {
   const index = await (await fetch(server.url)).text();
-  const host = index
+  const host = startWith(index
     .replaceAll('"./', '"/')
-    .replace('<div id="reversi"></div>', '<main><h1>Host</h1><div class="here"></div></main>')
-    .replace("Reversi.start('#reversi');", "Reversi.start('.here', { url: '/FrontController', assets: '/', storage: 'host' });");
+    .replace('<div id="reversi"></div>', '<main><h1>Host</h1><div class="here"></div></main>'), '.here',
+  { url: '/FrontController', assets: '/', storage: 'host' });
   await page.route('**/some/where/', (route) => route.fulfill({ contentType: 'text/html', body: host }));
   const themes = [];
   page.on('response', (response) => {

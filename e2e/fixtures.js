@@ -7,6 +7,18 @@ const os = require('node:os');
 const path = require('node:path');
 
 const COMMANDS = '**/FrontController';
+// Other versions can point this server at the folder that contains their own public/.
+const PAGE_ROOT = process.env.PAGE_ROOT || path.join(__dirname, '..');
+const STORAGE = process.env.PAGE_STORAGE || 'go';
+const SETTING = `appSetting-${STORAGE}`;
+const RECORD = `record-${STORAGE}`;
+
+function startWith(html, element, options) {
+  const call = /Reversi\.start\('#reversi'(?:\s*,\s*\{(?:[^{}]|\{[^{}]*\})*\})?\)/g;
+  const matches = html.match(call) || [];
+  if (matches.length !== 1) throw new Error(`Expected exactly one Reversi.start('#reversi') call, found ${matches.length}`);
+  return html.replace(call, `Reversi.start(${JSON.stringify(element)}, ${JSON.stringify(options)})`);
+}
 
 // The settings that the dialog stores for each game speed.
 const SPEEDS = {
@@ -30,11 +42,16 @@ class Server {
     this.port ??= await freePort();
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reversigo-e2e-'));
     this.process = spawn(path.join(__dirname, '.bin', 'server'), [], {
-      cwd: path.join(__dirname, '..'),
+      cwd: PAGE_ROOT,
       env: { ...process.env, PORT: String(this.port), TMPDIR: this.dir },
       stdio: 'ignore',
     });
     await expect.poll(() => fetch(this.url).then((r) => r.status, () => 0)).toBe(200);
+    const html = await fetch(this.url).then((r) => r.text());
+    const pageStorage = html.match(/\bstorage\s*:\s*['"]([^'"]+)['"]/);
+    const actualStorage = pageStorage ? pageStorage[1] : 'go';
+    // Catch a mismatched page before tests silently pass against another version's storage.
+    if (actualStorage !== STORAGE) throw new Error(`PAGE_STORAGE is '${STORAGE}', but the page uses '${actualStorage}'`);
   }
 
   async stop() {
@@ -91,12 +108,12 @@ class Game {
         }).observe(document.querySelector('.game_msgs'), { childList: true });
       });
     });
-    await this.page.addInitScript((values) => {
-      if (localStorage.getItem('appSetting-go')) return;
+    await this.page.addInitScript(({ values, setting }) => {
+      if (localStorage.getItem(setting)) return;
       document.addEventListener('DOMContentLoaded', () => {
-        localStorage.setItem('appSetting-go', JSON.stringify({ ...new ReversiSetting(), ...values }));
+        localStorage.setItem(setting, JSON.stringify({ ...new ReversiSetting(), ...values }));
       });
-    }, settings);
+    }, { values: settings, setting: SETTING });
     await this.page.goto(this.server.url);
   }
 
@@ -207,4 +224,4 @@ const test = base.extend({
   },
 });
 
-module.exports = { test, expect, COMMANDS };
+module.exports = { test, expect, COMMANDS, PAGE_ROOT, STORAGE, SETTING, RECORD, startWith };

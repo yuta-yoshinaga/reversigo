@@ -1,4 +1,4 @@
-const { test, expect, COMMANDS } = require('./fixtures');
+const { test, expect, COMMANDS, RECORD } = require('./fixtures');
 
 // Two players make the replies predictable: the CPU moves at random.
 const TWO_PLAYERS = { Mode: 1, speed: 'fast' };
@@ -349,11 +349,11 @@ test.describe('a game in two tabs', () => {
     await expect(second.page.locator('.game_msg.connection')).toBeVisible();
     await second.page.unroute('**/FrontController');
     await game.finish();
-    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    const counted = await page.evaluate((key) => localStorage.getItem(key), RECORD);
     expect(counted).not.toBeNull();
     await second.square(0, 0).click();
     await expect(second.page.locator('.game_msg.result')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+    expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBe(counted);
   });
 
   test('new hints after the other tab has finished start a new game', async ({ game, page }) => {
@@ -365,14 +365,14 @@ test.describe('a game in two tabs', () => {
     await second.playAnywhere(); // Both tabs have moves, so that the new game is shorter.
     await second.idle();
     await game.finish();
-    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    const counted = await page.evaluate((key) => localStorage.getItem(key), RECORD);
     expect(counted).not.toBeNull();
     await second.openSettings();
     await second.choose('mAssist', '0');
     await second.apply();
     await expect(second.page.locator('.game_msg')).toHaveText(/新しい対局になりました/);
     await second.expectScore(2, 2);
-    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+    expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBe(counted);
   });
 
   test('counts a game only in the tab where it ended', async ({ game, page }) => {
@@ -382,11 +382,11 @@ test.describe('a game in two tabs', () => {
     const second = await other(game, page);
     await second.expectScore(2, 2);
     await game.finish();
-    const counted = await page.evaluate(() => localStorage.getItem('record-go'));
+    const counted = await page.evaluate((key) => localStorage.getItem(key), RECORD);
     expect(counted).not.toBeNull();
     await second.page.locator('.cell_back_blue, .cell_back_red').first().click();
     await expect(second.page.locator('.game_msg.result')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBe(counted);
+    expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBe(counted);
   });
 });
 
@@ -410,9 +410,9 @@ test('a result whose reply was lost still counts', async ({ game, page }) => {
     await game.idle();
   }
   expect(lost).toBe(1);
-  expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBeNull();
   await game.play(0, 0); // Connects again.
   await expect(page.locator('.game_msg.result')).toBeVisible();
-  const record = JSON.parse(await page.evaluate(() => localStorage.getItem('record-go')));
+  const record = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), RECORD));
   expect(record[0].win + record[0].lose + record[0].draw).toBe(1);
 });
