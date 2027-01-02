@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  # develop must finish: only there, every test runs for every change.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   hook-tests:
@@ -53,10 +54,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: changes
+        uses: yuta-yoshinaga/repo-standards/.github/actions/changes@0b21c2d45432bd96381460c248197052979980e0
+      - if: steps.changes.outputs.product != 'false'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
-      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+      - if: steps.changes.outputs.product != 'false'
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
           skip-cache: true
@@ -67,15 +72,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: changes
+        uses: yuta-yoshinaga/repo-standards/.github/actions/changes@0b21c2d45432bd96381460c248197052979980e0
+      - if: steps.changes.outputs.product != 'false'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
-      - name: Build
+      - if: steps.changes.outputs.product != 'false'
+        name: Build
         run: go build ./...
-      - name: Test with coverage
+      - if: steps.changes.outputs.product != 'false'
+        name: Test with coverage
         run: go test -coverprofile=coverage.out -covermode=set ./...
       - name: Show coverage
-        if: always()
+        if: always() && steps.changes.outputs.product != 'false'
         run: go tool cover -func=coverage.out
 
   docker-image:
@@ -84,9 +94,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the image
+      - id: changes
+        uses: yuta-yoshinaga/repo-standards/.github/actions/changes@0b21c2d45432bd96381460c248197052979980e0
+      - if: steps.changes.outputs.product != 'false'
+        name: Build the image
         run: docker build -t reversigo .
-      - name: Serve the page and start a game
+      - if: steps.changes.outputs.product != 'false'
+        name: Serve the page and start a game
         run: scripts/smoke-image.sh reversigo
 
   browser-shards:
@@ -103,18 +117,25 @@ jobs:
         working-directory: e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: changes
+        uses: yuta-yoshinaga/repo-standards/.github/actions/changes@0b21c2d45432bd96381460c248197052979980e0
+      - if: steps.changes.outputs.product != 'false'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.changes.outputs.product != 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: npm ci
-      - uses: yuta-yoshinaga/repo-standards/.github/actions/playwright@a54cb3cb08a1a3000c5a5c30e264f92ff90b4acc
+      - if: steps.changes.outputs.product != 'false'
+        run: npm ci
+      - if: steps.changes.outputs.product != 'false'
+        uses: yuta-yoshinaga/repo-standards/.github/actions/playwright@a54cb3cb08a1a3000c5a5c30e264f92ff90b4acc
         with:
           browser: ${{ matrix.browser }}
           directory: e2e
-      - run: npm test -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/2
+      - if: steps.changes.outputs.product != 'false'
+        run: npm test -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/2
 
   # The required check. It must run and fail when a part failed or was cancelled: a skipped check counts as passed.
   browser-tests:
