@@ -1,4 +1,4 @@
-const { test, expect, COMMANDS } = require('./fixtures');
+const { test, expect, COMMANDS, RECORD } = require('./fixtures');
 
 const TWO_PLAYERS = { Mode: 1, speed: 'fast' };
 const undo = (page) => page.locator('.undo');
@@ -98,7 +98,7 @@ test('a game with an undo does not count', async ({ game, page }) => {
     .toBe(true);
   await expect(page.locator('.game_msg.result')).toContainText('戦績には数えません');
   await expect(undo(page)).toBeDisabled();
-  expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBeNull();
 });
 
 test('the record dialog lists the moves', async ({ game, page }) => {
@@ -141,10 +141,10 @@ test('the record dialog lists the moves', async ({ game, page }) => {
 });
 
 test('the record can be cleared, after a question', async ({ game, page }) => {
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem('seeded')) localStorage.setItem('record-go', '[{"win":3,"lose":1,"draw":0}]');
+  await page.addInitScript((key) => {
+    if (!sessionStorage.getItem('seeded')) localStorage.setItem(key, '[{"win":3,"lose":1,"draw":0}]');
     sessionStorage.setItem('seeded', '1');
-  });
+  }, RECORD);
   await game.open();
   await game.expectScore(2, 2);
   await page.locator('.record').click();

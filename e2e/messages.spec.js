@@ -1,4 +1,4 @@
-const { test, expect, COMMANDS } = require('./fixtures');
+const { test, expect, COMMANDS, RECORD } = require('./fixtures');
 
 const event = (name, ...params) => ({ Function: name, ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`Param${i}`, String(params[i - 1] ?? '')])) });
 // The player has a color (0 for two players) and the CPU a level (2 is the strong one).
@@ -154,7 +154,7 @@ test.describe('record', () => {
   });
 
   test('keeps an older record of three levels and counts the level between normal and strong', async ({ game, page }) => {
-    await page.addInitScript(() => localStorage.setItem('record-go', '[{"win":1,"lose":0,"draw":0},{"win":2,"lose":0,"draw":0},{"win":3,"lose":0,"draw":0}]'));
+    await page.addInitScript((key) => localStorage.setItem(key, '[{"win":1,"lose":0,"draw":0},{"win":2,"lose":0,"draw":0},{"win":3,"lose":0,"draw":0}]'), RECORD);
     await game.open({ MasuCntMenu: 0, MasuCnt: 6, EndAnim: 0, speed: 'fast' });
     await game.expectScore(2, 2);
     await game.openSettings();
@@ -180,10 +180,10 @@ test.describe('record', () => {
 
   for (const saved of ['', '{', 'null', '7', '[{"win":"9","lose":-1,"draw":1.5},null]']) {
     test(`an unreadable record ${JSON.stringify(saved)} counts from zero`, async ({ game, page }) => {
-      await page.addInitScript((value) => {
-        if (!sessionStorage.getItem('seeded')) localStorage.setItem('record-go', value);
+      await page.addInitScript(({ key, value }) => {
+        if (!sessionStorage.getItem('seeded')) localStorage.setItem(key, value);
         sessionStorage.setItem('seeded', '1');
-      }, saved);
+      }, { key: RECORD, value: saved });
       await game.open({ Type: 0 });
       await game.expectScore(2, 2);
       expect(await record(page)).toEqual(EMPTY);
