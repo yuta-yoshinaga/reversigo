@@ -1,4 +1,4 @@
-const { test, expect, COMMANDS } = require('./fixtures');
+const { test, expect, COMMANDS, SETTING } = require('./fixtures');
 
 test('the player color settings name stones in their labels and inputs', async ({ game, page }) => {
   await game.open();
@@ -41,7 +41,7 @@ for (const [name, close] of Object.entries(CLOSE)) {
   test(`closing with ${name} keeps the settings`, async ({ game, page }) => {
     await game.open({ MasuCntMenu: 2, MasuCnt: 10 });
     await expect(page.locator('.square-wrapper')).toHaveCount(100);
-    const saved = await page.evaluate(() => localStorage.getItem('appSetting-go'));
+    const saved = await page.evaluate((key) => localStorage.getItem(key), SETTING);
     // 720 px high, less 100 px, for 10 squares. The size changes in a short transition.
     await expect(game.square(0, 0)).toHaveCSS('width', '62px');
     await game.openSettings();
@@ -50,7 +50,7 @@ for (const [name, close] of Object.entries(CLOSE)) {
     await close(page);
     await expect(page.locator('#appMenuModal')).toBeHidden();
     await expect(game.chosen('mMasuCntMenu')).toHaveValue('2');
-    expect(await page.evaluate(() => localStorage.getItem('appSetting-go'))).toBe(saved);
+    expect(await page.evaluate((key) => localStorage.getItem(key), SETTING)).toBe(saved);
     // A resize lays the board out again, from the live settings.
     const { height, width: viewWidth } = page.viewportSize();
     await page.setViewportSize({ width: viewWidth + 10, height });
@@ -87,7 +87,7 @@ test('changing only the theme and the colors keeps the game', async ({ game, pag
 });
 
 test.describe('changing how the game is played', () => {
-  const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('appSetting-go')));
+  const saved = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), SETTING);
 
   test.beforeEach(async ({ game }) => {
     await game.open({ Mode: 1, speed: 'fast' });
@@ -322,7 +322,7 @@ test('new colors apply while the CPU is still answering', async ({ game, page })
 test.describe('saved settings that are damaged', () => {
   // openWith loads the page with this text as the saved settings.
   async function openWith(game, page, text) {
-    await page.addInitScript((value) => localStorage.setItem('appSetting-go', value), text);
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: SETTING, value: text });
     await page.goto(game.server.url);
   }
 

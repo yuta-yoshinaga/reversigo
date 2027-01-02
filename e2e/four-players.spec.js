@@ -1,4 +1,4 @@
-const { test, expect, COMMANDS } = require('./fixtures');
+const { test, expect, COMMANDS, SETTING, STORAGE, startWith } = require('./fixtures');
 
 // This project's server knows two players, so these tests answer the commands themselves,
 // in the older form that reversi4colorjava speaks.
@@ -17,8 +17,8 @@ async function open(game, page, answer, settings = {}) {
   const sent = [];
   await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
-    const options = { players: 4, dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] };
-    const body = (await response.text()).replace("Reversi.start('#reversi')", `Reversi.start('#reversi', ${JSON.stringify(options)})`);
+    const options = { players: 4, dialect: 'legacy', storage: STORAGE, features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] };
+    const body = startWith(await response.text(), '#reversi', options);
     await route.fulfill({ response, body });
   });
   await page.route(COMMANDS, (route) => {
@@ -127,7 +127,7 @@ for (const [winner, text] of [[3, '1勝 0敗 0分'], [1, '0勝 1敗 0分'], [0, 
 test('a first visit stores and sends the colors of all players', async ({ game, page }) => {
   const sent = await open(game, page, () => startEvents(), null);
   const colors = { PlayerColor1: '#000000', PlayerColor2: '#ffffff', PlayerColor3: '#0000ff', PlayerColor4: '#ff0000' };
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('appSetting-go')))).toMatchObject(colors);
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), SETTING)).toMatchObject(colors);
   expect(sent[0].para).toMatchObject(Object.fromEntries(Object.entries(colors).map(([name, color]) => [`m${name}`, color])));
 });
 

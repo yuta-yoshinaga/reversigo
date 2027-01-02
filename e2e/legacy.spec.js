@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, RECORD, STORAGE, startWith } = require('./fixtures');
 const { LegacyServer } = require('./legacy-server');
 
 // How the page is set up for each of the other versions.
@@ -21,7 +21,7 @@ const TWO_PLAYERS = { Mode: 1, speed: 'fast' };
 async function useOptions(page, options) {
   await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace("Reversi.start('#reversi')", `Reversi.start('#reversi', ${JSON.stringify(options)})`);
+    const body = startWith(await response.text(), '#reversi', { storage: STORAGE, ...options });
     await route.fulfill({ response, body });
   });
 }
@@ -97,7 +97,7 @@ test.describe('a server without the newer commands', () => {
     const result = await game.finish();
     await expect(result.getByRole('button', { name: '閉じる' })).toBeVisible();
     await expect(result).not.toContainText('戦績');
-    expect(await page.evaluate(() => localStorage.getItem('record-go'))).toBeNull();
+    expect(await page.evaluate((key) => localStorage.getItem(key), RECORD)).toBeNull();
     // The server has nothing to draw for a move after the end.
     const commands = legacy.commands.length;
     await game.play(0, 0);

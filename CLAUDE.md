@@ -37,7 +37,7 @@ PORT=8080 go run ./cmd/server
 
 Run `go test ./...`. Tests must be deterministic: directly arrange board states with confirmed helpers such as `SetMasuStsForcibly` rather than relying on random outcomes. Coverage must be at least 80% statement coverage for all packages under `internal/` except `internal/infrastructure/`; Go coverage measures statements, not branch coverage.
 
-Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the engine of Safari. WebKit needs system libraries: install them with `sudo npx playwright install-deps webkit`, or run only Chromium with `npm test -- --project=chromium` and leave WebKit to CI. Each test starts its own server, so tests can restart it. Play through the helpers of `game` in `e2e/fixtures.js`: they wait until the page has drawn the last reply, because it ignores moves before that. Wait for a condition, not a fixed time, and use a two-player game when the moves matter: the CPU moves at random.
+Browser tests are in `e2e/` (Playwright) and run in Chromium and WebKit, the engine of Safari. Set `PAGE_ROOT` to another version's folder containing `public/` and `PAGE_STORAGE` to its storage name to run the tests against that page. WebKit needs system libraries: install them with `sudo npx playwright install-deps webkit`, or run only Chromium with `npm test -- --project=chromium` and leave WebKit to CI. Each test starts its own server, so tests can restart it. Play through the helpers of `game` in `e2e/fixtures.js`: they wait until the page has drawn the last reply, because it ignores moves before that. Wait for a condition, not a fixed time, and use a two-player game when the moves matter: the CPU moves at random.
 
 ## Self-review checklist
 
